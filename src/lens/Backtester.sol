@@ -33,9 +33,11 @@ contract Backtester {
     /// @dev Liquidity of the simulated position at the start of the window.
     uint128 internal constant START_LIQUIDITY = 1e18;
     uint256 internal constant Q64 = 1 << 64;
+    uint256 public constant MAX_CANDIDATES = 8;
+    uint256 public constant MAX_COMPARISON_STEPS = 512;
 
     struct Result {
-        /// Final value of the managed position, in token1 at the last recorded price.
+        /// Final value of the managed position before any author fee, in token1 at the last recorded price.
         uint256 strategyValue;
         /// Final value of the same starting position left untouched.
         uint256 benchmarkValue;
@@ -47,6 +49,18 @@ contract Backtester {
         uint16 rejected;
         int24 finalLower;
         int24 finalUpper;
+    }
+
+    struct Scorecard {
+        IStrategy strategy;
+        /// A zero author means the strategy has no registered fee terms or live record.
+        address author;
+        uint16 perfFeeBps;
+        /// All pools and all time, updated when positions withdraw or migrate.
+        uint40 liveWins;
+        /// The hook includes both ties and losses in this count.
+        uint40 liveLosses;
+        Result replay;
     }
 
     struct Sim {
@@ -62,6 +76,10 @@ contract Backtester {
     }
 
     error NotEnoughHistory();
+    error BadCandidateCount();
+    error ComparisonTooLarge();
+    error InvalidCandidate(IStrategy strategy);
+    error InvalidStartingPosition();
 
     constructor(LeashHook _hook) {
         hook = _hook;
@@ -77,10 +95,56 @@ contract Backtester {
         int24 tickUpper,
         uint16 window
     ) external view returns (Result memory r) {
-        Telemetry.Observation[] memory obs = hook.observe(poolId, window);
-        if (obs.length < 2) revert NotEnoughHistory();
-        (,,, int24 spacing,) = hook.poolKeys(poolId);
+        (Telemetry.Observation[] memory obs, int24 spacing) = _history(poolId, window);
+        return _replay(obs, spacing, strategy, rails, tickLower, tickUpper);
+    }
 
+    /// @notice Compare deployed strategies on the same pool history and starting position, in input order.
+    /// @dev Each replay is gross of author fees. Registration is optional. The live counts are from
+    /// the registry and cover every position settled under the strategy, across pools and windows.
+    /// Up to eight candidates may share a total of 512 strategy-intervals per call.
+    function compare(
+        PoolId poolId,
+        IStrategy[] calldata candidates,
+        Guardrails calldata rails,
+        int24 tickLower,
+        int24 tickUpper,
+        uint16 window
+    ) external view returns (Scorecard[] memory cards) {
+        if (candidates.length == 0 || candidates.length > MAX_CANDIDATES) revert BadCandidateCount();
+        (Telemetry.Observation[] memory obs, int24 spacing) = _history(poolId, window);
+        if (candidates.length * (obs.length - 1) > MAX_COMPARISON_STEPS) revert ComparisonTooLarge();
+        if (!rails.valid(spacing) || !rails.fits(spacing, tickLower, tickUpper)) revert InvalidStartingPosition();
+
+        cards = new Scorecard[](candidates.length);
+        for (uint256 i; i < candidates.length; ++i) {
+            IStrategy strategy = candidates[i];
+            if (address(strategy).code.length == 0) revert InvalidCandidate(strategy);
+            Scorecard memory card = cards[i];
+            card.strategy = strategy;
+            (card.author, card.perfFeeBps, card.liveWins, card.liveLosses) = hook.strategies(strategy);
+            card.replay = _replay(obs, spacing, strategy, rails, tickLower, tickUpper);
+        }
+    }
+
+    function _history(PoolId poolId, uint16 window)
+        internal
+        view
+        returns (Telemetry.Observation[] memory obs, int24 spacing)
+    {
+        obs = hook.observe(poolId, window);
+        if (obs.length < 2) revert NotEnoughHistory();
+        (,,, spacing,) = hook.poolKeys(poolId);
+    }
+
+    function _replay(
+        Telemetry.Observation[] memory obs,
+        int24 spacing,
+        IStrategy strategy,
+        Guardrails calldata rails,
+        int24 tickLower,
+        int24 tickUpper
+    ) internal view returns (Result memory r) {
         Sim memory s;
         s.lower = tickLower;
         s.upper = tickUpper;
