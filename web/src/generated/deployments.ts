@@ -65,27 +65,27 @@ export const DEPLOYMENTS: Record<SupportedChainId, DeploymentManifest> = {
   "31337": {
     "chainId": 31337,
     "network": "anvil",
-    "deployed": true,
+    "deployed": false,
     "rpcUrl": "http://127.0.0.1:8545",
     "explorerUrl": "",
-    "poolManager": "0x5FbDB2315678afecb367f032d93F642f64180aa3",
-    "swapRouter": "0xB7f8BC63BbcaD18155201308C8f3540b07f84F5e",
-    "leashHook": "0x7bc5378658519333B8f2Caf11153bfBD55cDD040",
-    "backtester": "0x9fE46736679d2D9a65F0992F2272dE9f3c7fa6e0",
+    "poolManager": "0x0000000000000000000000000000000000000000",
+    "swapRouter": "0x0000000000000000000000000000000000000000",
+    "leashHook": "0x0000000000000000000000000000000000000000",
+    "backtester": "0x0000000000000000000000000000000000000000",
     "strategies": {
-      "hold": "0xCf7Ed3AccA5a467e9e704C703E8D87F634fB0Fc9",
-      "trailing": "0xDc64a140Aa3E981100a9becA4E685f962f0cF6C9",
-      "volatility": "0x5FC8d32690cc91D4c39d9d3abcBD16989F875707"
+      "hold": "0x0000000000000000000000000000000000000000",
+      "trailing": "0x0000000000000000000000000000000000000000",
+      "volatility": "0x0000000000000000000000000000000000000000"
     },
     "demoPool": {
-      "poolId": "0xe34235d42c51ef8dba3f90dc29ba527f114fcfa41c0617f91b73187e08dd0f28",
-      "currency0": "0x610178dA211FEF7D417bC0e6FeD39F05609AD788",
-      "currency1": "0x8A791620dd6260079BF849Dc5567aDC3F2FdC318",
-      "token0Symbol": "LETH",
-      "token1Symbol": "LUSD",
+      "poolId": "0x0000000000000000000000000000000000000000000000000000000000000000",
+      "currency0": "0x0000000000000000000000000000000000000000",
+      "currency1": "0x0000000000000000000000000000000000000000",
+      "token0Symbol": "LUSD",
+      "token1Symbol": "LETH",
       "fee": 3000,
       "tickSpacing": 60,
-      "hooks": "0x7bc5378658519333B8f2Caf11153bfBD55cDD040"
+      "hooks": "0x0000000000000000000000000000000000000000"
     }
   }
 } as const;
