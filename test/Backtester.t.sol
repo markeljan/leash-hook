@@ -3,6 +3,7 @@ pragma solidity ^0.8.26;
 
 import {LeashFixture} from "./utils/LeashFixture.sol";
 import {EvilStrategy} from "./mocks/EvilStrategy.sol";
+import {GasGriefStrategy} from "./mocks/GasGriefStrategy.sol";
 import {Backtester} from "../src/lens/Backtester.sol";
 import {Guardrails} from "../src/types/LeashTypes.sol";
 import {IStrategy} from "../src/interfaces/IStrategy.sol";
@@ -58,6 +59,15 @@ contract BacktesterTest is LeashFixture {
         assertEq(r.rejected, r.steps);
     }
 
+    function test_run_twapDeviationGuardrailRejectsSpikeInReplay() public {
+        _step(900);
+        Guardrails memory rails = _rails();
+        rails.maxTwapDeviation = 300;
+        Backtester.Result memory r = lens.run(poolId, trailing, rails, LOWER, UPPER, 512);
+        assertEq(r.moves, 0, "single-step 900-tick jump exceeds TWAP deviation");
+        assertEq(r.rejected, 1);
+    }
+
     /// @dev The replay and the live hook agree on what the strategy does and on who wins.
     function test_run_matchesLiveOutcome() public {
         uint256 id = _deposit(trailing, _rails());
@@ -78,9 +88,10 @@ contract BacktesterTest is LeashFixture {
     }
 
     function _candidates() internal view returns (IStrategy[] memory candidates) {
-        candidates = new IStrategy[](2);
+        candidates = new IStrategy[](3);
         candidates[0] = trailing;
-        candidates[1] = hold;
+        candidates[1] = volatility;
+        candidates[2] = hold;
     }
 
     function test_compare_matchesIndividualReplaysAndPreservesOrder() public {
@@ -95,11 +106,12 @@ contract BacktesterTest is LeashFixture {
             assertEq(address(cards[i].strategy), address(candidates[i]));
             assertEq(cards[i].author, author);
             assertEq(cards[i].perfFeeBps, PERF_FEE_BPS);
-            assertEq(cards[i].liveWins + cards[i].liveLosses, 0);
+            assertEq(cards[i].liveWins + cards[i].liveTies + cards[i].liveLosses, 0);
         }
-        assertEq(cards[0].replay.benchmarkValue, cards[1].replay.benchmarkValue);
-        assertGt(cards[0].replay.strategyValue, cards[1].replay.strategyValue);
-        assertEq(cards[1].replay.strategyValue, cards[1].replay.benchmarkValue);
+        assertEq(cards[0].replay.benchmarkValue, cards[2].replay.benchmarkValue);
+        assertEq(cards[1].replay.benchmarkValue, cards[2].replay.benchmarkValue);
+        assertGt(cards[0].replay.strategyValue, cards[2].replay.strategyValue);
+        assertEq(cards[2].replay.strategyValue, cards[2].replay.benchmarkValue);
     }
 
     function test_compare_settledLiveRecordIsIndependentOfReplayWindow() public {
@@ -122,19 +134,22 @@ contract BacktesterTest is LeashFixture {
         Backtester.Scorecard[] memory cards = lens.compare(poolId, _candidates(), _rails(), LOWER, UPPER, 2);
         assertEq(cards[0].replay.steps, 1);
         assertEq(cards[0].liveWins, 1);
+        assertEq(cards[0].liveTies, 0);
         assertEq(cards[0].liveLosses, 0);
-        assertEq(cards[1].liveWins, 0);
-        assertEq(cards[1].liveLosses, 1);
+        assertEq(cards[2].liveWins, 0);
+        assertEq(cards[2].liveTies, 1, "untouched hold records a tie");
+        assertEq(cards[2].liveLosses, 0);
     }
 
     function test_compare_canScoreUnregisteredStrategy() public {
         _step(310);
-        IStrategy[] memory candidates = _candidates();
+        IStrategy[] memory candidates = new IStrategy[](2);
         candidates[0] = new HoldStrategy();
+        candidates[1] = hold;
         Backtester.Scorecard[] memory cards = lens.compare(poolId, candidates, _rails(), LOWER, UPPER, 2);
         assertEq(cards[0].author, address(0));
         assertEq(cards[0].perfFeeBps, 0);
-        assertEq(cards[0].liveWins + cards[0].liveLosses, 0);
+        assertEq(cards[0].liveWins + cards[0].liveTies + cards[0].liveLosses, 0);
         assertEq(abi.encode(cards[0].replay), abi.encode(cards[1].replay));
     }
 
@@ -169,5 +184,31 @@ contract BacktesterTest is LeashFixture {
         Backtester.Scorecard[] memory cards = lens.compare(poolId, candidates, _rails(), LOWER, UPPER, 65);
         assertEq(cards[7].replay.steps, 64);
         assertEq(cards[7].replay.strategyValue, cards[7].replay.benchmarkValue);
+    }
+
+    function test_run_validatesStartingPositionAndCandidate() public {
+        _step(310);
+        vm.expectRevert(Backtester.InvalidStartingPosition.selector);
+        lens.run(poolId, hold, _rails(), LOWER, UPPER + 1, 2);
+
+        vm.expectRevert(Backtester.InvalidStartingPosition.selector);
+        lens.run(poolId, hold, _rails(), UPPER, LOWER, 2);
+
+        Guardrails memory badRails = _rails();
+        badRails.minWidth = 30;
+        vm.expectRevert(Backtester.InvalidStartingPosition.selector);
+        lens.run(poolId, hold, badRails, LOWER, UPPER, 2);
+
+        vm.expectRevert(abi.encodeWithSelector(Backtester.InvalidCandidate.selector, lp));
+        lens.run(poolId, IStrategy(lp), _rails(), LOWER, UPPER, 2);
+    }
+
+    function test_run_handlesGasGriefStrategyCleanly() public {
+        _chop(2);
+        GasGriefStrategy oogBomb = new GasGriefStrategy(false);
+        Backtester.Result memory r = lens.run(poolId, oogBomb, _rails(), LOWER, UPPER, 512);
+        assertEq(r.moves, 0);
+        assertEq(r.rejected, r.steps);
+        assertEq(r.strategyValue, r.benchmarkValue);
     }
 }

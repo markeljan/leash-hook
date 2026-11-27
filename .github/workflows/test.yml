@@ -8,8 +8,8 @@ on:
   workflow_dispatch:
 
 jobs:
-  check:
-    name: Foundry project
+  foundry:
+    name: Contracts & Web dApp
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -28,8 +28,28 @@ jobs:
       - name: Run Forge fmt
         run: forge fmt --check
 
-      - name: Run Forge build
+      - name: Run Forge build & contract sizes
         run: forge build --sizes
 
-      - name: Run Forge tests
-        run: forge test -vvv
+      - name: Run Forge tests (unit, fuzz, V4Quoter, invariants)
+        run: forge test -vv
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 9
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+          cache-dependency-path: web/pnpm-lock.yaml
+
+      - name: Install web dependencies
+        working-directory: web
+        run: pnpm install --frozen-lockfile
+
+      - name: Sync ABIs, typecheck, and build web dApp
+        working-directory: web
+        run: pnpm sync && pnpm typecheck && pnpm build

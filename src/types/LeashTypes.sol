@@ -15,6 +15,9 @@ struct Guardrails {
     /// After any move, at least this share of the position's value must be in the pool,
     /// in basis points. Stops a strategy from parking the position where it cannot earn.
     uint16 minDeployedBps;
+    /// Maximum allowed absolute tick deviation between the decision tick and the closed-block
+    /// telemetry TWAP tick. Zero disables the TWAP deviation check.
+    int24 maxTwapDeviation;
 }
 
 /// @notice Everything a strategy is allowed to see. Built only from pool telemetry

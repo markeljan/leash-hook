@@ -2,6 +2,7 @@
 pragma solidity ^0.8.26;
 
 import {TickMath} from "@uniswap/v4-core/src/libraries/TickMath.sol";
+import {FullMath} from "@uniswap/v4-core/src/libraries/FullMath.sol";
 import {Guardrails} from "../types/LeashTypes.sol";
 
 /// @title GuardrailsLib
@@ -10,7 +11,8 @@ import {Guardrails} from "../types/LeashTypes.sol";
 library GuardrailsLib {
     /// @notice Whether a set of guardrails is internally consistent for a pool.
     function valid(Guardrails memory g, int24 tickSpacing) internal pure returns (bool) {
-        return g.minWidth >= tickSpacing && g.minWidth <= g.maxWidth && g.maxDrift >= 0 && g.minDeployedBps <= 10_000;
+        return tickSpacing > 0 && g.minWidth >= tickSpacing && g.minWidth <= g.maxWidth && g.maxDrift >= 0
+            && g.minDeployedBps <= 10_000 && g.maxTwapDeviation >= 0;
     }
 
     /// @notice Whether a range is well formed and within the width limits.
@@ -52,7 +54,10 @@ library GuardrailsLib {
         pure
         returns (bool)
     {
-        return deployedValue * 10_000 >= (deployedValue + idleValue) * g.minDeployedBps;
+        if (g.minDeployedBps == 0) return true;
+        uint256 total = deployedValue + idleValue;
+        if (total == 0) return false;
+        return FullMath.mulDiv(deployedValue, 10_000, total) >= g.minDeployedBps;
     }
 
     /// @notice Daily rate limit. Returns the counters to store if the move is allowed.
@@ -61,9 +66,20 @@ library GuardrailsLib {
         pure
         returns (bool ok, uint32 day, uint16 moves)
     {
+        // casting to 'uint32' is safe because unix timestamps in days stay < 2^32 for >11M years
+        // forge-lint: disable-next-line(unsafe-typecast)
         day = uint32(timestamp / 1 days);
         moves = day == lastMoveDay ? movesToday : 0;
         ok = moves < g.maxMovesPerDay;
         if (ok) moves += 1;
+    }
+
+    /// @notice Whether the decision tick is within the LP's allowed deviation from the telemetry TWAP.
+    /// @dev Zero `maxTwapDeviation` disables the check.
+    function withinTwap(Guardrails memory g, int24 tick, int24 twap) internal pure returns (bool) {
+        if (g.maxTwapDeviation == 0) return true;
+        int256 diff = int256(tick) - int256(twap);
+        if (diff < 0) diff = -diff;
+        return diff <= int256(g.maxTwapDeviation);
     }
 }

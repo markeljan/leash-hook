@@ -33,6 +33,7 @@ contract TrailingRangeStrategy is IStrategy {
 
         // Take as large a step as the LP's guardrails permit.
         int24 shift = target - lower;
+        // forge-lint: disable-next-line(divide-before-multiply)
         int24 maxShift = (input.rails.maxDrift / spacing) * spacing;
         if (shift > maxShift) shift = maxShift;
         if (shift < -maxShift) shift = -maxShift;
@@ -43,6 +44,7 @@ contract TrailingRangeStrategy is IStrategy {
     function _floor(int24 tick, int24 spacing) private pure returns (int24) {
         int24 q = tick / spacing;
         if (tick % spacing < 0) q -= 1;
+        // forge-lint: disable-next-line(divide-before-multiply)
         return q * spacing;
     }
 }

@@ -1,0 +1,351 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Space Grotesk", ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  --color-canvas: #070a0f;
+  --color-panel: #0d121a;
+  --color-panel-elevated: #131b27;
+  --color-panel-hover: #182233;
+  --color-border-subtle: #1e293b;
+  --color-border-strong: #2d3e57;
+  --color-ink-primary: #f1f5f9;
+  --color-ink-secondary: #94a3b8;
+  --color-ink-muted: #64748b;
+  --color-accent-emerald: #34d399;
+  --color-accent-cyan: #22d3ee;
+  --color-accent-amber: #fbbf24;
+  --color-accent-rose: #fb7185;
+}
+
+:root {
+  --brand-accent: #34d399;
+  --scrollbar-track: #0d121a;
+  --scrollbar-thumb: #3b4d67;
+
+  color-scheme: dark;
+  accent-color: var(--brand-accent);
+  scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);
+}
+
+@supports not (scrollbar-color: auto) {
+  :root,
+  .terminal-scroll {
+    scrollbar-width: auto;
+  }
+
+  ::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+  }
+
+  ::-webkit-scrollbar-track {
+    background: var(--scrollbar-track);
+  }
+
+  ::-webkit-scrollbar-thumb {
+    background: var(--scrollbar-thumb);
+    border-radius: 5px;
+  }
+}
+
+html,
+body {
+  background-color: var(--color-canvas);
+  color: var(--color-ink-primary);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  min-block-size: 100%;
+}
+
+body {
+  background-image:
+    radial-gradient(ellipse 80% 45% at 50% -10%, rgba(34, 211, 238, 0.08), transparent 70%),
+    linear-gradient(to right, rgba(30, 41, 59, 0.22) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(30, 41, 59, 0.22) 1px, transparent 1px);
+  background-size: 100% 100%, 40px 40px, 40px 40px;
+}
+
+.font-numeric {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+/* High-contrast keyboard focus ring */
+:where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+  outline: 2px solid var(--color-accent-cyan);
+  outline-offset: 2px;
+}
+
+/* Keep sticky header from covering focused/jumped targets */
+#main-content,
+main section,
+main input,
+main button {
+  scroll-margin-top: 6.5rem;
+}
+
+/* Canonical accessible visually-hidden utility with focus opt-out for skip links */
+.visually-hidden:where(:not(:focus-within, :active)) {
+  position: absolute !important;
+  clip-path: inset(50%) !important;
+  overflow: hidden !important;
+  width: 1px !important;
+  height: 1px !important;
+  margin: -1px !important;
+  padding: 0 !important;
+  border: 0 !important;
+  white-space: nowrap !important;
+}
+
+.skip-link:focus-visible {
+  position: fixed;
+  inset-block-start: 0.75rem;
+  inset-inline-start: 0.75rem;
+  z-index: 100;
+  padding: 0.625rem 1rem;
+  border-radius: 0.5rem;
+  background: var(--color-accent-cyan);
+  color: #041019;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+/* Form controls: inherit typography cleanly and prevent iOS zoom on touch devices */
+@layer base {
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+  select,
+  textarea {
+    font-size: max(0.875rem, 1em);
+  }
+}
+
+/* Synchronized visual invalid border for programmatically invalid fields */
+:is(input, select, textarea)[aria-invalid="true"] {
+  border-color: rgba(251, 113, 133, 0.78);
+}
+
+@media (pointer: coarse) {
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+  select,
+  textarea {
+    font-size: max(1rem, 1em);
+    min-block-size: 48px;
+  }
+
+  button {
+    min-block-size: 48px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-spin,
+  .animate-pulse {
+    animation: none !important;
+  }
+}
+
+/* Progressive enhancement fallback when accent-color is unsupported */
+@supports not (accent-color: #34d399) {
+  input[type="range"] {
+    -webkit-appearance: none;
+    appearance: none;
+    background: transparent;
+  }
+
+  input[type="range"]::-webkit-slider-runnable-track {
+    width: 100%;
+    height: 6px;
+    background: #2d3e57;
+    border-radius: 999px;
+  }
+
+  input[type="range"]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    appearance: none;
+    height: 16px;
+    width: 16px;
+    border-radius: 50%;
+    background: var(--brand-accent);
+    margin-top: -5px;
+    cursor: pointer;
+  }
+
+  input[type="checkbox"]:checked,
+  input[type="radio"]:checked {
+    border-color: var(--brand-accent);
+    background-color: var(--brand-accent);
+  }
+}
+
+/* Native <dialog> modal styling (never set unconditional display on dialog) */
+dialog.leash-dialog {
+  margin: auto;
+  padding: 0;
+  max-inline-size: min(36rem, calc(100vw - 2rem));
+  inline-size: 100%;
+  max-block-size: calc(100dvh - 2.5rem);
+  border: 1px solid var(--color-border-strong);
+  border-radius: 0.75rem;
+  background: var(--color-panel);
+  color: var(--color-ink-primary);
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.65);
+}
+
+dialog.leash-dialog[open] {
+  display: flex;
+  flex-direction: column;
+}
+
+dialog.leash-dialog:modal {
+  overscroll-behavior: contain;
+}
+
+dialog.leash-dialog::backdrop {
+  background: rgba(3, 6, 12, 0.78);
+  backdrop-filter: blur(4px);
+  overflow: hidden;
+  overscroll-behavior: contain;
+}
+
+/* Container-responsive strategy leaderboard cards */
+.strategy-card {
+  container-type: inline-size;
+}
+
+.strategy-card-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.5rem 0.75rem;
+}
+
+.strategy-card-title {
+  min-inline-size: 0;
+  flex: 1 1 11rem;
+}
+
+.strategy-card-badge {
+  flex-shrink: 0;
+  max-inline-size: 100%;
+  white-space: nowrap;
+}
+
+@container (width < 340px) {
+  .strategy-card-header {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.5rem;
+  }
+
+  .strategy-card-title {
+    flex: 0 1 auto;
+    inline-size: 100%;
+  }
+}
+
+/* Container-responsive leaderboard table with sticky headers */
+.table-wrapper {
+  overflow: auto;
+  max-inline-size: 100%;
+  container-type: inline-size;
+  border-radius: 0.625rem;
+  border: 1px solid var(--color-border-subtle);
+  background: var(--color-panel);
+}
+
+.leaderboard-table {
+  inline-size: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  text-align: start;
+  --label-1: "Strategy";
+  --label-2: "Strategy Value";
+  --label-3: "Passive Benchmark";
+  --label-4: "Delta vs Hold";
+  --label-5: "Moves / Rejected";
+  --label-6: "Final Range";
+  --label-7: "Perf Fee";
+  --label-8: "Live W / T / L";
+}
+
+.leaderboard-table thead {
+  position: sticky;
+  inset-block-start: 0;
+  z-index: 2;
+  background: var(--color-panel-elevated);
+}
+
+.leaderboard-table tbody th {
+  position: sticky;
+  inset-inline-start: 0;
+  z-index: 1;
+  background: var(--color-panel);
+}
+
+.leaderboard-table tbody tr:hover th,
+.leaderboard-table tbody tr:hover td {
+  background: var(--color-panel-hover);
+}
+
+@container (width < 680px) {
+  .leaderboard-table,
+  .leaderboard-table thead,
+  .leaderboard-table tbody,
+  .leaderboard-table tr,
+  .leaderboard-table th,
+  .leaderboard-table td {
+    display: block;
+  }
+
+  .leaderboard-table thead {
+    display: none;
+  }
+
+  .leaderboard-table tbody tr {
+    margin: 0.75rem;
+    border: 1px solid var(--color-border-subtle);
+    border-radius: 0.625rem;
+    overflow: hidden;
+    background: var(--color-panel-elevated);
+  }
+
+  .leaderboard-table tbody th {
+    position: sticky;
+    inset-block-start: 0;
+    z-index: 2;
+    background: #162030;
+    border-block-end: 1px solid var(--color-border-subtle);
+  }
+
+  .leaderboard-table tbody td {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 1rem;
+    border-block-end: 1px solid rgba(30, 41, 59, 0.6);
+  }
+
+  .leaderboard-table tbody td:last-child {
+    border-block-end: none;
+  }
+
+  .leaderboard-table tbody td::before {
+    color: var(--color-ink-secondary);
+    font-family: var(--font-sans);
+    font-size: 0.75rem;
+    font-weight: 500;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+  }
+
+  .leaderboard-table tbody td:nth-child(2)::before { content: var(--label-2); }
+  .leaderboard-table tbody td:nth-child(3)::before { content: var(--label-3); }
+  .leaderboard-table tbody td:nth-child(4)::before { content: var(--label-4); }
+  .leaderboard-table tbody td:nth-child(5)::before { content: var(--label-5); }
+  .leaderboard-table tbody td:nth-child(6)::before { content: var(--label-6); }
+  .leaderboard-table tbody td:nth-child(7)::before { content: var(--label-7); }
+  .leaderboard-table tbody td:nth-child(8)::before { content: var(--label-8); }
+}

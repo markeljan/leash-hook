@@ -10,32 +10,89 @@ import {LeashHook} from "../src/LeashHook.sol";
 import {Backtester} from "../src/lens/Backtester.sol";
 import {HoldStrategy} from "../src/strategies/HoldStrategy.sol";
 import {TrailingRangeStrategy} from "../src/strategies/TrailingRangeStrategy.sol";
+import {VolatilityWidthStrategy} from "../src/strategies/VolatilityWidthStrategy.sol";
 
-/// @notice Deploys the hook at a mined address, the backtester, and both reference strategies.
-/// @dev Requires POOL_MANAGER. Optional PERF_FEE_BPS (default 1000) for the reference strategies.
-/// The broadcaster becomes the author of the reference strategies.
+/// @notice Deploys LeashHook at a mined CREATE2 address, Backtester, and all three reference
+/// strategies, registers them, and writes `deployments/<chainId>.json`.
+/// @dev Requires POOL_MANAGER (or defaults to canonical Unichain Sepolia PoolManager on chainId 1301).
+/// Optional PERF_FEE_BPS (default 1000 = 10%) for TrailingRangeStrategy and VolatilityWidthStrategy.
 contract Deploy is Script {
+    address internal constant UNICHAIN_SEPOLIA_POOL_MANAGER = 0x00B036B58a818B1BC34d502D3fE730Db729e62AC;
+
     function run() external {
-        IPoolManager poolManager = IPoolManager(vm.envAddress("POOL_MANAGER"));
-        uint16 perfFeeBps = uint16(vm.envOr("PERF_FEE_BPS", uint256(1_000)));
+        address pmAddr = block.chainid == 1301
+            ? vm.envOr("POOL_MANAGER", UNICHAIN_SEPOLIA_POOL_MANAGER)
+            : vm.envAddress("POOL_MANAGER");
+        IPoolManager poolManager = IPoolManager(pmAddr);
+        uint256 perfFeeRaw = vm.envOr("PERF_FEE_BPS", uint256(1_000));
+        require(perfFeeRaw <= 2_000, "PERF_FEE_BPS exceeds MAX_PERF_FEE_BPS");
+        // casting to 'uint16' is safe because perfFeeRaw <= 2_000
+        // forge-lint: disable-next-line(unsafe-typecast)
+        uint16 perfFeeBps = uint16(perfFeeRaw);
 
         uint160 flags = uint160(Hooks.AFTER_INITIALIZE_FLAG | Hooks.AFTER_SWAP_FLAG);
+        bytes memory creationCode = vm.getCode("LeashHook.sol:LeashHook");
         bytes memory args = abi.encode(poolManager);
-        (address expected, bytes32 salt) = HookMiner.find(CREATE2_FACTORY, flags, type(LeashHook).creationCode, args);
+        (address expected, bytes32 salt) = HookMiner.find(CREATE2_FACTORY, flags, creationCode, args);
 
         vm.startBroadcast();
-        LeashHook hook = new LeashHook{salt: salt}(poolManager);
+        // Deploy explicitly through the canonical CREATE2 factory using the exact compiled artifact
+        // so dry-runs, broadcasts, and explorer verification derive the identical hook address.
+        (bool ok, bytes memory deployed) = CREATE2_FACTORY.call(abi.encodePacked(salt, creationCode, args));
+        require(ok && deployed.length == 20, "CREATE2 hook deploy failed");
+        LeashHook hook = LeashHook(payable(address(bytes20(deployed))));
         require(address(hook) == expected, "hook address mismatch");
         Backtester backtester = new Backtester(hook);
         HoldStrategy hold = new HoldStrategy();
         TrailingRangeStrategy trailing = new TrailingRangeStrategy();
+        VolatilityWidthStrategy volatility = new VolatilityWidthStrategy();
         hook.registerStrategy(hold, 0);
         hook.registerStrategy(trailing, perfFeeBps);
+        hook.registerStrategy(volatility, perfFeeBps);
         vm.stopBroadcast();
 
-        console2.log("LeashHook            ", address(hook));
-        console2.log("Backtester           ", address(backtester));
-        console2.log("HoldStrategy         ", address(hold));
-        console2.log("TrailingRangeStrategy", address(trailing));
+        console2.log("ChainId                ", block.chainid);
+        console2.log("PoolManager            ", address(poolManager));
+        console2.log("LeashHook              ", address(hook));
+        console2.log("Backtester             ", address(backtester));
+        console2.log("HoldStrategy           ", address(hold));
+        console2.log("TrailingRangeStrategy  ", address(trailing));
+        console2.log("VolatilityWidthStrategy", address(volatility));
+
+        if (vm.envOr("WRITE_MANIFEST", true)) {
+            _writeManifest(poolManager, hook, backtester, hold, trailing, volatility);
+        }
+    }
+
+    function _writeManifest(
+        IPoolManager poolManager,
+        LeashHook hook,
+        Backtester backtester,
+        HoldStrategy hold,
+        TrailingRangeStrategy trailing,
+        VolatilityWidthStrategy volatility
+    ) internal {
+        string memory stratKey = "strategies";
+        vm.serializeAddress(stratKey, "hold", address(hold));
+        vm.serializeAddress(stratKey, "trailing", address(trailing));
+        string memory stratJson = vm.serializeAddress(stratKey, "volatility", address(volatility));
+
+        string memory rootKey = "root";
+        vm.serializeUint(rootKey, "chainId", block.chainid);
+        vm.serializeString(rootKey, "network", block.chainid == 1301 ? "unichain-sepolia" : "anvil");
+        vm.serializeBool(rootKey, "deployed", true);
+        vm.serializeString(
+            rootKey, "rpcUrl", block.chainid == 1301 ? "https://sepolia.unichain.org" : "http://127.0.0.1:8545"
+        );
+        vm.serializeString(rootKey, "explorerUrl", block.chainid == 1301 ? "https://sepolia.uniscan.xyz" : "");
+        vm.serializeAddress(rootKey, "poolManager", address(poolManager));
+        vm.serializeAddress(rootKey, "swapRouter", address(0));
+        vm.serializeAddress(rootKey, "leashHook", address(hook));
+        vm.serializeAddress(rootKey, "backtester", address(backtester));
+        string memory finalJson = vm.serializeString(rootKey, "strategies", stratJson);
+
+        string memory path = string.concat("deployments/", vm.toString(block.chainid), ".json");
+        vm.writeJson(finalJson, path);
+        console2.log("Wrote manifest         ", path);
     }
 }

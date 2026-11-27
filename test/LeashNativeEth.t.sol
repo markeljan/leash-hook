@@ -28,7 +28,8 @@ contract LeashNativeEthTest is LeashFixture {
         uint256 lpTokenBefore = _balance(currency1, lp);
         uint256 managerEthBefore = address(manager).balance;
         vm.prank(lp);
-        uint256 id = hook.deposit{value: nativeAmount}(nativeKey, hold, _rails(), LOWER, UPPER, nativeAmount, DEPOSIT);
+        uint256 id =
+            hook.deposit{value: nativeAmount}(nativeKey, hold, _rails(), LOWER, UPPER, nativeAmount, DEPOSIT, false);
 
         LeashHook.Position memory position = hook.getPosition(id);
         assertEq(position.owner, lp);
@@ -54,15 +55,15 @@ contract LeashNativeEthTest is LeashFixture {
     function test_nativeDepositRequiresExactValue() public {
         vm.startPrank(lp);
         vm.expectRevert(LeashHook.BadValue.selector);
-        hook.deposit{value: DEPOSIT - 1}(nativeKey, hold, _rails(), LOWER, UPPER, DEPOSIT, DEPOSIT);
+        hook.deposit{value: DEPOSIT - 1}(nativeKey, hold, _rails(), LOWER, UPPER, DEPOSIT, DEPOSIT, false);
         vm.expectRevert(LeashHook.BadValue.selector);
-        hook.deposit{value: DEPOSIT + 1}(nativeKey, hold, _rails(), LOWER, UPPER, DEPOSIT, DEPOSIT);
+        hook.deposit{value: DEPOSIT + 1}(nativeKey, hold, _rails(), LOWER, UPPER, DEPOSIT, DEPOSIT, false);
         vm.stopPrank();
     }
 
     function test_nativePositionRebalancesAndPaysEarnedEthFee() public {
         vm.prank(lp);
-        uint256 id = hook.deposit{value: DEPOSIT}(nativeKey, trailing, _rails(), LOWER, UPPER, DEPOSIT, DEPOSIT);
+        uint256 id = hook.deposit{value: DEPOSIT}(nativeKey, trailing, _rails(), LOWER, UPPER, DEPOSIT, DEPOSIT, false);
         _swapTo(-310, true);
         _poke(id);
 
@@ -94,6 +95,28 @@ contract LeashNativeEthTest is LeashFixture {
         assertEq(author.balance - authorEthBefore, nativeFee);
         assertEq(hook.owed(author, nativeKey.currency0), 0);
         assertEq(address(hook).balance, 0);
+    }
+
+    function test_nativePositionAutoRebalancesKeeperlesslyInAfterSwap() public {
+        vm.prank(lp);
+        uint256 id = hook.deposit{value: DEPOSIT}(nativeKey, trailing, _rails(), LOWER, UPPER, DEPOSIT, DEPOSIT, true);
+        assertTrue(hook.isAutoRebalance(id));
+
+        // Block 1: price leaves downward. Same-block protection keeps position untouched in block 1.
+        _swapTo(-310, true);
+        assertEq(hook.getPosition(id).tickLower, LOWER);
+
+        // Block 2: next organic swap confirms closed block -310 and auto-rebalances without poke().
+        _swapTo(-300, false);
+        LeashHook.Position memory position = hook.getPosition(id);
+        assertEq(position.tickLower, -300, "auto-rebalanced inside afterSwap");
+        assertEq(position.tickUpper, -60);
+        assertGt(position.liquidity, 0);
+
+        // Clean withdrawal returns funds and removes position from auto queue.
+        vm.prank(lp);
+        hook.withdraw(id);
+        assertFalse(hook.isAutoRebalance(id));
     }
 
     function _swapTo(int24 target, bool nativeIn) internal {

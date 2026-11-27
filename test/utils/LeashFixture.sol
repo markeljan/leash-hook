@@ -18,11 +18,12 @@ import {LeashHook} from "../../src/LeashHook.sol";
 import {Backtester} from "../../src/lens/Backtester.sol";
 import {HoldStrategy} from "../../src/strategies/HoldStrategy.sol";
 import {TrailingRangeStrategy} from "../../src/strategies/TrailingRangeStrategy.sol";
+import {VolatilityWidthStrategy} from "../../src/strategies/VolatilityWidthStrategy.sol";
 import {IStrategy} from "../../src/interfaces/IStrategy.sol";
 import {Guardrails} from "../../src/types/LeashTypes.sol";
 
 /// @notice Real PoolManager, one 0.30% / spacing-60 pool at price 1, deep background liquidity,
-/// the hook, both reference strategies, and a funded LP.
+/// the hook, all three reference strategies, and a funded LP.
 abstract contract LeashFixture is Test, Deployers {
     using StateLibrary for IPoolManager;
 
@@ -30,6 +31,7 @@ abstract contract LeashFixture is Test, Deployers {
     Backtester internal lens;
     HoldStrategy internal hold;
     TrailingRangeStrategy internal trailing;
+    VolatilityWidthStrategy internal volatility;
     PoolId internal poolId;
 
     address internal author = makeAddr("author");
@@ -60,9 +62,11 @@ abstract contract LeashFixture is Test, Deployers {
 
         hold = new HoldStrategy();
         trailing = new TrailingRangeStrategy();
+        volatility = new VolatilityWidthStrategy();
         vm.startPrank(author);
         hook.registerStrategy(hold, PERF_FEE_BPS);
         hook.registerStrategy(trailing, PERF_FEE_BPS);
+        hook.registerStrategy(volatility, PERF_FEE_BPS);
         vm.stopPrank();
 
         _fund(lp, 1_000 ether);
@@ -78,12 +82,19 @@ abstract contract LeashFixture is Test, Deployers {
     }
 
     function _rails() internal pure returns (Guardrails memory) {
-        return Guardrails({minWidth: 60, maxWidth: 600, maxDrift: 600, maxMovesPerDay: 2, minDeployedBps: 5_000});
+        return Guardrails({
+            minWidth: 60, maxWidth: 600, maxDrift: 600, maxMovesPerDay: 2, minDeployedBps: 5_000, maxTwapDeviation: 400
+        });
     }
 
     function _deposit(IStrategy strategy, Guardrails memory rails) internal returns (uint256 id) {
         vm.prank(lp);
-        id = hook.deposit(key, strategy, rails, LOWER, UPPER, DEPOSIT, DEPOSIT);
+        id = hook.deposit(key, strategy, rails, LOWER, UPPER, DEPOSIT, DEPOSIT, false);
+    }
+
+    function _depositAuto(IStrategy strategy, Guardrails memory rails) internal returns (uint256 id) {
+        vm.prank(lp);
+        id = hook.deposit(key, strategy, rails, LOWER, UPPER, DEPOSIT, DEPOSIT, true);
     }
 
     function _tick() internal view returns (int24 tick) {

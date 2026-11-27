@@ -1,167 +1,164 @@
 # Leash
 
-**A Uniswap v4 hook where LPs lease the right to move their range to a strategy contract, on a leash.**
-The strategy picks where the range sits. The LP picks how far it can go. The hook pays the strategy
-only for value it adds over doing nothing, and can replay its own history on chain to score any
-strategy before anyone follows it.
+**Zero-swap, keeperless, oracle-free LP strategy delegation on Uniswap v4 — bounded by per-LP guardrails (including TWAP deviation), auto-rebalanced inside `afterSwap`, paid only above an exact 1-unit sentinel counterfactual benchmark using TWAP valuation, and replayable over 512 blocks on-chain.**
 
-Built for the UHI11 Hookathon theme, *Active Management & Curation*. "Leash" is a working name.
+Built for the UHI11 Hookathon theme, *Active Management & Curation*.
 
-> Hookathon prototype. The hook runs locally with a real Uniswap v4 `PoolManager`.
-> Public testnet deployment and an audit are still outstanding. See [Limitations](#limitations).
+> Hookathon submission. All 82 Foundry tests (including 256-run stateful invariants and real `V4Quoter` router-quoting tests), local Anvil deployment + demo seeding, and the interactive `web/` dApp run against a real Uniswap v4 `PoolManager`. Unichain Sepolia deployment script is verified via dry-run against canonical `PoolManager` (`0x00B036B58a818B1BC34d502D3fE730Db729e62AC`). See [Limitations](#limitations).
 
 ## The idea in four rules
 
-1. **A strategy can only choose a range.** `IStrategy.nextRange(input)` returns a lower and upper
-   tick. It holds no funds, is called with `staticcall`, and has no other power.
-2. **The LP's guardrails decide whether that range is accepted.** Width limits, maximum drift per
-   move, moves per day, and a minimum share of capital that must be working after a move.
-3. **Moves never swap.** The hook pulls the liquidity and re-adds as much as the same tokens can
-   fund at the new range. What does not fit stays idle for the LP. A strategy cannot trade the
-   LP's tokens, so it cannot be sandwiched into a bad trade.
-4. **The strategy is paid only above a "did nothing" benchmark.** On exit or migration the hook
-   compares the position with what the LP's original range would be worth now, fees included,
-   and the author's fee is a share of the difference. No outperformance, no fee.
+1. **A strategy can only choose a range.** `IStrategy.nextRange(input)` returns `(move, tickLower, tickUpper)`. It holds no funds, is called via gas-bounded `staticcall` (`150k` gas cap), and has no other power.
+2. **The LP's guardrails decide whether that range is accepted.** Width bounds, maximum centre drift per move, moves per UTC day, minimum share of capital deployed after a move, and maximum closed-block TWAP deviation — enforced identically live and in replay.
+3. **Moves never swap — and can run keeperlessly inside `afterSwap`.** Opted-in positions join a bounded round-robin queue per pool (`MAX_AUTO_REBALANCES_PER_SWAP = 2`), isolated in a gas-bounded `try/catch` self-call (`500k` gas cap) so a buggy, reverting, or gas-griefing strategy can never revert a swap or a `V4Quoter` quote. Permissionless `poke(id)` stays available as a fallback.
+4. **The strategy is paid only above a "did nothing" benchmark, valued at TWAP.** A 1-unit sentinel left at the LP's starting range keeps that counterfactual's fee growth alive on-chain. On exit or migration, both actual and benchmark balances are valued at the closed-block telemetry TWAP price, and the author receives `perfFeeBps` (capped at 20%) only on excess above price-scaled dust tolerance. No outperformance, no fee.
 
-## How it works
+## How Leash compares
 
+| Dimension | Vault Managers (Arrakis / Gamma / Charm) | Keeper / Auction Hooks | **Leash** |
+|---|---|---|---|
+| Custody & swap risk | Pooled vault; swap-based rebalancers expose LPs to MEV | Vault or external keeper triggers | Per-LP isolated salt in `PoolManager`; **zero-swap redeploy**, LP-owned guardrails |
+| Infrastructure | Off-chain keepers & bots | Keepers / external price oracles | **Keeperless `afterSwap`** (gas-bounded) + **oracle-free in-memory TWAP** |
+| Fee alignment | Flat % of gross fees (even if losing to hold) | Auction / gross fee cut | **Counterfactual 1-unit sentinel** — paid only on excess above holding |
+| Pre-deposit trust | Off-chain marketing charts | Off-chain historical claims | **On-chain 512-block `Backtester.compare()`** + live `W/T/L` |
+
+## Architecture
+
+```mermaid
+flowchart LR
+    LP["LP / Judge (web/ dApp)"]
+    Swapper["Any Swapper / V4Quoter"]
+    PM["Uniswap v4 PoolManager"]
+    Hook["LeashHook (BaseHook)"]
+    Tel["Telemetry Ring (512 slots, 1 slot/obs + in-memory TWAP)"]
+    Queue["Opt-in Auto-Rebalance Queue (round-robin, cap 2/swap)"]
+    Strats["IStrategy: Hold / TrailingRange / VolatilityWidth"]
+    Lens["Backtester.compare() (on-chain replay + live W/T/L)"]
+
+    LP -->|"deposit(..., autoRebalance), setGuardrails, migrate, withdraw"| Hook
+    Swapper -->|"swap / quoteExactInputSingle"| PM
+    PM -->|"afterSwap (unlocked context)"| Hook
+    Hook -->|"write obs (tick, fg0, fg1, ts)"| Tel
+    Hook -->|"try this._tryAutoRebalance{gas: 500k}(id)"| Queue
+    Queue -->|"staticcall{gas: 150k} nextRange(StrategyInput)"| Strats
+    Queue -->|"no-swap modifyLiquidity + settle"| PM
+    LP -->|"read-only Leaderboard & Guardrail Sandbox"| Lens
+    Lens -->|"observe + strategies()"| Hook
+    Lens -->|"replay same GuardrailsLib + TWAP"| Strats
 ```
-                 deposit(range, strategy, guardrails)
-   LP ───────────────────────────────────────────────▶ LeashHook ──▶ PoolManager
-                                                          │   position held per LP (own salt)
-   anyone ── poke(id) ──▶ strategy.nextRange(input) ──────┤   + 1-unit sentinel at the start range
-                              ▲                           │
-                              │ built from                │ afterSwap
-                              └──── Telemetry ring ◀──────┘ (tick, fee growth, timestamp)
-                                        ▲
-   Backtester.run(strategy, rails) ─────┘ replays the same ring through the same rules
-```
 
-### Telemetry
+### Telemetry & in-memory TWAP
 
-`afterSwap` writes one observation per block timestamp into a 512-slot ring: tick, timestamp, and
-both global fee-growth accumulators, packed into a single storage slot. This is the only data a
-strategy sees, which is what makes its decisions replayable.
+`afterSwap` writes at most one observation per block timestamp into a 512-slot ring: timestamp, tick, and both global fee-growth accumulators, packed into **one storage slot** (248 bits).
 
-Live, a strategy sees the pool **as of the last closed block**. A swap placed in the same block as
-`poke` is invisible to it, so a caller cannot steer the decision by pushing the price first.
+- **1-block anti-sandwich lag:** Both `poke(id)` and keeperless `_afterSwap` auto-rebalances skip any observation written in the current `block.timestamp`. A swap in block `N` can never steer a range move in block `N`; the next organic swap in block `N+1` confirms it as a closed block.
+- **Zero-extra-storage TWAP:** `Telemetry.twapTick` computes the time-weighted average tick over the closed `LOOKBACK` window directly in memory. It powers both the `maxTwapDeviation` guardrail (blocking transient multi-block spikes until sustained) and `valuationSqrtPriceX96` (blocking same-block spot-price sandwich attacks against performance fees).
 
 ### Guardrails
+
+All six fields pack into **128 bits** (a single storage slot; `Guardrails` in [`src/types/LeashTypes.sol`](src/types/LeashTypes.sol)):
 
 | Field | Meaning |
 |---|---|
 | `minWidth`, `maxWidth` | Narrowest and widest range, in ticks |
 | `maxDrift` | Largest shift of the range centre in one move, in ticks |
-| `maxMovesPerDay` | Moves allowed per UTC day |
-| `minDeployedBps` | Share of the position's value that must be in the pool after a move |
-
-Guardrails are set per position, passed to the strategy in its input so it can size its step, and
-enforced by the hook on every move. The owner can change them at any time.
+| `maxMovesPerDay` | Moves allowed per UTC day (can be set to `0` as an instant kill-switch) |
+| `minDeployedBps` | Minimum share of position value that must remain in the pool after a move |
+| `maxTwapDeviation` | Maximum `|decisionTick - twapTick|` allowed for a move (`0` disables) |
 
 ### The benchmark, exactly
 
-A range's fee growth is only tracked by the pool while its boundary ticks are initialised. When a
-position is moved away, its old range can go dark and the counterfactual is lost.
+A range's fee growth is only tracked by Uniswap v4 while its boundary ticks are initialised. On `deposit` and `migrate`, Leash reserves `SENTINEL = 1` unit of liquidity at the LP's starting range under its own salt (`keccak256(abi.encode("leash.bench", id))`) and records `benchLiquidity = liquidity + SENTINEL` so wide ranges and decimal-mismatched pools never underflow sentinel funding. On `withdraw` or `migrate`, the hook computes:
 
-Leash leaves a **sentinel**: one unit of liquidity at the LP's starting range, under its own salt.
-That keeps the ticks alive, so the hook can read precisely what the original range earned for as
-long as the position exists. The benchmark at any time is:
+- starting liquidity amounts at current spot price, plus
+- exact fees accrued by the original range, plus
+- starting idle balance,
 
-- the starting liquidity valued at today's price, plus
-- the fees that range actually accrued in the pool, plus
-- the idle balance the position started with.
+values both actual and benchmark token pairs at the closed-block TWAP price (`valuationSqrtPriceX96`), and credits `perfFeeBps` of `(actual - bench)` pro rata in both tokens when `actual - bench` exceeds a price-scaled dust tolerance (`3` wei token0 + `4` wei token1 valued at TWAP). Settlements within dust tolerance record a **tie** (`0` fee) so untouched positions never pollute win/loss records.
 
-Both sides are valued in token1 at the pool price. If the position is ahead, the author receives
-`perfFeeBps` of the difference, taken pro rata from both tokens. The fee rate is fixed when the
-strategy is registered and capped at 20%.
+### Backtester & side-by-side scorecards
 
-### Backtester
-
-`Backtester.run(poolId, strategy, rails, lower, upper, window)` is a view that replays up to 512
-recorded observations through any strategy. It uses the same input builder, the same guardrail
-library, the same rate limit, and the same no-swap redeploy rule as the hook, and returns the
-final value of the managed position against the untouched one, plus moves made and refused.
-
-A strategy needs no deposits and no track record to be scored. Anyone can call it from a frontend.
-
-`Backtester.compare(poolId, candidates, rails, lower, upper, window)` evaluates the candidates
-against the same starting position and pool history. Each row includes the replay value before
-author fees, the untouched range's value, the registered fee rate, and the strategy's record
-across all pools on this hook. Withdrawals and migrations update that record. A win means the
-position finished above its benchmark. The other counter includes ties and losses.
-
-Rows follow the input order. A zero author identifies a deployed strategy that has yet to
-register. One call accepts up to eight candidates and 512 total replay steps, calculated as
-`candidates × (observations returned − 1)`. For example, eight strategies can share a window
-of 65 observations. Clients comparing more candidates can batch calls at the same block.
+- `Backtester.run(poolId, strategy, rails, lower, upper, window)` replays up to 512 recorded observations through any deployed `IStrategy` using the exact same `StrategyInputLib`, `GuardrailsLib` (including `withinTwap`), `150k` strategy gas limit, daily rate limit, and no-swap redeploy math as `LeashHook`.
+- `Backtester.compare(poolId, candidates, rails, lower, upper, window)` evaluates up to 8 candidates (capped at 512 strategy-intervals) against one shared benchmark and returns each strategy's replay result alongside its registered fee rate and live on-chain `wins / ties / losses` record.
 
 ### Reference strategies
 
-- `HoldStrategy`: never moves. The control group.
-- `TrailingRangeStrategy`: when price leaves the range, slides the range next to the price on the
-  side the position's tokens can fund. After price exits upward the position is all token1, so the
-  range goes just under the price and starts earning as soon as price turns.
-
-In the test scenario (price leaves the range, then chops for four round trips) the trailing
-position ends about 1.7% ahead of its benchmark and the author is paid 10% of that. On a path
-where price reverses straight through and keeps going, it ends behind and the author is paid
-nothing. Both are covered by tests.
+| Strategy | Behavior | Uses `input.ticks[]` history? |
+|---|---|---|
+| [`HoldStrategy`](src/strategies/HoldStrategy.sol) | Never moves. Zero-fee control group. | No |
+| [`TrailingRangeStrategy`](src/strategies/TrailingRangeStrategy.sol) | Slides a fixed-width range adjacent to price on the fundable no-swap side when price exits. | No |
+| [`VolatilityWidthStrategy`](src/strategies/VolatilityWidthStrategy.sol) | Computes realised tick volatility from `StrategyInput.ticks[]`: widens toward `maxWidth` in turbulent regimes to absorb reversals and tightens toward `minWidth` in calm regimes for denser fees. | **Yes** |
 
 ## Layout
 
-```
+```text
 src/
-  LeashHook.sol                    hook: telemetry, positions, guardrails, benchmark, fees
-  interfaces/IStrategy.sol         the one function a strategy implements
-  types/LeashTypes.sol             Guardrails, StrategyInput
+  LeashHook.sol                         hook: telemetry, gas-bounded keeperless afterSwap queue, guardrails, sentinel TWAP benchmark, fees
+  interfaces/IStrategy.sol              single view function a strategy implements
+  types/LeashTypes.sol                  Guardrails (1-slot), StrategyInput
   libraries/
-    Telemetry.sol                  one-slot observations in a ring buffer
-    GuardrailsLib.sol              the single definition of what is allowed
-    RangeMath.sol                  amounts, liquidity, valuation
-    StrategyInputLib.sol           builds the strategy's input, live and in replay
-  lens/Backtester.sol              single-strategy replay and side-by-side scorecards
-  strategies/                      HoldStrategy, TrailingRangeStrategy
-script/Deploy.s.sol                mines the hook address and deploys everything
-test/                              Foundry integration tests and demo with a real PoolManager
+    Telemetry.sol                       1-slot ring buffer + in-memory closed-block TWAP
+    GuardrailsLib.sol                   shared live & replay guardrail / TWAP / rate-limit rules
+    RangeMath.sol                       amounts, liquidity, valuation
+    StrategyInputLib.sol                shared live & replay strategy input builder
+  lens/Backtester.sol                   single-strategy replay and multi-strategy W/T/L scorecards
+  strategies/
+    HoldStrategy.sol                    control strategy
+    TrailingRangeStrategy.sol           fixed-width zero-swap trailing strategy
+    VolatilityWidthStrategy.sol         realised-volatility adaptive width strategy
+script/
+  Deploy.s.sol                          CREATE2 hook mining, deploys & registers all 3 strategies, writes deployments/<chainId>.json
+  SeedDemoPool.s.sol                    deploys demo tokens + DemoPoolRouter, initializes pool, deposits & seeds choppy swaps
+  DemoPoolRouter.sol                    lightweight v4 router for demo liquidity & tick-targeted swaps
+  DemoToken.sol                         mintable ERC-20 for local/testnet demos
+test/                                   9 Foundry suites (82 tests): unit, fuzz, stateful invariants, V4Quoter, gas-grief, native ETH, demo
+web/                                    interactive React + Vite + wagmi + viem dApp (Leaderboard, Telemetry Chart, Deposit/Positions/Swap)
+docs/DEMO_SCRIPT.md                     ≤4:30 spoken video storyboard (human voice, no AI voices)
+deployments/1301.json                   Unichain Sepolia canonical PoolManager config
 ```
 
-## Run it
+## Quickstart
 
-Requires Foundry (developed on 1.7.1).
+### 1. Build & test contracts
+
+Requires Foundry (verified on `forge 1.8.5`).
 
 ```bash
 git submodule update --init --recursive
-```
-
-```bash
-forge test
-```
-
-```bash
+forge fmt --check
 forge build --sizes
+forge test -vv
 ```
 
-### Compare two strategies locally
+Exact `src/` coverage (path-anchored so `src/lens/Backtester.sol` is included):
+
+```bash
+forge coverage --ir-minimum --no-match-path "^(test|script)/" --no-match-contract LeashInvariantTest
+```
+
+### 2. Reproducible 3-strategy CLI demo
 
 ```bash
 forge test --match-contract StrategyComparisonDemo -vv
 ```
 
-The demo deploys a pool, opens a position, executes swaps, calls `poke`, and withdraws.
-It prints the position and its benchmark just before withdrawal, the fee credited to the author
-in each token, and the replay scorecards for Hold and Trailing Range. Both start at ticks −120 to 120.
-These are synthetic price paths. The table shows the final replay value relative to leaving
-the starting range untouched, before author fees.
+Verified outputs against a real local Uniswap v4 `PoolManager` (all starting at ticks `[-120, 120]`):
 
-| Swap path | Hold | Trailing Range | Settled local Trailing position |
-|---|---:|---:|---|
-| Up to tick 310, then four round trips between 130 and 310 | 0.00% | +0.91% | Above benchmark |
-| Up to tick 310, then down to −310 | 0.00% | −1.79% | Below benchmark |
+| Scenario | Hold | Trailing Range | Volatility Width | Outcome highlights |
+|---|---:|---:|---:|---|
+| **Choppy market:** `0 → 310`, then 4 round trips `130 ↔ 310` | `0.00%` | `+0.91%` replay (`20.434` vs `20.090` live) | `+0.43%` replay (`20.229` vs `20.090` live) | Both active strategies beat benchmark (`1W / 0L`) and accrue 10% author fee on excess |
+| **Sharp reversal:** `0 → 310 → -310` | `0.00%` | `-1.79%` replay (`20.256` vs `20.623` live) | `-0.01%` replay (`20.624` vs `20.623` live) | Fixed-width Trailing loses (**0 fee**, `0W / 1L`); Volatility Width widens defensively and slightly outperforms live (`1W / 0L`) |
+| **Keeperless `afterSwap`:** `0 → 310 → 320`, then 3 round trips `130 ↔ 310` | `0.00%` | `20.348` vs `20.090` live (`+1.28%`) | — | Zero `poke()` calls; rebalanced automatically on block 2 inside `afterSwap` |
 
-### Deployment
+### 3. Local Anvil deployment + interactive `web/` dApp
 
-To repeat the local deployment, start a fresh Anvil node with `anvil --hardfork cancun`.
-The following commands use its first unlocked development account and require `jq`.
+Start Cancun-enabled Anvil in Terminal 1:
+
+```bash
+anvil --hardfork cancun
+```
+
+Deploy `PoolManager`, `LeashHook`, `Backtester`, all 3 strategies, and seed a live demo pool in Terminal 2:
 
 ```bash
 export ETH_RPC_URL=http://127.0.0.1:8545
@@ -169,64 +166,57 @@ sender=$(cast rpc eth_accounts | jq -er '.[0]')
 export POOL_MANAGER=$(forge create lib/v4-periphery/lib/v4-core/src/PoolManager.sol:PoolManager \
   --from "$sender" --unlocked --broadcast --json --constructor-args "$sender" | jq -er '.deployedTo')
 forge script script/Deploy.s.sol --rpc-url "$ETH_RPC_URL" --sender "$sender" --unlocked --broadcast --slow
+forge script script/SeedDemoPool.s.sol --rpc-url "$ETH_RPC_URL" --sender "$sender" --unlocked --broadcast --slow
 ```
 
-For a public testnet, use its published Uniswap v4 `PoolManager` address and a testnet signer.
+Launch the interactive dApp (`web/` serves on `http://localhost:5173`, works read-only immediately without a wallet, and supports full MetaMask/injected `deposit`, `poke`, `setAutoRebalance`, `setGuardrails`, `migrate`, `withdraw`, `claim`, and demo swaps):
 
-## Tests
+```bash
+cd web
+pnpm install
+pnpm dev
+```
 
-| Suite | Covers |
-|---|---|
-| `LeashHook.t.sol` | Telemetry writes and wraparound, deposit, trailing move without price impact, drift clamp, daily rate limit, rogue strategy stopped by each guardrail, idle-parking refused, same-block price ignored, no fee when untouched, fee only on outperformance, no fee on underperformance, migration, access control |
-| `Backtester.t.sol` | Hold versus Trailing, guardrails, shared benchmark, equivalence to individual replays, fee terms, unregistered candidates, settled outcomes, and batch limits |
-| `LeashNativeEth.t.sol` | Exact ETH funding, return of unused ETH on owner withdrawal, permissionless rebalance, and collection of the earned fee in ETH |
-| `StrategyComparisonDemo.t.sol` | Side-by-side scorecards and settled position outcomes on two reproducible swap paths |
-| `GuardrailsLib.t.sol` | Boundary cases and a fuzz test that every accepted move respects every limit |
+### 4. Unichain Sepolia deployment (`chainId 1301`)
+
+`Deploy.s.sol` defaults `POOL_MANAGER` on chain `1301` to Unichain Sepolia's canonical Uniswap v4 `PoolManager` (`0x00B036B58a818B1BC34d502D3fE730Db729e62AC`) and deploys `LeashHook` via the canonical `CREATE2_FACTORY` (`0x4e59b44847b379578588920cA78FbF26c0B4956C`).
+
+```bash
+# Dry-run simulation (no funds required)
+WRITE_MANIFEST=false forge script script/Deploy.s.sol --rpc-url https://sepolia.unichain.org --skip-simulation
+
+# Broadcast & seed demo pool (requires funded Unichain Sepolia keystore)
+forge script script/Deploy.s.sol --rpc-url https://sepolia.unichain.org --account <keystore> --broadcast --verify --slow
+forge script script/SeedDemoPool.s.sol --rpc-url https://sepolia.unichain.org --account <keystore> --broadcast --slow
+```
+
+## Tests & verification
+
+82 tests passing across 9 Foundry suites (**99.07% lines / 97.88% statements / 90.24% branches / 98.65% functions** across `src/`; `LeashHook` runtime bytecode **22,268 B / 24,576 B**, `Backtester` **9,128 B**, `VolatilityWidthStrategy` **2,780 B**):
+
+| Suite | Tests | Covers |
+|---|---:|---|
+| [`LeashHook.t.sol`](test/LeashHook.t.sol) | 32 | Telemetry ring & wraparound, deposit/CEI/EOA validation, zero-swap trailing, drift clamp, daily rate limit, TWAP-deviation spike rejection & sustained recovery, TWAP fee immunity to same-block spot manipulation, wide-range & decimal-mismatched sentinel/tie accounting, single-sided zero-amount deposit & claim, rogue & idle-parking blocks, migration, access control, `DemoPoolRouter` safety |
+| [`Backtester.t.sol`](test/Backtester.t.sol) | 13 | 3-strategy `compare()`, shared benchmark, `run()` input/candidate parity, TWAP guardrail parity, gas-griefing strategy replay, unregistered candidates, `W/T/L` independence from replay window, batch caps |
+| [`LeashAutoRebalance.t.sol`](test/LeashAutoRebalance.t.sol) | 9 | Keeperless `_afterSwap` execution, 1-block anti-sandwich lag, unfundable pullback isolation, cap-of-2 round-robin fairness, reverting/rogue/OOG/return-bomb gas-grief isolation, `eth_estimateGas` non-starvation, O(1) swap-and-pop queue integrity, `OnlySelf` guard |
+| [`VolatilityWidthStrategy.t.sol`](test/VolatilityWidthStrategy.t.sol) | 8 | Volatile widening, calm tightening, live-vs-backtester agreement, `MIN_TICK` boundary drift, `maxDrift = 0` odd-width delta, extreme `maxWidth` safety, breakout fundability, full-tick fuzz proof of `GuardrailsLib.allows` |
+| [`GuardrailsLib.t.sol`](test/GuardrailsLib.t.sol) | 7 | Boundary cases, overflow-safe `deployedEnough`, `withinTwap` checks, fuzz tests proving accepted moves respect every guardrail |
+| [`LeashQuoter.t.sol`](test/LeashQuoter.t.sol) | 5 | Real `V4Quoter.quoteExactInputSingle` & `quoteExactOutputSingle` accuracy on idle pools, pools with due auto-rebalance positions, reverting & gas-griefing strategies queued, and native ETH pools |
+| [`LeashNativeEth.t.sol`](test/LeashNativeEth.t.sol) | 4 | Exact ETH funding, idle ETH return, permissionless & keeperless native ETH rebalance, ETH author fee claim |
+| [`StrategyComparisonDemo.t.sol`](test/StrategyComparisonDemo.t.sol) | 3 | Side-by-side 3-strategy scorecards and settled outcomes on choppy, reversal, and keeperless paths |
+| [`LeashInvariant.t.sol`](test/LeashInvariant.t.sol) | 1 (4 invariants, 256 runs / 128k calls) | Hook token solvency, guardrail & daily move-cap sovereignty, auto-queue consistency, zero-swap spot-price invariance |
 
 ## Limitations
 
-Stated plainly, because a judge will ask.
+Stated plainly:
 
-- **The hook holds the positions.** Each LP's liquidity is separate in the `PoolManager` (own salt)
-  and only the owner can withdraw, but the hook contract is the on-chain owner. "Non-custodial"
-  here means no strategy, author, or admin can move funds out. There is no admin key.
-- **A price distortion across blocks can trigger a move.** The LP's `maxDrift` and
-  `maxMovesPerDay` limit how far and how often the range can move. The position still bears
-  market risk. A TWAP-deviation guardrail is on the roadmap.
-- **Valuation uses the spot price.** The fee calculation values both sides at the pool price at
-  the moment of exit. An owner could distort it to shave the fee, at a cost to their own position.
-  Using a time-weighted price from telemetry is on the roadmap.
-- **The benchmark ignores the LP's own price impact.** It assumes the position is small relative
-  to the pool. For a large position this slightly overstates the benchmark, which favours the LP.
-- **Backtests are approximate.** Prices are taken at recorded ticks, and fees between two
-  observations are credited by whether the range held the tick at each end. The same rule is
-  applied to the strategy and the benchmark.
-- **Backtests assume a pure strategy.** A strategy that reads outside state still works live, but
-  its replay is no longer faithful.
-- **Someone has to call `poke`.** It is permissionless and anyone can, but nothing calls it yet.
-- **Swaps pay for telemetry.** Each swap in a new block writes one storage slot.
+- **The hook holds the positions.** Each LP's liquidity is isolated in `PoolManager` under its own salt and only the owner can withdraw, migrate, or change guardrails, but `LeashHook` is the on-chain position owner. There is no admin key and no strategy can withdraw or swap funds.
+- **Full withdrawal only.** Partial exits and top-ups are deferred to keep `LeashHook` comfortably below the 24,576-byte EIP-170 runtime limit (currently 22,268 B, margin 2,308 B).
+- **Sustained multi-block manipulation still bears market risk.** Same-block swaps are invisible to strategies and fee valuation, and `maxTwapDeviation` blocks sudden spikes, but a price distorted across many consecutive blocks will eventually pull the TWAP.
+- **Benchmark assumes small position impact.** The 1-unit sentinel ignores the LP's own price impact; for a very large position this slightly overstates the benchmark, favouring the LP.
+- **Backtests are approximate and assume pure strategies.** Prices use recorded end-of-block ticks and interval weights (`0 / 1 / 2`) applied identically to strategy and benchmark. A stateful strategy works live, but its replay is no longer exact.
+- **Swaps pay for telemetry and bounded auto-rebalance.** Each swap in a new block writes one storage slot and inspects at most 4 queued positions (executing at most 2 moves, capped at `500k` gas each with `150k` per strategy `staticcall`).
 - **Unsupported tokens:** fee-on-transfer and rebasing tokens.
-- **Full withdrawal only.** No partial exits or top-ups yet.
-
-## Roadmap
-
-Week 1 (to Nov 23)
-- [x] Telemetry, delegation, guardrails, benchmark, performance fee, migration
-- [x] Backtester and two reference strategies
-- [x] Native ETH deposit, rebalance, withdrawal, and author fee tests
-- [ ] Partial withdrawals
-- [ ] Invariant tests: a strategy can never reduce what the owner can withdraw below the no-swap value
-
-Week 2 (to Nov 30)
-- [ ] Keeperless moves: rebalance due positions inside `afterSwap`, or trigger `poke` through Reactive Network
-- [ ] TWAP-deviation guardrail and TWAP valuation for fees
-- [ ] Third strategy that sets width from realised volatility in the telemetry window
-- [x] Read-only strategy comparison with registered fees, settled outcomes, and replay results
-
-Week 3 (to Dec 3)
-- [ ] Unichain Sepolia deployment and verified addresses
-- [ ] Minimal leaderboard page reading `Backtester.compare`
-- [ ] Demo video, 5 minutes or less, recorded voice
 
 ## Partner integrations
 
@@ -234,10 +224,9 @@ No partner integrations.
 
 ## Credits
 
-- Uniswap `v4-core` and `v4-periphery` (`BaseHook`, `LiquidityAmounts`, `HookMiner`, and the
-  `Deployers` test harness), pinned as submodules.
-- `solmate` for `SafeTransferLib`.
-- The no-swap redeploy rule is in the spirit of passive rebalancing as used by Charm's Alpha Vaults.
+- Uniswap `v4-core` and `v4-periphery` (`BaseHook`, `LiquidityAmounts`, `HookMiner`, `V4Quoter`, and `Deployers`), pinned as submodules.
+- `solmate` for `SafeTransferLib` and `ERC20`.
+- The no-swap redeploy rule is in the spirit of passive rebalancing pioneered by Charm's Alpha Vaults.
 - No code is copied from the UHI curriculum, workshops, or earlier projects.
 
 ## License

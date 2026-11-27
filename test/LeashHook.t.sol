@@ -2,15 +2,25 @@
 pragma solidity ^0.8.26;
 
 import {StateLibrary} from "@uniswap/v4-core/src/libraries/StateLibrary.sol";
+import {TickMath} from "@uniswap/v4-core/src/libraries/TickMath.sol";
 import {IPoolManager} from "@uniswap/v4-core/src/interfaces/IPoolManager.sol";
+import {IHooks} from "@uniswap/v4-core/src/interfaces/IHooks.sol";
 import {Position as V4Position} from "@uniswap/v4-core/src/libraries/Position.sol";
+import {PoolKey} from "@uniswap/v4-core/src/types/PoolKey.sol";
+import {PoolId} from "@uniswap/v4-core/src/types/PoolId.sol";
+import {ModifyLiquidityParams, SwapParams} from "@uniswap/v4-core/src/types/PoolOperation.sol";
+import {PoolSwapTest} from "@uniswap/v4-core/src/test/PoolSwapTest.sol";
+import {MockERC20} from "solmate/src/test/utils/mocks/MockERC20.sol";
+import {Currency} from "@uniswap/v4-core/src/types/Currency.sol";
 
 import {LeashFixture} from "./utils/LeashFixture.sol";
 import {EvilStrategy} from "./mocks/EvilStrategy.sol";
+import {DemoPoolRouter} from "../script/DemoPoolRouter.sol";
 import {LeashHook} from "../src/LeashHook.sol";
 import {IStrategy} from "../src/interfaces/IStrategy.sol";
 import {Guardrails} from "../src/types/LeashTypes.sol";
 import {Telemetry} from "../src/libraries/Telemetry.sol";
+import {RangeMath} from "../src/libraries/RangeMath.sol";
 
 contract LeashHookTest is LeashFixture {
     using StateLibrary for IPoolManager;
@@ -59,9 +69,10 @@ contract LeashHookTest is LeashFixture {
         assertEq(p.tickLower, LOWER);
         assertEq(p.tickUpper, UPPER);
         assertGt(p.liquidity, 0);
-        assertEq(p.benchLiquidity, p.liquidity);
+        assertEq(p.benchLiquidity, p.liquidity + 1);
         assertEq(p.benchLower, LOWER);
         assertEq(p.benchUpper, UPPER);
+        assertFalse(hook.isAutoRebalance(id));
 
         // The hook owns the liquidity in the PoolManager under the position's own salt.
         bytes32 positionKey = V4Position.calculatePositionKey(address(hook), LOWER, UPPER, bytes32(id));
@@ -79,7 +90,23 @@ contract LeashHookTest is LeashFixture {
     function test_deposit_revertsForUnregisteredStrategy() public {
         vm.prank(lp);
         vm.expectRevert(LeashHook.UnknownStrategy.selector);
-        hook.deposit(key, IStrategy(address(0xdead)), _rails(), LOWER, UPPER, DEPOSIT, DEPOSIT);
+        hook.deposit(key, IStrategy(address(0xdead)), _rails(), LOWER, UPPER, DEPOSIT, DEPOSIT, false);
+    }
+
+    function test_deposit_revertsForUnknownPool() public {
+        PoolKey memory fakeKey = key;
+        fakeKey.fee = 500;
+        vm.prank(lp);
+        vm.expectRevert(LeashHook.UnknownPool.selector);
+        hook.deposit(fakeKey, trailing, _rails(), LOWER, UPPER, DEPOSIT, DEPOSIT, false);
+    }
+
+    function test_deposit_revertsForBadGuardrails() public {
+        Guardrails memory bad = _rails();
+        bad.maxTwapDeviation = -1;
+        vm.prank(lp);
+        vm.expectRevert(LeashHook.BadGuardrails.selector);
+        hook.deposit(key, trailing, bad, LOWER, UPPER, DEPOSIT, DEPOSIT, false);
     }
 
     function test_deposit_revertsWhenRangeBreaksOwnGuardrails() public {
@@ -87,21 +114,56 @@ contract LeashHookTest is LeashFixture {
         rails.maxWidth = 120;
         vm.prank(lp);
         vm.expectRevert(LeashHook.GuardrailViolated.selector);
-        hook.deposit(key, trailing, rails, LOWER, UPPER, DEPOSIT, DEPOSIT);
+        hook.deposit(key, trailing, rails, LOWER, UPPER, DEPOSIT, DEPOSIT, false);
     }
 
-    function test_registerStrategy_capsFee() public {
+    function test_deposit_revertsWhenNonZeroEthSentForErc20Pool() public {
+        vm.deal(lp, 1 ether);
+        vm.prank(lp);
+        vm.expectRevert(LeashHook.BadValue.selector);
+        hook.deposit{value: 1 wei}(key, trailing, _rails(), LOWER, UPPER, DEPOSIT, DEPOSIT, false);
+    }
+
+    function test_registerStrategy_capsFeeAndRejectsDuplicates() public {
         EvilStrategy s = new EvilStrategy();
         vm.expectRevert(LeashHook.FeeTooHigh.selector);
         hook.registerStrategy(s, 2_001);
+
+        vm.expectRevert(LeashHook.AlreadyRegistered.selector);
+        hook.registerStrategy(trailing, 500);
+
+        vm.expectRevert(LeashHook.UnknownStrategy.selector);
+        hook.registerStrategy(IStrategy(address(0)), 0);
+
+        vm.expectRevert(LeashHook.UnknownStrategy.selector);
+        hook.registerStrategy(IStrategy(lp), 0);
     }
 
     // ───────────────────────────── rebalance ──────────────────────────
+
+    function test_poke_revertsOnUnknownPositionAndNoClosedBlock() public {
+        vm.expectRevert(LeashHook.UnknownPosition.selector);
+        hook.poke(999);
+
+        vm.expectRevert(LeashHook.UnknownPosition.selector);
+        hook.previewPoke(999);
+
+        vm.expectRevert(LeashHook.UnknownPosition.selector);
+        hook.performance(999);
+
+        // In the initialization block there is no earlier closed block yet.
+        uint256 id = _deposit(trailing, _rails());
+        vm.expectRevert(LeashHook.NoClosedBlock.selector);
+        hook.poke(id);
+    }
 
     function test_poke_nothingToDoWhileInRange() public {
         uint256 id = _deposit(trailing, _rails());
         _step(60);
         skip(12);
+        (bool move, bool allowed,,) = hook.previewPoke(id);
+        assertFalse(move);
+        assertFalse(allowed);
         vm.expectRevert(LeashHook.NothingToDo.selector);
         hook.poke(id);
     }
@@ -154,12 +216,39 @@ contract LeashHookTest is LeashFixture {
         _poke(id);
         _poke(id);
         skip(12);
+        (bool move, bool allowed,,) = hook.previewPoke(id);
+        assertTrue(move);
+        assertFalse(allowed);
         vm.expectRevert(LeashHook.RateLimited.selector);
         hook.poke(id);
 
         skip(1 days);
         _poke(id);
         assertEq(hook.getPosition(id).tickLower, LOWER + 180);
+    }
+
+    function test_poke_blocksSpikeExceedingTwapDeviation_thenAllowsOnceSustained() public {
+        Guardrails memory rails = _rails();
+        rails.maxTwapDeviation = 300;
+        uint256 id = _deposit(trailing, rails);
+
+        // Sudden 1-block 900-tick spike.
+        _step(900);
+        skip(12);
+        // TWAP over [0 for 12s, 900 for 12s] is 450 -> |900 - 450| = 450 > 300.
+        (bool move, bool allowed,,) = hook.previewPoke(id);
+        assertTrue(move);
+        assertFalse(allowed, "preview reports blocked by TWAP deviation");
+        vm.expectRevert(LeashHook.TwapDeviationExceeded.selector);
+        hook.poke(id);
+
+        // Once the new price sustains for 36 more seconds (48s total vs 12s at 0), TWAP = 720 -> |900 - 720| = 180 <= 300.
+        skip(36);
+        (move, allowed,,) = hook.previewPoke(id);
+        assertTrue(move);
+        assertTrue(allowed, "sustained move brings TWAP within guardrail");
+        hook.poke(id);
+        assertGt(hook.getPosition(id).tickLower, LOWER);
     }
 
     function test_poke_guardrailsStopARogueStrategy() public {
@@ -194,7 +283,7 @@ contract LeashHookTest is LeashFixture {
         hook.registerStrategy(evil, 0);
         // Deposit with spare token1 so the position has some of both tokens to place.
         vm.prank(lp);
-        uint256 id = hook.deposit(key, evil, _rails(), LOWER, UPPER, DEPOSIT, DEPOSIT + 1 ether);
+        uint256 id = hook.deposit(key, evil, _rails(), LOWER, UPPER, DEPOSIT, DEPOSIT + 1 ether, false);
 
         // Price falls out of the range. The position is now nearly all token0.
         _step(-310);
@@ -232,16 +321,28 @@ contract LeashHookTest is LeashFixture {
         // An in-range position needs both tokens.
         vm.prank(lp);
         vm.expectRevert(LeashHook.ZeroLiquidity.selector);
-        hook.deposit(key, trailing, _rails(), LOWER, UPPER, 0, DEPOSIT);
+        hook.deposit(key, trailing, _rails(), LOWER, UPPER, 0, DEPOSIT, false);
     }
 
-    function test_setGuardrails_onlyOwner() public {
+    function test_setGuardrails_onlyOwnerAndValidatesRange() public {
         uint256 id = _deposit(trailing, _rails());
         Guardrails memory rails = _rails();
         rails.maxMovesPerDay = 0;
 
         vm.expectRevert(LeashHook.NotOwner.selector);
         hook.setGuardrails(id, rails);
+
+        Guardrails memory bad = _rails();
+        bad.minDeployedBps = 10_001;
+        vm.prank(lp);
+        vm.expectRevert(LeashHook.BadGuardrails.selector);
+        hook.setGuardrails(id, bad);
+
+        Guardrails memory tooNarrow = _rails();
+        tooNarrow.maxWidth = 120;
+        vm.prank(lp);
+        vm.expectRevert(LeashHook.GuardrailViolated.selector);
+        hook.setGuardrails(id, tooNarrow);
 
         vm.prank(lp);
         hook.setGuardrails(id, rails);
@@ -259,7 +360,7 @@ contract LeashHookTest is LeashFixture {
         hook.withdraw(id);
     }
 
-    function test_withdraw_untouchedPositionPaysNoFee() public {
+    function test_withdraw_untouchedPositionPaysZeroFeeAndRecordsTie() public {
         uint256 id = _deposit(trailing, _rails());
         _step(60);
         _step(-60);
@@ -268,14 +369,16 @@ contract LeashHookTest is LeashFixture {
         vm.prank(lp);
         (uint256 out0, uint256 out1) = hook.withdraw(id);
 
-        assertLe(hook.owed(author, currency0), 1, "no outperformance, no fee");
-        assertLe(hook.owed(author, currency1), 1);
+        assertEq(hook.owed(author, currency0), 0, "no outperformance, exact zero fee");
+        assertEq(hook.owed(author, currency1), 0);
         assertEq(_balance(currency0, lp), 1_000 ether - DEPOSIT + out0);
         assertEq(_balance(currency1, lp), 1_000 ether - DEPOSIT + out1);
         assertEq(hook.getPosition(id).owner, address(0), "position is gone");
 
-        (,, uint40 wins,) = hook.strategies(trailing);
+        (,, uint24 wins, uint24 ties, uint24 losses) = hook.strategies(trailing);
         assertEq(wins, 0);
+        assertEq(ties, 1, "untouched position records a tie, not a false win or loss");
+        assertEq(losses, 0);
     }
 
     function test_withdraw_chargesFeeOnlyOnOutperformance() public {
@@ -295,6 +398,7 @@ contract LeashHookTest is LeashFixture {
         (uint256 actual, uint256 bench) = hook.performance(id);
         assertGt(actual, bench, "trailing beat holding");
 
+        uint160 valPrice = hook.valuationSqrtPriceX96(poolId);
         vm.prank(lp);
         (uint256 out0, uint256 out1) = hook.withdraw(id);
 
@@ -302,13 +406,14 @@ contract LeashHookTest is LeashFixture {
         uint256 fee1 = hook.owed(author, currency1);
         assertGt(fee0 + fee1, 0, "author earned a performance fee");
 
-        // Fee is 10% of the excess, so the LP keeps at least the benchmark plus 90% of the excess.
+        // Fee is 10% of the excess (valued at closed-block TWAP), so LP keeps bench + 90% of excess.
         uint256 excess = actual - bench;
-        uint256 lpValue = _valueIn1(out0, out1);
+        uint256 lpValue = RangeMath.valueIn1(valPrice, out0, out1);
         assertApproxEqRel(lpValue, bench + excess * 9 / 10, 1e12);
 
-        (,, uint40 wins, uint40 losses) = hook.strategies(trailing);
+        (,, uint24 wins, uint24 ties, uint24 losses) = hook.strategies(trailing);
         assertEq(wins, 1);
+        assertEq(ties, 0);
         assertEq(losses, 0);
 
         // Author claims.
@@ -319,6 +424,27 @@ contract LeashHookTest is LeashFixture {
         assertEq(_balance(currency0, author), fee0);
         assertEq(_balance(currency1, author), fee1);
         assertEq(hook.owed(author, currency1), 0);
+    }
+
+    function test_withdraw_twapValuationResistsSameBlockSpotManipulation() public {
+        uint256 id = _deposit(trailing, _rails());
+        _step(310);
+        _poke(id);
+        for (uint256 i; i < 4; ++i) {
+            _step(130);
+            _step(310);
+        }
+        skip(12);
+
+        uint160 valPriceBefore = hook.valuationSqrtPriceX96(poolId);
+        // Same-block spot manipulation attempting to skew the valuation rate before withdraw.
+        _moveTo(1500);
+        uint160 valPriceAfter = hook.valuationSqrtPriceX96(poolId);
+        assertEq(valPriceAfter, valPriceBefore, "same-block swap cannot alter TWAP valuation price");
+
+        vm.prank(lp);
+        hook.withdraw(id);
+        assertGt(hook.owed(author, currency0) + hook.owed(author, currency1), 0, "author fee preserved");
     }
 
     function test_withdraw_noFeeWhenStrategyUnderperforms() public {
@@ -337,7 +463,9 @@ contract LeashHookTest is LeashFixture {
         hook.withdraw(id);
         assertEq(hook.owed(author, currency0), 0);
         assertEq(hook.owed(author, currency1), 0);
-        (,,, uint40 losses) = hook.strategies(trailing);
+        (,, uint24 wins, uint24 ties, uint24 losses) = hook.strategies(trailing);
+        assertEq(wins, 0);
+        assertEq(ties, 0);
         assertEq(losses, 1);
     }
 
@@ -360,7 +488,7 @@ contract LeashHookTest is LeashFixture {
         assertEq(p.tickLower, 60, "range is kept");
         assertEq(p.benchLower, 60, "benchmark restarts at the current range");
         assertEq(p.benchUpper, 300);
-        assertEq(p.benchLiquidity, p.liquidity);
+        assertEq(p.benchLiquidity, p.liquidity + 1);
         assertGt(hook.owed(author, currency0) + hook.owed(author, currency1), 0, "outgoing strategy was paid");
 
         (uint256 actual, uint256 bench) = hook.performance(id);
@@ -381,11 +509,137 @@ contract LeashHookTest is LeashFixture {
         hook.migrate(id, IStrategy(address(0xdead)));
     }
 
-    // ───────────────────────────── helpers ────────────────────────────
+    // ────────────── sentinel accounting & edge cases ──────────────────
 
-    function _valueIn1(uint256 amount0, uint256 amount1) internal view returns (uint256) {
-        (uint160 sqrtPriceX96,,,) = manager.getSlot0(poolId);
-        uint256 price = uint256(sqrtPriceX96) * sqrtPriceX96 >> 96;
-        return amount1 + (amount0 * price >> 96);
+    function test_wideRange_depositMigrateAndUntouchedWithdrawTie() public {
+        // Wide range [-60000, 60000] at tick 0 requires ~20 wei of token1 for SENTINEL=1 (>> DUST=2).
+        Guardrails memory wideRails = _rails();
+        wideRails.maxWidth = 120_000;
+
+        vm.prank(lp);
+        uint256 id = hook.deposit(key, hold, wideRails, -60_000, 60_000, DEPOSIT, DEPOSIT, false);
+        LeashHook.Position memory p = hook.getPosition(id);
+        assertEq(p.benchLiquidity, p.liquidity + 1);
+
+        _step(100);
+        _step(-100);
+
+        // Migrate must also succeed without sentinel underflow and keep zero fee for untouched Hold.
+        vm.prank(lp);
+        hook.migrate(id, trailing);
+        assertEq(hook.owed(author, currency0), 0, "untouched wide range pays zero fee");
+        assertEq(hook.owed(author, currency1), 0, "untouched wide range pays zero fee");
+        (,, uint24 wins, uint24 ties, uint24 losses) = hook.strategies(hold);
+        assertEq(wins, 0);
+        assertEq(ties, 1, "untouched wide range records tie");
+        assertEq(losses, 0);
+
+        vm.prank(lp);
+        (uint256 out0, uint256 out1) = hook.withdraw(id);
+        assertGt(out0, 0);
+        assertGt(out1, 0);
+    }
+
+    function test_decimalMismatchedPool_depositMigrateAndUntouchedWithdrawTie() public {
+        // Simulates a 6-dec token0 / 18-dec token1 pool near tick +196,260 (e.g. USDC / WETH at 3000),
+        // where SENTINEL=1 costs ~600+ wei of token1 and 1 atomic unit of token0 is worth ~3.3e8 token1 wei.
+        int24 initTick = 196_260;
+        uint160 initSqrt = TickMath.getSqrtPriceAtTick(initTick);
+        (PoolKey memory usdcEthKey, PoolId usdcEthPoolId) =
+            initPool(currency0, currency1, IHooks(address(hook)), 500, initSqrt);
+
+        // Fund deep background liquidity around +196,260 (tickSpacing = 10 for 0.05% pool).
+        MockERC20(Currency.unwrap(currency0)).mint(address(this), 100_000_000e6);
+        MockERC20(Currency.unwrap(currency1)).mint(address(this), 100_000 ether);
+        modifyLiquidityRouter.modifyLiquidity(
+            usdcEthKey,
+            ModifyLiquidityParams({tickLower: 190_000, tickUpper: 202_000, liquidityDelta: 1e15, salt: 0}),
+            ZERO_BYTES
+        );
+
+        Guardrails memory rails = Guardrails({
+            minWidth: 100,
+            maxWidth: 4_000,
+            maxDrift: 1_000,
+            maxMovesPerDay: 4,
+            minDeployedBps: 5_000,
+            maxTwapDeviation: 500
+        });
+
+        // Token1 is binding here (~1800 USDC vs 0.5 ETH); deposit and migrate must not underflow on sentinel.
+        vm.prank(lp);
+        uint256 id = hook.deposit(usdcEthKey, hold, rails, 195_600, 196_800, 3_000e6, 0.5 ether, false);
+
+        skip(12);
+        swapRouter.swap(
+            usdcEthKey,
+            SwapParams({
+                zeroForOne: false, amountSpecified: -10 ether, sqrtPriceLimitX96: TickMath.getSqrtPriceAtTick(196_400)
+            }),
+            PoolSwapTest.TestSettings({takeClaims: false, settleUsingBurn: false}),
+            ZERO_BYTES
+        );
+        skip(12);
+        swapRouter.swap(
+            usdcEthKey,
+            SwapParams({
+                zeroForOne: true, amountSpecified: -10_000e6, sqrtPriceLimitX96: TickMath.getSqrtPriceAtTick(196_100)
+            }),
+            PoolSwapTest.TestSettings({takeClaims: false, settleUsingBurn: false}),
+            ZERO_BYTES
+        );
+
+        (uint256 actualPerf, uint256 benchPerf) = hook.performance(id);
+        uint256 tol = RangeMath.valueIn1(hook.valuationSqrtPriceX96(usdcEthPoolId), 3, 4);
+        assertApproxEqAbs(actualPerf, benchPerf, tol, "view performance matches benchmark on decimal-mismatched pool");
+
+        vm.prank(lp);
+        hook.migrate(id, hold);
+
+        vm.prank(lp);
+        (uint256 out0, uint256 out1) = hook.withdraw(id);
+        assertGt(out0, 0);
+        assertGt(out1, 0);
+        assertEq(hook.owed(author, currency0), 0, "untouched decimal-mismatched position pays zero fee");
+        assertEq(hook.owed(author, currency1), 0, "untouched decimal-mismatched position pays zero fee");
+        (,, uint24 wins, uint24 ties, uint24 losses) = hook.strategies(hold);
+        assertEq(wins, 0, "no false win from sentinel value");
+        assertEq(ties, 2, "both migrate and withdraw record clean ties");
+        assertEq(losses, 0, "no false loss from token0 dust rounding");
+    }
+
+    function test_deposit_singleSidedZeroAmountAndZeroClaim() public {
+        // Above spot (tick 0), range [60, 180] needs only token0; amount1Max = 0 skips token1 transfer.
+        vm.prank(lp);
+        uint256 id = hook.deposit(key, hold, _rails(), 60, 180, DEPOSIT, 0, false);
+        vm.prank(lp);
+        (uint256 out0, uint256 out1) = hook.withdraw(id);
+        assertGt(out0, 0);
+        assertEq(out1, 0);
+
+        // Claiming 0 owed fees succeeds cleanly.
+        vm.prank(author);
+        assertEq(hook.claim(currency0), 0);
+    }
+
+    function test_demoPoolRouter_rejectsNonPositiveLiquidityAndIsolatesSalt() public {
+        DemoPoolRouter demoRouter = new DemoPoolRouter(manager);
+        MockERC20(Currency.unwrap(currency0)).approve(address(demoRouter), type(uint256).max);
+        MockERC20(Currency.unwrap(currency1)).approve(address(demoRouter), type(uint256).max);
+
+        demoRouter.addLiquidity(key, -600, 600, 1 ether);
+
+        // Anyone attempting to pass negative or zero liquidityDelta is rejected.
+        vm.prank(lp);
+        vm.expectRevert(DemoPoolRouter.InvalidAmount.selector);
+        demoRouter.addLiquidity(key, -600, 600, -1 ether);
+
+        vm.expectRevert(DemoPoolRouter.InvalidAmount.selector);
+        demoRouter.addLiquidity(key, -600, 600, 0);
+
+        // Liquidity is keyed to caller's own salt, not shared salt 0.
+        bytes32 ownerKey =
+            V4Position.calculatePositionKey(address(demoRouter), -600, 600, bytes32(uint256(uint160(address(this)))));
+        assertEq(manager.getPositionLiquidity(poolId, ownerKey), 1 ether);
     }
 }
