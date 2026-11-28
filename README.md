@@ -4,7 +4,7 @@
 
 Built for the UHI11 Hookathon theme, *Active Management & Curation*.
 
-> Hookathon submission. All 82 Foundry tests (including 256-run stateful invariants and real `V4Quoter` router-quoting tests), local Anvil deployment + demo seeding, and the interactive `web/` dApp run against a real Uniswap v4 `PoolManager`. Unichain Sepolia deployment script is verified via dry-run against canonical `PoolManager` (`0x00B036B58a818B1BC34d502D3fE730Db729e62AC`). See [Limitations](#limitations).
+> Hookathon submission — **live on Unichain Sepolia (Chain ID `1301`)**. `LeashHook` ([`0xEA3ef1025c43d025d7A151F09a17d563fb025040`](https://sepolia.uniscan.xyz/address/0xEA3ef1025c43d025d7A151F09a17d563fb025040)), `Backtester`, all three reference strategies, and a seeded `LUSD / LETH` demo pool are deployed against Unichain Sepolia's canonical Uniswap v4 `PoolManager` (`0x00B036B58a818B1BC34d502D3fE730Db729e62AC`). All 82 Foundry tests (including 256-run stateful invariants and real `V4Quoter` tests) and the interactive `web/` dApp are verified end-to-end. See [Unichain Sepolia live deployment](#4-unichain-sepolia-live-deployment-chainid-1301) and [Limitations](#limitations).
 
 ## The idea in four rules
 
@@ -114,7 +114,7 @@ script/
 test/                                   9 Foundry suites (82 tests): unit, fuzz, stateful invariants, V4Quoter, gas-grief, native ETH, demo
 web/                                    interactive React + Vite + wagmi + viem dApp (Leaderboard, Telemetry Chart, Deposit/Positions/Swap)
 docs/DEMO_SCRIPT.md                     ≤4:30 spoken video storyboard (human voice, no AI voices)
-deployments/1301.json                   Unichain Sepolia canonical PoolManager config
+deployments/1301.json                   live Unichain Sepolia (1301) deployed addresses and seeded demo pool manifest
 ```
 
 ## Quickstart
@@ -169,7 +169,7 @@ forge script script/Deploy.s.sol --rpc-url "$ETH_RPC_URL" --sender "$sender" --u
 forge script script/SeedDemoPool.s.sol --rpc-url "$ETH_RPC_URL" --sender "$sender" --unlocked --broadcast --slow
 ```
 
-Launch the interactive dApp (`web/` serves on `http://localhost:5173`, works read-only immediately without a wallet, and supports full MetaMask/injected `deposit`, `poke`, `setAutoRebalance`, `setGuardrails`, `migrate`, `withdraw`, `claim`, and demo swaps):
+Launch the interactive dApp (`web/` serves on `http://localhost:5173`, connects read-only to live **Unichain Sepolia (`1301`)** out of the box without a wallet, can toggle to local Anvil `31337`, and supports full MetaMask/injected `deposit`, `poke`, `setAutoRebalance`, `setGuardrails`, `migrate`, `withdraw`, `claim`, and demo swaps):
 
 ```bash
 cd web
@@ -177,9 +177,25 @@ pnpm install
 pnpm dev
 ```
 
-### 4. Unichain Sepolia deployment (`chainId 1301`)
+### 4. Unichain Sepolia live deployment (`chainId 1301`)
 
-`Deploy.s.sol` defaults `POOL_MANAGER` on chain `1301` to Unichain Sepolia's canonical Uniswap v4 `PoolManager` (`0x00B036B58a818B1BC34d502D3fE730Db729e62AC`) and deploys `LeashHook` via the canonical `CREATE2_FACTORY` (`0x4e59b44847b379578588920cA78FbF26c0B4956C`).
+Deployed live against Unichain Sepolia's canonical Uniswap v4 `PoolManager` via the canonical `CREATE2_FACTORY` (`0x4e59b44847b379578588920cA78FbF26c0B4956C`), with a seeded `LUSD / LETH` (`0.30%`, `tickSpacing 60`) demo pool where Positions `#2` (`TrailingRangeStrategy`, `[+60, +300]`, `+0.86%` over sentinel) and `#3` (`VolatilityWidthStrategy`, `[-180, +300]`, `+0.35%` over sentinel) rebalanced keeperlessly inside `_afterSwap` with zero `poke()` calls.
+
+| Contract / Asset | Unichain Sepolia Address | Explorer |
+|---|---|---|
+| Canonical `PoolManager` | `0x00B036B58a818B1BC34d502D3fE730Db729e62AC` | [Uniscan](https://sepolia.uniscan.xyz/address/0x00B036B58a818B1BC34d502D3fE730Db729e62AC) |
+| **`LeashHook`** | `0xEA3ef1025c43d025d7A151F09a17d563fb025040` | [Uniscan](https://sepolia.uniscan.xyz/address/0xEA3ef1025c43d025d7A151F09a17d563fb025040) |
+| **`Backtester`** | `0xFC9B8817101fbb681138fC2441076195d9078Ac8` | [Uniscan](https://sepolia.uniscan.xyz/address/0xFC9B8817101fbb681138fC2441076195d9078Ac8) |
+| **`HoldStrategy`** | `0xA58649669F6cD27ba7c61e77d2Fcf799388eee51` | [Uniscan](https://sepolia.uniscan.xyz/address/0xA58649669F6cD27ba7c61e77d2Fcf799388eee51) |
+| **`TrailingRangeStrategy`** | `0x1F5F020AB5ac2DE55e568cc992d0Cd356607ed54` | [Uniscan](https://sepolia.uniscan.xyz/address/0x1F5F020AB5ac2DE55e568cc992d0Cd356607ed54) |
+| **`VolatilityWidthStrategy`** | `0x437C175A9165f305e9302E9c9Aa79D22e6D8b21A` | [Uniscan](https://sepolia.uniscan.xyz/address/0x437C175A9165f305e9302E9c9Aa79D22e6D8b21A) |
+| `DemoPoolRouter` | `0x5CbfA1d4bCCE347aB37D5f33D76F5857e093914c` | [Uniscan](https://sepolia.uniscan.xyz/address/0x5CbfA1d4bCCE347aB37D5f33D76F5857e093914c) |
+| Demo `LUSD` (`currency0`) | `0x167290182755a50Df9CB018b478E65E05834aBbf` | [Uniscan](https://sepolia.uniscan.xyz/address/0x167290182755a50Df9CB018b478E65E05834aBbf) |
+| Demo `LETH` (`currency1`) | `0xAd771d3ad31F23e296FD4f90D6079f6fCb9C2929` | [Uniscan](https://sepolia.uniscan.xyz/address/0xAd771d3ad31F23e296FD4f90D6079f6fCb9C2929) |
+
+- **Demo `PoolId`:** `0x432f23a4af68e1fef78b175c6a7086dcaf71d93a056c6b72d50751dba224d329` (full manifest in [`deployments/1301.json`](deployments/1301.json))
+
+To reproduce or redeploy on Unichain Sepolia:
 
 ```bash
 # Dry-run simulation (no funds required)
@@ -220,7 +236,12 @@ Stated plainly:
 
 ## Partner integrations
 
-No partner integrations.
+- **Unichain (Unichain Sepolia Testnet, Chain ID `1301`):**
+  - `LeashHook` (`0xEA3ef1025c43d025d7A151F09a17d563fb025040`), `Backtester`, all three reference strategies, `DemoPoolRouter`, and a seeded `LUSD / LETH` pool are deployed live against Unichain Sepolia's canonical Uniswap v4 `PoolManager` (`0x00B036B58a818B1BC34d502D3fE730Db729e62AC`).
+  - Unichain's 1-second block cadence pairs directly with Leash's 1-block closed-block anti-sandwich telemetry lag (`src/LeashHook.sol` `_afterSwap` & `_closedInput`), allowing confirmed keeperless rebalances to execute one block later without external keepers.
+  - **Code locations:** [`deployments/1301.json`](deployments/1301.json) (live deployed addresses & seeded `poolId`), [`script/Deploy.s.sol`](script/Deploy.s.sol) (Unichain Sepolia canonical `PoolManager` default & `CREATE2_FACTORY` hook mining), [`script/SeedDemoPool.s.sol`](script/SeedDemoPool.s.sol) (live pool initialization, deposits & multi-block swaps), and [`web/src/lib/chains.ts`](web/src/lib/chains.ts) + [`web/src/generated/deployments.ts`](web/src/generated/deployments.ts) (default Unichain Sepolia `1301` network & Uniscan explorer links).
+
+No other partner integrations.
 
 ## Credits
 

@@ -10,9 +10,9 @@
 
 ## Pre-Recording Checklist (2 minutes before recording)
 
-1. Have Terminal 1 running `anvil --hardfork cancun` (or use your live Unichain Sepolia deployment once broadcast).
-2. Run `Deploy.s.sol` + `SeedDemoPool.s.sol --slow` so `web/` shows live telemetry observations, closed-block TWAP, and active keeperless auto-rebalanced positions (`#1` Hold, `#2` TrailingRange, `#3` VolatilityWidth).
-3. Start `cd web && pnpm dev` and open `http://localhost:5173/` (or `http://127.0.0.1:4173/` if using `pnpm preview` / `--port 4173`) at 1280×800 or 1440×900, 100% browser zoom, with a clean terminal tab ready to run `forge test --match-contract StrategyComparisonDemo -vv`.
+1. Start `cd web && pnpm dev` and open `http://localhost:5173/` (it connects straight to the **live Unichain Sepolia (`1301`)** deployment out of the box — `LeashHook` `0xEA3ef1025c43d025d7A151F09a17d563fb025040`, seeded `LUSD / LETH` pool with live telemetry, closed-block TWAP, and keeperlessly rebalanced Positions `#2` & `#3`!).
+2. Optionally keep local `anvil --hardfork cancun` as a backup if testnet RPC is slow.
+3. Frame the browser at 1280×800 or 1440×900 (100% zoom), with a clean terminal tab ready to run `forge test --match-contract StrategyComparisonDemo -vv` and a browser tab on Uniscan (`https://sepolia.uniscan.xyz/address/0xEA3ef1025c43d025d7A151F09a17d563fb025040`).
 
 ---
 
@@ -56,12 +56,12 @@
 
 ---
 
-### [2:20 – 3:40] Live Demo — Interactive `web/` dApp (Anvil / Unichain Sepolia)
-- **Visual:** Screen-share `http://localhost:5173/` (or Unichain Sepolia live URL).
+### [2:20 – 3:40] Live Demo — Interactive `web/` dApp on Unichain Sepolia (`1301`)
+- **Visual:** Screen-share `http://localhost:5173/` connected live to **Unichain Sepolia (Chain ID `1301`)**.
 - **Step-by-step live actions:**
-  1. **Header & Telemetry Chart (~20s):** Point out the live pool tick, closed-block in-memory TWAP, ring-buffer observation count (`/512`), `Auto-Rebalance Queue: 2`, and the SVG chart overlaying the TWAP line and active range band.
-  2. **Strategy Leaderboard & Guardrail Sandbox (~30s):** Point to `Backtester.compare()` comparing **HoldStrategy** (`0.00%` control), **TrailingRangeStrategy** (trailed upward to `[+60, +300]`, leading in choppy flow), and **VolatilityWidthStrategy** (dynamically widened from `input.ticks[]`). Drag `maxMovesPerDay` to `0` → show live on-chain rejection counts rising and active PnL collapsing straight back to `0.00%` — then click **Reset**.
-  3. **Live Position Inspection (~30s):** Inspect Position `#2` (`TrailingRangeStrategy`, `AUTO-REBALANCE ON`) — point out Current Range `[+60, +300]` vs. Sentinel Benchmark `[-120, +120]`, live TWAP outperformance above benchmark, and estimated 10% author fee — all rebalanced inside `afterSwap` with **zero keeper calls**. *(If wallet is connected, optionally trigger 1 demo swap or show the Deposit form with the keeperless toggle.)*
+  1. **Header & Telemetry Chart (~20s):** Point out `Unichain Sepolia 1301`, the live pool tick, closed-block in-memory TWAP (`+253`), ring-buffer observation count (`7/512`), `Auto-Rebalance Queue: 2`, and the SVG chart overlaying the TWAP line and active range band.
+  2. **Strategy Leaderboard & Guardrail Sandbox (~30s):** Point to live on-chain `Backtester.compare()` comparing **HoldStrategy** (`0.00%` control), **TrailingRangeStrategy** (`+0.46%`, trailed to `[+60, +300]`), and **VolatilityWidthStrategy** (`+0.25%`, widened to `[-180, +300]` from `input.ticks[]`). Drag `maxMovesPerDay` to `0` → show live on-chain rejection counts rising and active PnL collapsing straight back to `0.00%` — then click **Reset**.
+  3. **Live Position Inspection (~30s):** Inspect live Unichain Sepolia Position `#2` (`TrailingRangeStrategy`, `AUTO-REBALANCE ON`) — point out Current Range `[+60, +300]` vs. Sentinel Benchmark `[-120, +120]`, live TWAP outperformance (`+0.86%` above benchmark), and estimated 10% author fee — all rebalanced inside `afterSwap` on Unichain Sepolia with **zero keeper calls**. *(Optionally trigger 1 live demo swap or show the Deposit form with the keeperless toggle.)*
 
 ---
 
@@ -77,4 +77,4 @@
   >
   > We also prove exact `V4Quoter` compatibility even with reverting and gas-griefing strategies in the queue, plus 256 stateful invariant runs (128,000 calls) verifying solvency, guardrail sovereignty, and zero spot-price impact.
   >
-  > Everything is open-source, reproducible locally in minutes, and ready for Unichain Sepolia. Thanks for watching!"
+  > Everything is open-source, live on Unichain Sepolia at `0xEA3ef...5040`, and reproducible locally in minutes. Thanks for watching!"

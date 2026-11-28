@@ -1,26 +1,26 @@
 {
+  "backtester": "0xFC9B8817101fbb681138fC2441076195d9078Ac8",
   "chainId": 1301,
-  "network": "unichain-sepolia",
-  "deployed": false,
-  "rpcUrl": "https://sepolia.unichain.org",
-  "explorerUrl": "https://sepolia.uniscan.xyz",
-  "poolManager": "0x00b036b58a818b1bc34d502d3fe730db729e62ac",
-  "swapRouter": "0x0000000000000000000000000000000000000000",
-  "leashHook": "0x0000000000000000000000000000000000000000",
-  "backtester": "0x0000000000000000000000000000000000000000",
-  "strategies": {
-    "hold": "0x0000000000000000000000000000000000000000",
-    "trailing": "0x0000000000000000000000000000000000000000",
-    "volatility": "0x0000000000000000000000000000000000000000"
-  },
   "demoPool": {
-    "poolId": "0x0000000000000000000000000000000000000000000000000000000000000000",
-    "currency0": "0x0000000000000000000000000000000000000000",
-    "currency1": "0x0000000000000000000000000000000000000000",
-    "token0Symbol": "LUSD",
-    "token1Symbol": "LETH",
+    "currency0": "0x167290182755a50Df9CB018b478E65E05834aBbf",
+    "currency1": "0xAd771d3ad31F23e296FD4f90D6079f6fCb9C2929",
     "fee": 3000,
+    "hooks": "0xEA3ef1025c43d025d7A151F09a17d563fb025040",
+    "poolId": "0x432f23a4af68e1fef78b175c6a7086dcaf71d93a056c6b72d50751dba224d329",
     "tickSpacing": 60,
-    "hooks": "0x0000000000000000000000000000000000000000"
-  }
+    "token0Symbol": "LUSD",
+    "token1Symbol": "LETH"
+  },
+  "deployed": true,
+  "explorerUrl": "https://sepolia.uniscan.xyz",
+  "leashHook": "0xEA3ef1025c43d025d7A151F09a17d563fb025040",
+  "network": "unichain-sepolia",
+  "poolManager": "0x00B036B58a818B1BC34d502D3fE730Db729e62AC",
+  "rpcUrl": "https://sepolia.unichain.org",
+  "strategies": {
+    "hold": "0xA58649669F6cD27ba7c61e77d2Fcf799388eee51",
+    "trailing": "0x1F5F020AB5ac2DE55e568cc992d0Cd356607ed54",
+    "volatility": "0x437C175A9165f305e9302E9c9Aa79D22e6D8b21A"
+  },
+  "swapRouter": "0x5CbfA1d4bCCE347aB37D5f33D76F5857e093914c"
 }
