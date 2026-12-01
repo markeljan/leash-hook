@@ -28,6 +28,7 @@ import {
 import {
   computeValueDelta,
   decodeContractError,
+  explorerAddressUrl,
   formatBpsPercent,
   formatTick,
   formatTokenAmount,
@@ -47,14 +48,30 @@ const DEPOSITED_EVENT = parseAbiItem(
   'event Deposited(uint256 indexed id, address indexed owner, bytes32 indexed poolId, address strategy, int24 tickLower, int24 tickUpper, uint128 liquidity)',
 );
 
+const DIRECT_SCAN_CAP = 50;
+const BOUNDED_LOG_LOOKBACK_BLOCKS = 9_000n;
+
 interface PositionsManagerProps {
   publicClient: PublicClient;
   manifest: DeploymentManifest;
   isReady: boolean;
   strategyLookup: Map<string, StrategyMeta>;
-  nextId: bigint;
+  nextId: bigint | null;
   refreshNonce: number;
   onMutated: () => void;
+}
+
+interface SeededPillInfo {
+  id: bigint;
+  strategy: Address;
+  autoRebalance: boolean;
+  rebalanced: boolean;
+}
+
+interface PositionsQueryData {
+  positions: HydratedPosition[];
+  seededPills: SeededPillInfo[];
+  showingDemoFallback: boolean;
 }
 
 interface HydratedPosition {
@@ -129,8 +146,9 @@ export function PositionsManager({
   const token0Symbol = manifest.demoPool.token0Symbol;
   const token1Symbol = manifest.demoPool.token1Symbol;
 
-  // Discover positions via Deposited event logs + fallback scan + manually looked-up IDs
-  const positionsQuery = useQuery<HydratedPosition[]>({
+  // Discover positions directly via getPosition(1..min(nextId-1, 50)) so public RPCs
+  // (like Unichain Sepolia) never hit eth_getLogs block-range limits.
+  const positionsQuery = useQuery<PositionsQueryData>({
     queryKey: [
       'positions-manager',
       manifest.chainId,
@@ -138,21 +156,32 @@ export function PositionsManager({
       manifest.leashHook,
       address ?? 'readonly',
       pinnedIds.map((x) => x.toString()),
-      nextId.toString(),
+      nextId !== null ? nextId.toString() : 'loading',
       refreshNonce,
     ],
-    enabled: isReady,
-    staleTime: 4_000,
+    enabled: isReady && nextId !== null,
+    staleTime: 6_000,
+    retry: 2,
+    retryDelay: 500,
     queryFn: async () => {
       const idSet = new Set<bigint>(pinnedIds);
+      const totalCreated = nextId && nextId > 1n ? Number(nextId - 1n) : 0;
+      const scanCap = Math.min(totalCreated, DIRECT_SCAN_CAP);
 
-      if (address) {
+      // Only fall back to a bounded recent eth_getLogs query if a connected user exists
+      // on a pool that has grown past the direct sequential scan cap (50 positions).
+      if (address && totalCreated > DIRECT_SCAN_CAP) {
         try {
+          const latestBlock = await publicClient.getBlockNumber();
+          const fromBlock =
+            latestBlock > BOUNDED_LOG_LOOKBACK_BLOCKS
+              ? latestBlock - BOUNDED_LOG_LOOKBACK_BLOCKS
+              : 0n;
           const logs = await publicClient.getLogs({
             address: manifest.leashHook,
             event: DEPOSITED_EVENT,
             args: { owner: address },
-            fromBlock: 0n,
+            fromBlock,
             toBlock: 'latest',
           });
           for (const log of logs) {
@@ -161,18 +190,13 @@ export function PositionsManager({
             }
           }
         } catch {
-          // Public RPCs sometimes restrict full-history eth_getLogs; fallback scan below covers recent IDs.
+          // Bounded log query is strictly supplemental; direct position scan still runs.
         }
       }
 
-      // Also inspect recent position IDs (up to 24) so connected owners on range-limited RPCs
-      // and read-only visitors inspecting demo pools immediately see active seeded positions.
-      const totalCreated = nextId > 1n ? Number(nextId - 1n) : 0;
-      const scanCap = Math.min(totalCreated, 24);
       const scanIds: bigint[] = [];
       for (let i = 1; i <= scanCap; i++) {
-        const bid = BigInt(i);
-        if (!idSet.has(bid)) scanIds.push(bid);
+        scanIds.push(BigInt(i));
       }
 
       const readPosition = (id: bigint) =>
@@ -187,6 +211,8 @@ export function PositionsManager({
 
       type RawPos = NonNullable<Awaited<ReturnType<typeof readPosition>>>;
       const rawPosCache = new Map<bigint, RawPos>();
+      const activeScannedIds: bigint[] = [];
+      let ownedFound = 0;
 
       if (scanIds.length > 0) {
         const scanned = await Promise.all(
@@ -195,33 +221,78 @@ export function PositionsManager({
         for (const item of scanned) {
           if (!item.pos || item.pos.owner.toLowerCase() === zeroAddress) continue;
           rawPosCache.set(item.id, item.pos);
+          activeScannedIds.push(item.id);
           const isOwned =
-            address && item.pos.owner.toLowerCase() === address.toLowerCase();
-          // Show user-owned positions automatically; if read-only and nothing pinned, show first 3 seeded demo positions.
-          if (isOwned || (!address && idSet.size < 3)) {
+            Boolean(address) &&
+            item.pos.owner.toLowerCase() === address!.toLowerCase();
+          if (isOwned) {
+            ownedFound += 1;
             idSet.add(item.id);
           }
         }
       }
 
-      const sortedIds = Array.from(idSet).sort((a, b) => (a < b ? 1 : -1));
-      if (sortedIds.length === 0) return [];
+      // Build rich 1-click quick-inspection pills for up to 5 active seeded positions.
+      const pillIds = activeScannedIds.slice(0, 5);
+      const pillAutoFlags = await Promise.all(
+        pillIds.map((id) =>
+          publicClient
+            .readContract({
+              address: manifest.leashHook,
+              abi: leashHookAbi,
+              functionName: 'isAutoRebalance',
+              args: [id],
+            })
+            .catch(() => false),
+        ),
+      );
+      const autoFlagCache = new Map<bigint, boolean>();
+      const seededPills: SeededPillInfo[] = pillIds.map((id, idx) => {
+        const pos = rawPosCache.get(id)!;
+        const autoRebalance = Boolean(pillAutoFlags[idx]);
+        autoFlagCache.set(id, autoRebalance);
+        return {
+          id,
+          strategy: pos.strategy,
+          autoRebalance,
+          rebalanced:
+            Number(pos.tickLower) !== Number(pos.benchLower) ||
+            Number(pos.tickUpper) !== Number(pos.benchUpper),
+        };
+      });
+
+      // In read-only mode (or when connected wallet has 0 positions and nothing pinned),
+      // showcase the live seeded pool positions immediately without typing an ID.
+      const showingDemoFallback = ownedFound === 0 && idSet.size === 0 && activeScannedIds.length > 0;
+      if (showingDemoFallback) {
+        for (const id of activeScannedIds.slice(0, 3)) {
+          idSet.add(id);
+        }
+      }
+
+      const targetIds = Array.from(idSet);
+      if (targetIds.length === 0) {
+        return { positions: [], seededPills, showingDemoFallback: false };
+      }
 
       const hydrated = await Promise.all(
-        sortedIds.map(async (id): Promise<HydratedPosition | null> => {
+        targetIds.map(async (id): Promise<HydratedPosition | null> => {
           const rawPos = rawPosCache.get(id) ?? (await readPosition(id));
 
           if (!rawPos || rawPos.owner.toLowerCase() === zeroAddress) return null;
 
+          const cachedAuto = autoFlagCache.get(id);
           const [autoFlag, perfRes, stratRes, previewRes] = await Promise.all([
-            publicClient
-              .readContract({
-                address: manifest.leashHook,
-                abi: leashHookAbi,
-                functionName: 'isAutoRebalance',
-                args: [id],
-              })
-              .catch(() => false),
+            cachedAuto !== undefined
+              ? Promise.resolve(cachedAuto)
+              : publicClient
+                  .readContract({
+                    address: manifest.leashHook,
+                    abi: leashHookAbi,
+                    functionName: 'isAutoRebalance',
+                    args: [id],
+                  })
+                  .catch(() => false),
             publicClient
               .readContract({
                 address: manifest.leashHook,
@@ -296,7 +367,37 @@ export function PositionsManager({
         }),
       );
 
-      return hydrated.filter((p): p is HydratedPosition => p !== null);
+      const pinnedOrder = new Map(pinnedIds.map((pid, idx) => [pid, idx]));
+      const validPositions = hydrated.filter(
+        (p): p is HydratedPosition => p !== null,
+      );
+
+      validPositions.sort((a, b) => {
+        const aPin = pinnedOrder.get(a.id);
+        const bPin = pinnedOrder.get(b.id);
+        if (aPin !== undefined && bPin !== undefined) return aPin - bPin;
+        if (aPin !== undefined) return -1;
+        if (bPin !== undefined) return 1;
+
+        if (showingDemoFallback) {
+          // Put live outperforming auto-rebalanced positions (e.g. #2 TrailingRange) first.
+          const aExcess =
+            (a.actualValue ?? 0n) > (a.benchValue ?? 0n)
+              ? (a.actualValue ?? 0n) - (a.benchValue ?? 0n)
+              : 0n;
+          const bExcess =
+            (b.actualValue ?? 0n) > (b.benchValue ?? 0n)
+              ? (b.actualValue ?? 0n) - (b.benchValue ?? 0n)
+              : 0n;
+          if (aExcess !== bExcess) return aExcess > bExcess ? -1 : 1;
+          if (a.autoRebalance !== b.autoRebalance) return a.autoRebalance ? -1 : 1;
+          return a.id < b.id ? -1 : 1;
+        }
+
+        return a.id < b.id ? 1 : -1;
+      });
+
+      return { positions: validPositions, seededPills, showingDemoFallback };
     },
   });
 
@@ -459,29 +560,45 @@ export function PositionsManager({
     if (ok) setWithdrawingPos(null);
   };
 
+  const positions = positionsQuery.data?.positions ?? [];
+  const seededPills = positionsQuery.data?.seededPills ?? [];
+  const showingDemoFallback = positionsQuery.data?.showingDemoFallback ?? false;
+  const currentUtcDay = Math.floor(Date.now() / 86_400_000);
+
   const quickSeededIds = useMemo(() => {
-    const count = nextId > 1n ? Math.min(Number(nextId - 1n), 5) : 0;
+    const count = nextId && nextId > 1n ? Math.min(Number(nextId - 1n), 5) : 0;
     return Array.from({ length: count }, (_, i) => BigInt(i + 1));
   }, [nextId]);
+
+  const togglePinnedId = (id: bigint) => {
+    setPinnedIds((prev) =>
+      prev.some((p) => p === id) ? prev.filter((p) => p !== id) : [id, ...prev],
+    );
+  };
 
   return (
     <section className="space-y-4">
       <div className="rounded-xl border border-border-subtle bg-panel p-4 sm:p-5">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               <Layers className="h-4 w-4 text-cyan-400" aria-hidden="true" />
               <h2 className="text-sm font-semibold tracking-tight text-ink-primary">
                 Positions &amp; Live Sentinel Benchmarks
               </h2>
               {positionsQuery.data ? (
                 <span className="rounded bg-panel-elevated px-1.5 py-0.5 font-numeric text-[10px] text-ink-secondary">
-                  {positionsQuery.data.length} shown
+                  {positions.length} shown
+                </span>
+              ) : null}
+              {showingDemoFallback ? (
+                <span className="rounded border border-emerald-500/30 bg-emerald-500/10 px-1.5 py-0.5 font-numeric text-[10px] font-medium text-emerald-300">
+                  LIVE SEEDED POOL
                 </span>
               ) : null}
             </div>
             <p className="mt-0.5 text-xs text-ink-secondary">
-              Discovered via <code className="font-numeric text-[11px] text-ink-primary">Deposited</code> logs + direct Position ID inspection. Anyone can call <code className="font-numeric text-[11px] text-ink-primary">poke(id)</code>.
+              Read directly from on-chain <code className="font-numeric text-[11px] text-ink-primary">getPosition(1..nextId)</code> — zero unbounded log scans. Anyone can call <code className="font-numeric text-[11px] text-ink-primary">poke(id)</code>.
             </p>
           </div>
 
@@ -537,32 +654,74 @@ export function PositionsManager({
           </search>
         </div>
 
-        {/* Quick ID pills when pool has seeded positions */}
-        {quickSeededIds.length > 0 ? (
+        {/* Quick 1-click inspection pills for live seeded positions */}
+        {seededPills.length > 0 || quickSeededIds.length > 0 ? (
           <div className="mt-3 flex flex-wrap items-center gap-1.5 text-[11px]">
-            <span className="text-ink-muted">Pool IDs:</span>
-            {quickSeededIds.map((id) => {
-              const pinned = pinnedIds.some((p) => p === id);
-              return (
-                <button
-                  key={id.toString()}
-                  type="button"
-                  aria-pressed={pinned}
-                  onClick={() =>
-                    setPinnedIds((prev) =>
-                      prev.some((p) => p === id) ? prev : [id, ...prev],
-                    )
-                  }
-                  className={`rounded border px-2 py-0.5 font-numeric transition ${
-                    pinned
-                      ? 'border-cyan-500/50 bg-cyan-500/15 text-cyan-200'
-                      : 'border-border-subtle bg-canvas text-ink-secondary hover:text-ink-primary'
-                  }`}
-                >
-                  <span className="visually-hidden">Inspect Position </span>#{id.toString()}
-                </button>
-              );
-            })}
+            <span className="text-ink-muted">Live Positions:</span>
+            {seededPills.length > 0
+              ? seededPills.map((pill) => {
+                  const pinned = pinnedIds.some((p) => p === pill.id);
+                  const pillMeta = getStrategyMetaByAddress(
+                    pill.strategy,
+                    strategyLookup,
+                  );
+                  return (
+                    <button
+                      key={pill.id.toString()}
+                      type="button"
+                      aria-pressed={pinned}
+                      onClick={() => togglePinnedId(pill.id)}
+                      className={`inline-flex items-center gap-1.5 rounded border px-2 py-0.5 font-numeric transition ${
+                        pinned
+                          ? 'border-cyan-500/55 bg-cyan-500/15 text-cyan-200'
+                          : 'border-border-subtle bg-canvas text-ink-secondary hover:border-border-strong hover:text-ink-primary'
+                      }`}
+                    >
+                      <span
+                        className="h-1.5 w-1.5 rounded-full"
+                        style={{ backgroundColor: pillMeta.dotColor }}
+                        aria-hidden="true"
+                      />
+                      <span>
+                        <span className="visually-hidden">Inspect Position </span>#
+                        {pill.id.toString()} {pillMeta.shortName}
+                      </span>
+                      {pill.autoRebalance ? (
+                        <span className="rounded bg-emerald-500/15 px-1 py-px text-[9px] font-semibold text-emerald-300">
+                          AUTO
+                        </span>
+                      ) : null}
+                    </button>
+                  );
+                })
+              : quickSeededIds.map((id) => {
+                  const pinned = pinnedIds.some((p) => p === id);
+                  return (
+                    <button
+                      key={id.toString()}
+                      type="button"
+                      aria-pressed={pinned}
+                      onClick={() => togglePinnedId(id)}
+                      className={`rounded border px-2 py-0.5 font-numeric transition ${
+                        pinned
+                          ? 'border-cyan-500/50 bg-cyan-500/15 text-cyan-200'
+                          : 'border-border-subtle bg-canvas text-ink-secondary hover:text-ink-primary'
+                      }`}
+                    >
+                      <span className="visually-hidden">Inspect Position </span>#
+                      {id.toString()}
+                    </button>
+                  );
+                })}
+            {pinnedIds.length > 0 ? (
+              <button
+                type="button"
+                onClick={() => setPinnedIds([])}
+                className="ml-1 text-[11px] text-ink-muted underline decoration-border-strong underline-offset-2 transition hover:text-ink-primary"
+              >
+                Reset pin
+              </button>
+            ) : null}
           </div>
         ) : null}
 
@@ -591,14 +750,14 @@ export function PositionsManager({
             <div className="rounded-lg border border-dashed border-border-subtle bg-canvas/60 px-4 py-8 text-center text-xs text-ink-secondary">
               Switch to a deployed network to discover and manage positions.
             </div>
-          ) : positionsQuery.isLoading && !positionsQuery.data ? (
+          ) : (nextId === null || positionsQuery.isLoading) && positions.length === 0 ? (
             <div className="h-36 animate-pulse rounded-lg border border-border-subtle bg-panel-elevated/60" />
-          ) : !positionsQuery.data || positionsQuery.data.length === 0 ? (
+          ) : positions.length === 0 ? (
             <div className="rounded-lg border border-dashed border-border-subtle bg-canvas/60 px-4 py-8 text-center text-xs text-ink-secondary">
               No active positions found for this wallet yet. Open a position on the left or inspect any existing Position ID above.
             </div>
           ) : (
-            positionsQuery.data.map((pos) => {
+            positions.map((pos) => {
               const meta = getStrategyMetaByAddress(pos.strategy, strategyLookup);
               const isOwner =
                 Boolean(address) &&
@@ -610,11 +769,23 @@ export function PositionsManager({
               const excess = actual > bench + 4n ? actual - bench : 0n;
               const estAuthorFee =
                 excess > 0n ? (excess * BigInt(pos.perfFeeBps)) / 10_000n : 0n;
+              const hasRebalanced =
+                pos.tickLower !== pos.benchLower || pos.tickUpper !== pos.benchUpper;
+              const strategyUrl = explorerAddressUrl(
+                manifest.explorerUrl,
+                pos.strategy,
+              );
+              const ownerUrl = explorerAddressUrl(manifest.explorerUrl, pos.owner);
+              const isSameUtcDay = pos.lastMoveDay === currentUtcDay;
 
               return (
                 <article
                   key={pos.id.toString()}
-                  className="rounded-lg border border-border-subtle bg-panel-elevated/65 p-4"
+                  className={`rounded-lg border p-4 ${
+                    hasRebalanced && delta.sign === 'pos'
+                      ? 'border-emerald-500/40 bg-emerald-500/[0.04]'
+                      : 'border-border-subtle bg-panel-elevated/65'
+                  }`}
                 >
                   {/* Top Header */}
                   <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border-subtle/80 pb-3">
@@ -622,11 +793,23 @@ export function PositionsManager({
                       <span className="font-numeric text-sm font-bold text-ink-primary">
                         Position #{pos.id.toString()}
                       </span>
-                      <span
-                        className={`rounded border px-2 py-0.5 font-numeric text-[10px] font-semibold ${meta.accentClass}`}
-                      >
-                        {meta.name}
-                      </span>
+                      {strategyUrl ? (
+                        <a
+                          href={strategyUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className={`inline-flex items-center gap-1 rounded border px-2 py-0.5 font-numeric text-[10px] font-semibold transition hover:brightness-110 ${meta.accentClass}`}
+                        >
+                          <span>{meta.name}</span>
+                          <ExternalLink className="h-2.5 w-2.5" aria-hidden="true" />
+                        </a>
+                      ) : (
+                        <span
+                          className={`rounded border px-2 py-0.5 font-numeric text-[10px] font-semibold ${meta.accentClass}`}
+                        >
+                          {meta.name}
+                        </span>
+                      )}
                       <span
                         className={`inline-flex items-center gap-1 rounded border px-2 py-0.5 font-numeric text-[10px] font-semibold ${
                           pos.autoRebalance
@@ -637,9 +820,25 @@ export function PositionsManager({
                         <Cpu className="h-3 w-3" aria-hidden="true" />
                         {pos.autoRebalance ? 'AUTO-REBALANCE ON' : 'MANUAL POKE'}
                       </span>
-                      <span className="rounded bg-canvas px-2 py-0.5 font-numeric text-[10px] text-ink-muted">
-                        Owner: {isOwner ? 'YOU' : shortAddress(pos.owner)}
-                      </span>
+                      {isOwner ? (
+                        <span className="rounded bg-canvas px-2 py-0.5 font-numeric text-[10px] text-ink-muted">
+                          Owner: YOU
+                        </span>
+                      ) : ownerUrl ? (
+                        <a
+                          href={ownerUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex items-center gap-1 rounded bg-canvas px-2 py-0.5 font-numeric text-[10px] text-ink-muted transition hover:text-cyan-300"
+                        >
+                          <span>Owner: {shortAddress(pos.owner)}</span>
+                          <ExternalLink className="h-2.5 w-2.5" aria-hidden="true" />
+                        </a>
+                      ) : (
+                        <span className="rounded bg-canvas px-2 py-0.5 font-numeric text-[10px] text-ink-muted">
+                          Owner: {shortAddress(pos.owner)}
+                        </span>
+                      )}
                     </div>
 
                     {/* previewPoke live status */}
@@ -661,7 +860,9 @@ export function PositionsManager({
                         </span>
                       ) : (
                         <span className="rounded border border-border-subtle bg-canvas px-2 py-0.5 font-numeric text-[10px] text-ink-secondary">
-                          PREVIEW: NO MOVE NEEDED
+                          {hasRebalanced
+                            ? 'KEEPERLESS REBALANCED · IN POSITION'
+                            : 'PREVIEW: NO MOVE NEEDED'}
                         </span>
                       )}
                     </div>
@@ -675,7 +876,11 @@ export function PositionsManager({
                         [{formatTick(pos.tickLower)}, {formatTick(pos.tickUpper)}]
                       </dd>
                       <dd className="font-numeric text-[10px] text-ink-muted">
-                        Moves today: {pos.movesToday}/{pos.rails.maxMovesPerDay}
+                        {isSameUtcDay
+                          ? `Moves today: ${pos.movesToday}/${pos.rails.maxMovesPerDay}`
+                          : pos.movesToday > 0
+                            ? `Moves: 0/${pos.rails.maxMovesPerDay} today (${pos.movesToday} prior)`
+                            : `Moves today: 0/${pos.rails.maxMovesPerDay}`}
                       </dd>
                     </div>
 

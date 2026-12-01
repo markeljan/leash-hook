@@ -34,9 +34,10 @@ export function usePoolTelemetry(
       manifest.demoPool.poolId,
     ],
     enabled: isReady,
-    staleTime: 4_000,
-    refetchInterval: 10_000,
-    retry: 1,
+    staleTime: 6_000,
+    refetchInterval: 15_000,
+    retry: 2,
+    retryDelay: 500,
     queryFn: async () => {
       const address = manifest.leashHook;
       const poolId = manifest.demoPool.poolId;

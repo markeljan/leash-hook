@@ -5,6 +5,7 @@ import {
   ArrowUpRight,
   Award,
   CopyCheck,
+  ExternalLink,
   Minus,
   RotateCcw,
   ShieldAlert,
@@ -27,10 +28,12 @@ import {
 import {
   computeValueDelta,
   decodeContractError,
+  explorerAddressUrl,
   formatBpsPercent,
   formatTick,
   formatTokenAmount,
   isNonZeroAddress,
+  shortAddress,
 } from '../lib/format';
 import { getStrategyMetaByAddress, type StrategyMeta } from '../lib/strategies';
 
@@ -165,7 +168,8 @@ export function LeaderboardPanel({
     ],
     enabled: canQuery,
     staleTime: 6_000,
-    retry: 0,
+    retry: 1,
+    retryDelay: 500,
     queryFn: async () => {
       const result = await publicClient.readContract({
         address: manifest.backtester,
@@ -773,6 +777,32 @@ export function LeaderboardPanel({
                         </dd>
                       </div>
                     </dl>
+
+                    {(() => {
+                      const strategyUrl = explorerAddressUrl(
+                        manifest.explorerUrl,
+                        card.strategy,
+                      );
+                      if (!strategyUrl) return null;
+                      return (
+                        <div className="mt-3 flex items-center justify-between border-t border-border-subtle/70 pt-2.5 text-[11px]">
+                          <span className="text-ink-muted">Contract</span>
+                          <a
+                            href={strategyUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="inline-flex items-center gap-1 font-numeric text-cyan-300 transition hover:text-cyan-200"
+                          >
+                            <span>{shortAddress(card.strategy)}</span>
+                            <ExternalLink className="h-3 w-3" aria-hidden="true" />
+                            <span className="visually-hidden">
+                              {' '}
+                              {meta.name} on explorer
+                            </span>
+                          </a>
+                        </div>
+                      );
+                    })()}
                   </article>
                 );
               })}

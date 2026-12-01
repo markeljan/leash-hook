@@ -2,7 +2,9 @@
 pragma solidity ^0.8.26;
 
 import {LeashFixture} from "./utils/LeashFixture.sol";
+import {LeashHook} from "../src/LeashHook.sol";
 import {IStrategy} from "../src/interfaces/IStrategy.sol";
+import {Guardrails} from "../src/types/LeashTypes.sol";
 import {Backtester} from "../src/lens/Backtester.sol";
 
 /// @notice Run with `forge test --match-contract StrategyComparisonDemo -vv`.
@@ -75,6 +77,67 @@ contract StrategyComparisonDemo is LeashFixture {
         emit log_named_decimal_uint("  Passive starting range (TWAP valued)", bench, 18);
         emit log_named_decimal_uint("  Auto-rebalanced Trailing Range", actual, 18);
         assertGt(actual, bench);
+    }
+
+    function test_demo_twapManipulationDefense() public {
+        // Defense 1: 900-tick single-block flash spike rejected by closed-block TWAP deviation guardrail.
+        Guardrails memory rails = _rails();
+        rails.maxTwapDeviation = 300;
+        uint256 id1 = _deposit(trailing, rails);
+
+        _step(900);
+        skip(12);
+        (int24 twapAtSpike, bool hasTwap) = hook.twapTick(poolId);
+        assertTrue(hasTwap);
+        (bool move, bool allowed,,) = hook.previewPoke(id1);
+        assertTrue(move, "strategy wants to trail the 900-tick spike");
+        assertFalse(allowed, "TWAP deviation guardrail blocks 1-block flash spike");
+        vm.expectRevert(LeashHook.TwapDeviationExceeded.selector);
+        hook.poke(id1);
+
+        emit log("Defense 1: 900-tick flash spike blocked by closed-block telemetry TWAP");
+        emit log_named_int("  Closed-block decision tick", 900);
+        emit log_named_int("  Closed-block telemetry TWAP", twapAtSpike);
+        emit log_named_int("  Guardrail maxTwapDeviation", rails.maxTwapDeviation);
+
+        // Once the new price genuinely sustains (48s vs 12s at 0 -> TWAP = 720, dev = 180 <= 300), poke succeeds.
+        skip(36);
+        (int24 twapSustained,) = hook.twapTick(poolId);
+        hook.poke(id1);
+        assertGt(hook.getPosition(id1).tickLower, LOWER, "sustained move passes TWAP check");
+        emit log_named_int("  Sustained TWAP after +36s (accepted)", twapSustained);
+
+        // Defense 2: Same-block spot manipulation cannot distort TWAP valuation or shave author fees.
+        _step(0);
+        skip(12);
+        uint256 id2 = _deposit(trailing, _rails());
+        _step(310);
+        _poke(id2);
+        for (uint256 i = 0; i < 4; ++i) {
+            _step(130);
+            _step(310);
+        }
+        skip(12);
+
+        uint160 valPriceBefore = hook.valuationSqrtPriceX96(poolId);
+        (uint256 actualBefore, uint256 benchBefore) = hook.performance(id2);
+        assertGt(actualBefore, benchBefore, "trailing outperformed before spot attack");
+
+        // Same-block flash swap pushes spot price +1,190 ticks to +1500 immediately before withdrawal.
+        _moveTo(1500);
+        uint160 valPriceAfter = hook.valuationSqrtPriceX96(poolId);
+        assertEq(valPriceAfter, valPriceBefore, "same-block spot attack cannot alter TWAP valuation price");
+
+        vm.prank(lp);
+        hook.withdraw(id2);
+        uint256 fee0 = hook.owed(author, currency0);
+        uint256 fee1 = hook.owed(author, currency1);
+        assertGt(fee0 + fee1, 0, "author performance fee preserved despite +1500 spot manipulation");
+
+        emit log("Defense 2: Same-block +1500 spot attack leaves TWAP valuation and author fee intact");
+        emit log_named_uint("  Valuation sqrtPriceX96 before/after attack", valPriceAfter);
+        emit log_named_decimal_uint("  Preserved author fee token0", fee0, 18);
+        emit log_named_decimal_uint("  Preserved author fee token1", fee1, 18);
     }
 
     function _settleAndCompare(uint256 trailingId, uint256 volId)

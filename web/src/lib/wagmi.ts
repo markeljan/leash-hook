@@ -24,7 +24,7 @@ export function getReadPublicClient(
 
   const client = createPublicClient({
     chain: getChainById(chainId),
-    transport: http(rpcUrl, { retryCount: 1, timeout: 12_000 }),
+    transport: http(rpcUrl, { retryCount: 2, retryDelay: 400, timeout: 15_000 }),
   });
   clientCache.set(key, client);
   return client;

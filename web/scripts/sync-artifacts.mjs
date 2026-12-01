@@ -354,7 +354,7 @@ export interface DeploymentManifest {
   demoPool: DemoPoolConfig;
 }
 
-export const SUPPORTED_CHAIN_IDS = [31337, 1301] as const;
+export const SUPPORTED_CHAIN_IDS = [1301, 31337] as const;
 export type SupportedChainId = (typeof SUPPORTED_CHAIN_IDS)[number];
 
 export const DEPLOYMENTS: Record<SupportedChainId, DeploymentManifest> = ${JSON.stringify(

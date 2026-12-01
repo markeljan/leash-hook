@@ -37,6 +37,15 @@ export function shortAddress(addr: string): string {
   return `${addr.slice(0, 6)}…${addr.slice(-4)}`;
 }
 
+export function explorerAddressUrl(
+  explorerUrl: string | undefined,
+  address: string | undefined,
+): string | null {
+  const base = explorerUrl?.trim().replace(/\/+$/, '');
+  if (!base || !isNonZeroAddress(address)) return null;
+  return `${base}/address/${address}`;
+}
+
 export function formatTick(tick: number): string {
   if (tick > 0) return `+${tick}`;
   return String(tick);

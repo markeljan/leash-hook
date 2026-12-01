@@ -31,7 +31,7 @@ jobs:
       - name: Run Forge build & contract sizes
         run: forge build --sizes
 
-      - name: Run Forge tests (unit, fuzz, V4Quoter, invariants)
+      - name: Run Forge tests (unit, fuzz, benchmarks, V4Quoter, invariants)
         run: forge test -vv
 
       - name: Setup pnpm

@@ -2,9 +2,9 @@
 
 **Zero-swap, keeperless, oracle-free LP strategy delegation on Uniswap v4 — bounded by per-LP guardrails (including TWAP deviation), auto-rebalanced inside `afterSwap`, paid only above an exact 1-unit sentinel counterfactual benchmark using TWAP valuation, and replayable over 512 blocks on-chain.**
 
-Built for the UHI11 Hookathon theme, *Active Management & Curation*.
+Built for the UHI11 Hookathon theme, **Active Management & Curation** (*Auto-Rebalancing Hooks* & *Performance and Strategy Hooks*).
 
-> Hookathon submission — **live on Unichain Sepolia (Chain ID `1301`)**. `LeashHook` ([`0xEA3ef1025c43d025d7A151F09a17d563fb025040`](https://sepolia.uniscan.xyz/address/0xEA3ef1025c43d025d7A151F09a17d563fb025040)), `Backtester`, all three reference strategies, and a seeded `LUSD / LETH` demo pool are deployed against Unichain Sepolia's canonical Uniswap v4 `PoolManager` (`0x00B036B58a818B1BC34d502D3fE730Db729e62AC`). All 82 Foundry tests (including 256-run stateful invariants and real `V4Quoter` tests) and the interactive `web/` dApp are verified end-to-end. See [Unichain Sepolia live deployment](#4-unichain-sepolia-live-deployment-chainid-1301) and [Limitations](#limitations).
+> Hookathon submission — **live & verified on Unichain Sepolia (Chain ID `1301`)**. All 5 core contracts (`LeashHook` [`0xEA3ef1025c43d025d7A151F09a17d563fb025040`](https://sepolia.uniscan.xyz/address/0xEA3ef1025c43d025d7A151F09a17d563fb025040#code), `Backtester`, and all 3 reference strategies) are **Uniscan Exact Match + Sourcify v2 + Blockscout verified** against canonical Uniswap v4 `PoolManager` (`0x00B036B58a818B1BC34d502D3fE730Db729e62AC`), with a seeded `LUSD / LETH` pool actively rebalanced inside `afterSwap` with zero keeper calls. Verified by **91 Foundry tests across 11 suites** (88 offline + 3 live Unichain Sepolia fork tests; **99.07% line / 90.24% branch coverage** across `src/`, 256-run stateful invariants, real `V4Quoter`, and gas benchmarks) plus an interactive `web/` dApp. See [Unichain Sepolia live deployment](#4-unichain-sepolia-live-deployment-chainid-1301) and [Limitations](#limitations).
 
 ## The idea in four rules
 
@@ -23,6 +23,8 @@ Built for the UHI11 Hookathon theme, *Active Management & Curation*.
 | Pre-deposit trust | Off-chain marketing charts | Off-chain historical claims | **On-chain 512-block `Backtester.compare()`** + live `W/T/L` |
 
 ## Architecture
+
+Built natively for Uniswap v4: `afterSwap` records 1-slot telemetry and runs bounded keeperless rebalances inside the already-unlocked `PoolManager`, while per-LP salt isolation and the 1-unit sentinel benchmark live directly in `PoolManager` without wrapper vaults or external keepers.
 
 ```mermaid
 flowchart LR
@@ -51,8 +53,8 @@ flowchart LR
 
 `afterSwap` writes at most one observation per block timestamp into a 512-slot ring: timestamp, tick, and both global fee-growth accumulators, packed into **one storage slot** (248 bits).
 
-- **1-block anti-sandwich lag:** Both `poke(id)` and keeperless `_afterSwap` auto-rebalances skip any observation written in the current `block.timestamp`. A swap in block `N` can never steer a range move in block `N`; the next organic swap in block `N+1` confirms it as a closed block.
-- **Zero-extra-storage TWAP:** `Telemetry.twapTick` computes the time-weighted average tick over the closed `LOOKBACK` window directly in memory. It powers both the `maxTwapDeviation` guardrail (blocking transient multi-block spikes until sustained) and `valuationSqrtPriceX96` (blocking same-block spot-price sandwich attacks against performance fees).
+- **1-block anti-sandwich lag:** Both `poke(id)` and keeperless `_afterSwap` auto-rebalances skip any observation written in the current `block.timestamp`. A swap in block `N` can never steer a range move in block `N`; the next organic swap in block `N+1` (just 1 second later on Unichain) confirms it as a closed block.
+- **Zero-extra-storage TWAP:** `Telemetry.twapTick` computes the time-weighted average tick over the closed `LOOKBACK` window directly in memory. It powers both the `maxTwapDeviation` guardrail (blocking transient spikes until sustained) and `valuationSqrtPriceX96` (blocking same-block spot-price sandwich attacks against performance fees).
 
 ### Guardrails
 
@@ -111,8 +113,8 @@ script/
   SeedDemoPool.s.sol                    deploys demo tokens + DemoPoolRouter, initializes pool, deposits & seeds choppy swaps
   DemoPoolRouter.sol                    lightweight v4 router for demo liquidity & tick-targeted swaps
   DemoToken.sol                         mintable ERC-20 for local/testnet demos
-test/                                   9 Foundry suites (82 tests): unit, fuzz, stateful invariants, V4Quoter, gas-grief, native ETH, demo
-web/                                    interactive React + Vite + wagmi + viem dApp (Leaderboard, Telemetry Chart, Deposit/Positions/Swap)
+test/                                   11 Foundry suites (91 tests: 88 offline + 3 opt-in Unichain Sepolia fork tests)
+web/                                    interactive React + Vite + wagmi + viem dApp (defaults to live Unichain Sepolia 1301)
 docs/DEMO_SCRIPT.md                     ≤4:30 spoken video storyboard (human voice, no AI voices)
 deployments/1301.json                   live Unichain Sepolia (1301) deployed addresses and seeded demo pool manifest
 ```
@@ -130,13 +132,19 @@ forge build --sizes
 forge test -vv
 ```
 
+Run the opt-in **live Unichain Sepolia (`1301`) fork verification suite** against our real deployed contracts & canonical `V4Quoter`:
+
+```bash
+RUN_UNICHAIN_FORK=true forge test --match-contract UnichainSepoliaLive -vv
+```
+
 Exact `src/` coverage (path-anchored so `src/lens/Backtester.sol` is included):
 
 ```bash
 forge coverage --ir-minimum --no-match-path "^(test|script)/" --no-match-contract LeashInvariantTest
 ```
 
-### 2. Reproducible 3-strategy CLI demo
+### 2. Reproducible 3-strategy & TWAP-defense CLI demo
 
 ```bash
 forge test --match-contract StrategyComparisonDemo -vv
@@ -149,18 +157,25 @@ Verified outputs against a real local Uniswap v4 `PoolManager` (all starting at 
 | **Choppy market:** `0 → 310`, then 4 round trips `130 ↔ 310` | `0.00%` | `+0.91%` replay (`20.434` vs `20.090` live) | `+0.43%` replay (`20.229` vs `20.090` live) | Both active strategies beat benchmark (`1W / 0L`) and accrue 10% author fee on excess |
 | **Sharp reversal:** `0 → 310 → -310` | `0.00%` | `-1.79%` replay (`20.256` vs `20.623` live) | `-0.01%` replay (`20.624` vs `20.623` live) | Fixed-width Trailing loses (**0 fee**, `0W / 1L`); Volatility Width widens defensively and slightly outperforms live (`1W / 0L`) |
 | **Keeperless `afterSwap`:** `0 → 310 → 320`, then 3 round trips `130 ↔ 310` | `0.00%` | `20.348` vs `20.090` live (`+1.28%`) | — | Zero `poke()` calls; rebalanced automatically on block 2 inside `afterSwap` |
+| **TWAP manipulation defense:** `+900` flash spike + same-block `+1500` spot attack | — | Spike blocked (`\|900-450\| > 300`); executes once sustained (`+36s`) | — | Same-block `+1500` spot jump leaves TWAP valuation (`80104439175123031724498793753`) and author fee (`0.000282` token0 / `0.034037` token1) bit-for-bit identical |
 
 ### 3. Local Anvil deployment + interactive `web/` dApp
 
-Start Cancun-enabled Anvil in Terminal 1:
+Launch the interactive dApp directly against **live Unichain Sepolia (`1301`)** out of the box (read-only without a wallet; full wallet interactions for `deposit`, `poke`, `setAutoRebalance`, `setGuardrails`, `migrate`, `withdraw`, `claim`, and demo swaps, plus 1-click toggle to local Anvil `31337`):
 
 ```bash
-anvil --hardfork cancun
+cd web
+pnpm install
+pnpm dev
 ```
 
-Deploy `PoolManager`, `LeashHook`, `Backtester`, all 3 strategies, and seed a live demo pool in Terminal 2:
+Or deploy locally on Cancun-enabled Anvil:
 
 ```bash
+# Terminal 1
+anvil --hardfork cancun
+
+# Terminal 2
 export ETH_RPC_URL=http://127.0.0.1:8545
 sender=$(cast rpc eth_accounts | jq -er '.[0]')
 export POOL_MANAGER=$(forge create lib/v4-periphery/lib/v4-core/src/PoolManager.sol:PoolManager \
@@ -169,46 +184,69 @@ forge script script/Deploy.s.sol --rpc-url "$ETH_RPC_URL" --sender "$sender" --u
 forge script script/SeedDemoPool.s.sol --rpc-url "$ETH_RPC_URL" --sender "$sender" --unlocked --broadcast --slow
 ```
 
-Launch the interactive dApp (`web/` serves on `http://localhost:5173`, connects read-only to live **Unichain Sepolia (`1301`)** out of the box without a wallet, can toggle to local Anvil `31337`, and supports full MetaMask/injected `deposit`, `poke`, `setAutoRebalance`, `setGuardrails`, `migrate`, `withdraw`, `claim`, and demo swaps):
-
-```bash
-cd web
-pnpm install
-pnpm dev
-```
-
 ### 4. Unichain Sepolia live deployment (`chainId 1301`)
 
 Deployed live against Unichain Sepolia's canonical Uniswap v4 `PoolManager` via the canonical `CREATE2_FACTORY` (`0x4e59b44847b379578588920cA78FbF26c0B4956C`), with a seeded `LUSD / LETH` (`0.30%`, `tickSpacing 60`) demo pool where Positions `#2` (`TrailingRangeStrategy`, `[+60, +300]`, `+0.86%` over sentinel) and `#3` (`VolatilityWidthStrategy`, `[-180, +300]`, `+0.35%` over sentinel) rebalanced keeperlessly inside `_afterSwap` with zero `poke()` calls.
 
-| Contract / Asset | Unichain Sepolia Address | Explorer |
+| Contract / Asset | Unichain Sepolia Address | Source Verification |
 |---|---|---|
 | Canonical `PoolManager` | `0x00B036B58a818B1BC34d502D3fE730Db729e62AC` | [Uniscan](https://sepolia.uniscan.xyz/address/0x00B036B58a818B1BC34d502D3fE730Db729e62AC) |
-| **`LeashHook`** | `0xEA3ef1025c43d025d7A151F09a17d563fb025040` | [Uniscan](https://sepolia.uniscan.xyz/address/0xEA3ef1025c43d025d7A151F09a17d563fb025040) |
-| **`Backtester`** | `0xFC9B8817101fbb681138fC2441076195d9078Ac8` | [Uniscan](https://sepolia.uniscan.xyz/address/0xFC9B8817101fbb681138fC2441076195d9078Ac8) |
-| **`HoldStrategy`** | `0xA58649669F6cD27ba7c61e77d2Fcf799388eee51` | [Uniscan](https://sepolia.uniscan.xyz/address/0xA58649669F6cD27ba7c61e77d2Fcf799388eee51) |
-| **`TrailingRangeStrategy`** | `0x1F5F020AB5ac2DE55e568cc992d0Cd356607ed54` | [Uniscan](https://sepolia.uniscan.xyz/address/0x1F5F020AB5ac2DE55e568cc992d0Cd356607ed54) |
-| **`VolatilityWidthStrategy`** | `0x437C175A9165f305e9302E9c9Aa79D22e6D8b21A` | [Uniscan](https://sepolia.uniscan.xyz/address/0x437C175A9165f305e9302E9c9Aa79D22e6D8b21A) |
-| `DemoPoolRouter` | `0x5CbfA1d4bCCE347aB37D5f33D76F5857e093914c` | [Uniscan](https://sepolia.uniscan.xyz/address/0x5CbfA1d4bCCE347aB37D5f33D76F5857e093914c) |
-| Demo `LUSD` (`currency0`) | `0x167290182755a50Df9CB018b478E65E05834aBbf` | [Uniscan](https://sepolia.uniscan.xyz/address/0x167290182755a50Df9CB018b478E65E05834aBbf) |
-| Demo `LETH` (`currency1`) | `0xAd771d3ad31F23e296FD4f90D6079f6fCb9C2929` | [Uniscan](https://sepolia.uniscan.xyz/address/0xAd771d3ad31F23e296FD4f90D6079f6fCb9C2929) |
+| Canonical `V4Quoter` | `0x572B9cDBcd8c2b8F3Fe849B9d250F35284455d7f` | [Uniscan](https://sepolia.uniscan.xyz/address/0x572B9cDBcd8c2b8F3Fe849B9d250F35284455d7f) |
+| **`LeashHook`** | `0xEA3ef1025c43d025d7A151F09a17d563fb025040` | [Uniscan Exact Match](https://sepolia.uniscan.xyz/address/0xEA3ef1025c43d025d7A151F09a17d563fb025040#code) · [Blockscout](https://unichain-sepolia.blockscout.com/address/0xEA3ef1025c43d025d7A151F09a17d563fb025040#code) · [Sourcify](https://repo.sourcify.dev/1301/0xEA3ef1025c43d025d7A151F09a17d563fb025040) |
+| **`Backtester`** | `0xFC9B8817101fbb681138fC2441076195d9078Ac8` | [Uniscan Exact Match](https://sepolia.uniscan.xyz/address/0xFC9B8817101fbb681138fC2441076195d9078Ac8#code) · [Blockscout](https://unichain-sepolia.blockscout.com/address/0xFC9B8817101fbb681138fC2441076195d9078Ac8#code) · [Sourcify](https://repo.sourcify.dev/1301/0xFC9B8817101fbb681138fC2441076195d9078Ac8) |
+| **`HoldStrategy`** | `0xA58649669F6cD27ba7c61e77d2Fcf799388eee51` | [Uniscan Exact Match](https://sepolia.uniscan.xyz/address/0xA58649669F6cD27ba7c61e77d2Fcf799388eee51#code) · [Sourcify](https://repo.sourcify.dev/1301/0xA58649669F6cD27ba7c61e77d2Fcf799388eee51) |
+| **`TrailingRangeStrategy`** | `0x1F5F020AB5ac2DE55e568cc992d0Cd356607ed54` | [Uniscan Exact Match](https://sepolia.uniscan.xyz/address/0x1F5F020AB5ac2DE55e568cc992d0Cd356607ed54#code) · [Sourcify](https://repo.sourcify.dev/1301/0x1F5F020AB5ac2DE55e568cc992d0Cd356607ed54) |
+| **`VolatilityWidthStrategy`** | `0x437C175A9165f305e9302E9c9Aa79D22e6D8b21A` | [Uniscan Exact Match](https://sepolia.uniscan.xyz/address/0x437C175A9165f305e9302E9c9Aa79D22e6D8b21A#code) · [Sourcify](https://repo.sourcify.dev/1301/0x437C175A9165f305e9302E9c9Aa79D22e6D8b21A) |
+| `DemoPoolRouter` | `0x5CbfA1d4bCCE347aB37D5f33D76F5857e093914c` | [Uniscan](https://sepolia.uniscan.xyz/address/0x5CbfA1d4bCCE347aB37D5f33D76F5857e093914c) · [Sourcify Verified](https://repo.sourcify.dev/1301/0x5CbfA1d4bCCE347aB37D5f33D76F5857e093914c) |
+| Demo `LUSD` (`currency0`) | `0x167290182755a50Df9CB018b478E65E05834aBbf` | [Uniscan](https://sepolia.uniscan.xyz/address/0x167290182755a50Df9CB018b478E65E05834aBbf) · [Sourcify Verified](https://repo.sourcify.dev/1301/0x167290182755a50Df9CB018b478E65E05834aBbf) |
+| Demo `LETH` (`currency1`) | `0xAd771d3ad31F23e296FD4f90D6079f6fCb9C2929` | [Uniscan](https://sepolia.uniscan.xyz/address/0xAd771d3ad31F23e296FD4f90D6079f6fCb9C2929) · [Sourcify Verified](https://repo.sourcify.dev/1301/0xAd771d3ad31F23e296FD4f90D6079f6fCb9C2929) |
 
 - **Demo `PoolId`:** `0x432f23a4af68e1fef78b175c6a7086dcaf71d93a056c6b72d50751dba224d329` (full manifest in [`deployments/1301.json`](deployments/1301.json))
 
-To reproduce or redeploy on Unichain Sepolia:
+#### Live Unichain Sepolia Transaction Proofs
+
+Verify live execution on Uniscan in one click:
+
+| Milestone | Block | Gas Used | Uniscan Transaction |
+|---|---:|---:|---|
+| Deploy `LeashHook` (CREATE2 mined) | `68982713` | `4,906,865` | [`0x0319447f...1a932`](https://sepolia.uniscan.xyz/tx/0x0319447ff1090760466fcfcada87fc469e62289437f231de8e1740a81841a932) |
+| Deploy `Backtester` | `68982715` | `2,027,658` | [`0xdfd14c30...08db2`](https://sepolia.uniscan.xyz/tx/0xdfd14c308726a73915ba0ac2b21224369c263936b753dccf97c88e37cb208db2) |
+| Initialize `LUSD / LETH` Pool (`afterInitialize`) | `68982876` | `168,713` | [`0x4deffbb4...0e4f2`](https://sepolia.uniscan.xyz/tx/0x4deffbb425b4da8b4944148deec7cb605ecb53b3faf3a9c0a816ac3e1000e4f2) |
+| Seeded LP Deposits (`#1` Hold, `#2` Trailing AUTO, `#3` Volatility AUTO) | `68982885–90` | — | [`#1`](https://sepolia.uniscan.xyz/tx/0x52ff2b8050f8ff83bd0c9e2358adc6b1656817da14faeb7525b2380930eb6cd3) · [`#2`](https://sepolia.uniscan.xyz/tx/0x171ca8ddeb6c8b9af180eec4f4bfa6c0785adcb4da34ae65131314ccc84422b5) · [`#3`](https://sepolia.uniscan.xyz/tx/0x99d465973a309f50e1f0b10d70876ca7bfd2c4744773699112fff3b5f10ab4ad) |
+| **Keeperless Auto-Rebalance Swap #2** (emits `Rebalanced` for Pos `#2` & `#3`, zero `poke()`) | `68982911` | `616,352` | [`0x7fadeb70...bff0e`](https://sepolia.uniscan.xyz/tx/0x7fadeb70fd4237f8b3d42ef827e75e7a25cb51abce2c91e51bf733ca8adbff0e) |
+| Adaptive `VolatilityWidth` Re-Rebalance Swaps (`#3` & `#5`, ID `3`) | `68982916 / 23` | `475,987 / 508,477` | [`Swap #3`](https://sepolia.uniscan.xyz/tx/0x76b312934067645e28079efd9465ea81779ad6779085a9de02e105f4c53b0abf) · [`Swap #5`](https://sepolia.uniscan.xyz/tx/0x87d38e985f4bf2c8e750531f97782e0779faeafb43a85f2a45118ee76b859b46) |
+
+To reproduce or verify against the live deployment:
 
 ```bash
-# Dry-run simulation (no funds required)
+# Live fork verification against real Unichain Sepolia state & canonical V4Quoter (3/3 tests)
+RUN_UNICHAIN_FORK=true forge test --match-contract UnichainSepoliaLive -vv
+
+# Dry-run deployment simulation (no funds required)
 WRITE_MANIFEST=false forge script script/Deploy.s.sol --rpc-url https://sepolia.unichain.org --skip-simulation
 
-# Broadcast & seed demo pool (requires funded Unichain Sepolia keystore)
+# Fresh broadcast & seed demo pool (requires funded Unichain Sepolia keystore)
 forge script script/Deploy.s.sol --rpc-url https://sepolia.unichain.org --account <keystore> --broadcast --verify --slow
 forge script script/SeedDemoPool.s.sol --rpc-url https://sepolia.unichain.org --account <keystore> --broadcast --slow
 ```
 
+## Gas Benchmarks
+
+Measured via [`test/LeashBenchmarks.t.sol`](test/LeashBenchmarks.t.sol) (`forge test --match-contract LeashBenchmarks -vv`):
+
+| Operation | Gas Measured | Notes |
+|---|---:|---|
+| Swap (`afterSwap` telemetry only, 0 queued) | `185,968` | 1-slot 248-bit observation ring write |
+| Swap + **1** keeperless auto-rebalance | `463,387` | `+277,419` overhead vs idle swap |
+| Swap + **2** keeperless auto-rebalances (cap) | `667,710` | `+481,742` overhead (`MAX_AUTO_REBALANCES_PER_SWAP = 2`) |
+| `V4Quoter.quoteExactInputSingle` (idle pool) | `82,390` est (`120,029` total) | Exact quote via Uniswap v4 `V4Quoter` |
+| `V4Quoter.quoteExactInputSingle` (2 due auto-rebalances) | `648,375` est (`680,064` total) | Rebalances isolated in `try/catch`; quote succeeds |
+| `Backtester.compare()` (3 strategies × 64 intervals) | `3,366,819` | View call; 192 strategy-intervals |
+| `Backtester.compare()` (3 strategies × 170 intervals) | `10,943,712` | View call; 510 strategy-intervals (near 512 cap) |
+
 ## Tests & verification
 
-82 tests passing across 9 Foundry suites (**99.07% lines / 97.88% statements / 90.24% branches / 98.65% functions** across `src/`; `LeashHook` runtime bytecode **22,268 B / 24,576 B**, `Backtester` **9,128 B**, `VolatilityWidthStrategy` **2,780 B**):
+**91 tests across 11 Foundry suites** (**88 passed, 3 opt-in Unichain fork tests skipped** offline in CI; **91/91 passed** with `RUN_UNICHAIN_FORK=true`; **99.07% lines / 97.88% statements / 90.24% branches / 98.65% functions** across `src/`; `LeashHook` runtime bytecode **22,268 B / 24,576 B**, `Backtester` **9,128 B**, `VolatilityWidthStrategy` **2,780 B**):
 
 | Suite | Tests | Covers |
 |---|---:|---|
@@ -218,8 +256,10 @@ forge script script/SeedDemoPool.s.sol --rpc-url https://sepolia.unichain.org --
 | [`VolatilityWidthStrategy.t.sol`](test/VolatilityWidthStrategy.t.sol) | 8 | Volatile widening, calm tightening, live-vs-backtester agreement, `MIN_TICK` boundary drift, `maxDrift = 0` odd-width delta, extreme `maxWidth` safety, breakout fundability, full-tick fuzz proof of `GuardrailsLib.allows` |
 | [`GuardrailsLib.t.sol`](test/GuardrailsLib.t.sol) | 7 | Boundary cases, overflow-safe `deployedEnough`, `withinTwap` checks, fuzz tests proving accepted moves respect every guardrail |
 | [`LeashQuoter.t.sol`](test/LeashQuoter.t.sol) | 5 | Real `V4Quoter.quoteExactInputSingle` & `quoteExactOutputSingle` accuracy on idle pools, pools with due auto-rebalance positions, reverting & gas-griefing strategies queued, and native ETH pools |
+| [`LeashBenchmarks.t.sol`](test/LeashBenchmarks.t.sol) | 5 | Exact gas profiles for `afterSwap` (idle / 1 rebalance / 2 rebalances), `Backtester.compare()` (64 & 170 intervals), and `V4Quoter` quotes |
 | [`LeashNativeEth.t.sol`](test/LeashNativeEth.t.sol) | 4 | Exact ETH funding, idle ETH return, permissionless & keeperless native ETH rebalance, ETH author fee claim |
-| [`StrategyComparisonDemo.t.sol`](test/StrategyComparisonDemo.t.sol) | 3 | Side-by-side 3-strategy scorecards and settled outcomes on choppy, reversal, and keeperless paths |
+| [`StrategyComparisonDemo.t.sol`](test/StrategyComparisonDemo.t.sol) | 4 | Side-by-side 3-strategy scorecards on choppy, reversal, keeperless paths, plus end-to-end TWAP flash-spike & fee-shaving manipulation defense demo |
+| [`UnichainSepoliaLive.t.sol`](test/UnichainSepoliaLive.t.sol) | 3 (opt-in fork) | Live Unichain Sepolia `1301` fork verification: canonical `V4Quoter` quoting, live `Backtester.compare()` & Positions `#1/#2/#3`, and fresh deposit → swap → withdraw E2E lifecycle (`RUN_UNICHAIN_FORK=true`) |
 | [`LeashInvariant.t.sol`](test/LeashInvariant.t.sol) | 1 (4 invariants, 256 runs / 128k calls) | Hook token solvency, guardrail & daily move-cap sovereignty, auto-queue consistency, zero-swap spot-price invariance |
 
 ## Limitations
@@ -237,9 +277,9 @@ Stated plainly:
 ## Partner integrations
 
 - **Unichain (Unichain Sepolia Testnet, Chain ID `1301`):**
-  - `LeashHook` (`0xEA3ef1025c43d025d7A151F09a17d563fb025040`), `Backtester`, all three reference strategies, `DemoPoolRouter`, and a seeded `LUSD / LETH` pool are deployed live against Unichain Sepolia's canonical Uniswap v4 `PoolManager` (`0x00B036B58a818B1BC34d502D3fE730Db729e62AC`).
-  - Unichain's 1-second block cadence pairs directly with Leash's 1-block closed-block anti-sandwich telemetry lag (`src/LeashHook.sol` `_afterSwap` & `_closedInput`), allowing confirmed keeperless rebalances to execute one block later without external keepers.
-  - **Code locations:** [`deployments/1301.json`](deployments/1301.json) (live deployed addresses & seeded `poolId`), [`script/Deploy.s.sol`](script/Deploy.s.sol) (Unichain Sepolia canonical `PoolManager` default & `CREATE2_FACTORY` hook mining), [`script/SeedDemoPool.s.sol`](script/SeedDemoPool.s.sol) (live pool initialization, deposits & multi-block swaps), and [`web/src/lib/chains.ts`](web/src/lib/chains.ts) + [`web/src/generated/deployments.ts`](web/src/generated/deployments.ts) (default Unichain Sepolia `1301` network & Uniscan explorer links).
+  - All 5 core contracts (`LeashHook` `0xEA3ef1025c43d025d7A151F09a17d563fb025040`, `Backtester` `0xFC9B8817101fbb681138fC2441076195d9078Ac8`, `HoldStrategy`, `TrailingRangeStrategy`, `VolatilityWidthStrategy`) are deployed live and **Uniscan Exact Match + Sourcify v2 + Blockscout verified** against Unichain Sepolia's canonical Uniswap v4 `PoolManager` (`0x00B036B58a818B1BC34d502D3fE730Db729e62AC`), with canonical `V4Quoter` (`0x572B9cDBcd8c2b8F3Fe849B9d250F35284455d7f`) verified via live fork test (`UnichainSepoliaLive.t.sol`).
+  - Unichain's 1-second block cadence pairs directly with Leash's 1-block closed-block anti-sandwich telemetry lag (`src/LeashHook.sol` `_afterSwap` & `_closedObs`), confirming organic price moves and triggering keeperless auto-rebalances (proven live in tx [`0x7fadeb70...bff0e`](https://sepolia.uniscan.xyz/tx/0x7fadeb70fd4237f8b3d42ef827e75e7a25cb51abce2c91e51bf733ca8adbff0e)) one second later without external keepers or off-chain oracles.
+  - **Code locations:** [`deployments/1301.json`](deployments/1301.json) (live deployed addresses & seeded `poolId`), [`script/Deploy.s.sol`](script/Deploy.s.sol) (Unichain Sepolia canonical `PoolManager` default & `CREATE2_FACTORY` hook mining), [`script/SeedDemoPool.s.sol`](script/SeedDemoPool.s.sol) (live pool initialization, deposits & multi-block swaps), [`test/UnichainSepoliaLive.t.sol`](test/UnichainSepoliaLive.t.sol) (live `1301` fork verification against canonical `V4Quoter` & live pool state), and [`web/src/lib/chains.ts`](web/src/lib/chains.ts) + [`web/src/generated/deployments.ts`](web/src/generated/deployments.ts) (default Unichain Sepolia `1301` RPC & Uniscan explorer links).
 
 No other partner integrations.
 

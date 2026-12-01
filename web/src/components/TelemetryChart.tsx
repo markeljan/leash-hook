@@ -9,6 +9,7 @@ interface TelemetryChartProps {
   hasTwap: boolean;
   rangeLower: number;
   rangeUpper: number;
+  chainId: number;
   isReady: boolean;
   isLoading: boolean;
   errorMessage?: string;
@@ -26,6 +27,7 @@ export function TelemetryChart({
   hasTwap,
   rangeLower,
   rangeUpper,
+  chainId,
   isReady,
   isLoading,
   errorMessage,
@@ -180,7 +182,9 @@ export function TelemetryChart({
         </span>
         <span className="inline-flex items-center gap-1 text-ink-muted">
           <ShieldCheck className="h-3.5 w-3.5 text-cyan-400" aria-hidden="true" />
-          Same-block swaps invisible to strategies
+          {chainId === 1301
+            ? '1-block lag (1s on Unichain) · same-block swaps invisible'
+            : 'Same-block swaps invisible to strategies'}
         </span>
       </div>
 

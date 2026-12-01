@@ -1,6 +1,13 @@
 import { useCallback, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
-import { AlertTriangle, ExternalLink, SlidersHorizontal } from 'lucide-react';
+import {
+  AlertTriangle,
+  Cpu,
+  ExternalLink,
+  Scale,
+  ShieldCheck,
+  SlidersHorizontal,
+} from 'lucide-react';
 import { useActiveNetwork } from './hooks/useActiveNetwork';
 import { usePoolTelemetry } from './hooks/usePoolTelemetry';
 import { HeaderBar } from './components/HeaderBar';
@@ -12,7 +19,12 @@ import { PositionsManager } from './components/PositionsManager';
 import { DemoSwapPanel } from './components/DemoSwapPanel';
 import { DEPLOYMENTS, SUPPORTED_CHAIN_IDS } from './generated/deployments';
 import { DEFAULT_GUARDRAILS, type GuardrailsConfig } from './lib/guardrails';
-import { decodeContractError, isNonZeroAddress, shortAddress } from './lib/format';
+import {
+  decodeContractError,
+  explorerAddressUrl,
+  isNonZeroAddress,
+  shortAddress,
+} from './lib/format';
 
 export function App() {
   const queryClient = useQueryClient();
@@ -71,20 +83,40 @@ export function App() {
   const fallbackDeployedChain = SUPPORTED_CHAIN_IDS.find(
     (id) => id !== chainId && DEPLOYMENTS[id].deployed,
   );
-  const explorerBase = manifest.explorerUrl.replace(/\/$/, '');
+
+  const explorerContracts: Array<{ label: string; addr: string }> = [
+    { label: 'LeashHook', addr: manifest.leashHook },
+    { label: 'Backtester', addr: manifest.backtester },
+    { label: 'PoolManager', addr: manifest.poolManager },
+    { label: 'HoldStrategy', addr: manifest.strategies.hold },
+    { label: 'TrailingRange', addr: manifest.strategies.trailing },
+    { label: 'VolatilityWidth', addr: manifest.strategies.volatility },
+    { label: 'Router', addr: manifest.swapRouter },
+  ];
+
+  const liveExplorerLinks = explorerContracts
+    .map((item) => ({
+      ...item,
+      href: explorerAddressUrl(manifest.explorerUrl, item.addr),
+    }))
+    .filter((item): item is { label: string; addr: string; href: string } =>
+      Boolean(item.href),
+    );
 
   const renderFooterAddress = (label: string, addr: string) => {
     if (!isNonZeroAddress(addr)) {
       return (
-        <span>
+        <span key={label}>
           {label}: <span className="text-ink-secondary">Not deployed</span>
         </span>
       );
     }
-    if (explorerBase) {
+    const href = explorerAddressUrl(manifest.explorerUrl, addr);
+    if (href) {
       return (
         <a
-          href={`${explorerBase}/address/${addr}`}
+          key={label}
+          href={href}
           target="_blank"
           rel="noopener noreferrer"
           className="inline-flex items-center gap-1 text-ink-secondary transition hover:text-cyan-300"
@@ -97,7 +129,7 @@ export function App() {
       );
     }
     return (
-      <span>
+      <span key={label}>
         {label}: {shortAddress(addr)}
       </span>
     );
@@ -170,7 +202,83 @@ export function App() {
               </button>
             </div>
           </div>
-        ) : null}
+        ) : (
+          /* Mechanism Highlights & Live Unichain Quick-Verify Strip */
+          <section className="rounded-xl border border-border-subtle bg-panel/85 p-3.5 sm:p-4">
+            <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
+              <div className="flex items-start gap-2.5 rounded-lg border border-border-subtle/80 bg-canvas/70 px-3 py-2.5">
+                <ShieldCheck
+                  className="mt-0.5 h-4 w-4 shrink-0 text-cyan-400"
+                  aria-hidden="true"
+                />
+                <div className="min-w-0">
+                  <div className="flex flex-wrap items-center gap-1.5 text-xs font-semibold text-ink-primary">
+                    <span>Closed-Block Anti-Sandwich</span>
+                    {chainId === 1301 ? (
+                      <span className="rounded border border-cyan-500/35 bg-cyan-500/10 px-1.5 py-px font-numeric text-[10px] font-medium text-cyan-300">
+                        UNICHAIN 1s BLOCKS
+                      </span>
+                    ) : null}
+                  </div>
+                  <p className="mt-0.5 text-[11px] leading-snug text-ink-secondary">
+                    Same-block swaps are skipped (<code className="font-numeric text-ink-primary">obs.ts == block.ts</code>); Unichain&apos;s 1-second blocks make this 1-block defense near-real-time.
+                  </p>
+                </div>
+              </div>
+
+              <div className="flex items-start gap-2.5 rounded-lg border border-border-subtle/80 bg-canvas/70 px-3 py-2.5">
+                <Cpu
+                  className="mt-0.5 h-4 w-4 shrink-0 text-emerald-400"
+                  aria-hidden="true"
+                />
+                <div className="min-w-0">
+                  <div className="text-xs font-semibold text-ink-primary">
+                    Zero-Swap Keeperless <code className="font-numeric text-[11px]">_afterSwap</code>
+                  </div>
+                  <p className="mt-0.5 text-[11px] leading-snug text-ink-secondary">
+                    Strategies redeploy single-sided inventory inside <code className="font-numeric text-ink-primary">afterSwap</code> (max 2 moves/swap, gas-capped &amp; try/catch isolated) — zero swaps, zero custody loss.
+                  </p>
+                </div>
+              </div>
+
+              <div className="flex items-start gap-2.5 rounded-lg border border-border-subtle/80 bg-canvas/70 px-3 py-2.5">
+                <Scale
+                  className="mt-0.5 h-4 w-4 shrink-0 text-amber-400"
+                  aria-hidden="true"
+                />
+                <div className="min-w-0">
+                  <div className="text-xs font-semibold text-ink-primary">
+                    1-Unit Sentinel Performance Fees
+                  </div>
+                  <p className="mt-0.5 text-[11px] leading-snug text-ink-secondary">
+                    Every LP leaves a 1-unit passive sentinel at the starting range; author fees accrue strictly on TWAP-valued excess above that exact benchmark.
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            {liveExplorerLinks.length > 0 ? (
+              <div className="mt-3 flex flex-wrap items-center gap-x-2.5 gap-y-1.5 border-t border-border-subtle/70 pt-2.5 text-[11px]">
+                <span className="font-medium uppercase tracking-wider text-ink-muted">
+                  Verify on Uniscan:
+                </span>
+                {liveExplorerLinks.map((item) => (
+                  <a
+                    key={item.label}
+                    href={item.href}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1 rounded border border-border-subtle bg-canvas px-2 py-0.5 font-numeric text-[11px] text-ink-secondary transition hover:border-cyan-500/50 hover:text-cyan-200"
+                  >
+                    <span className="text-ink-primary">{item.label}</span>
+                    <span className="text-ink-muted">{shortAddress(item.addr)}</span>
+                    <ExternalLink className="h-2.5 w-2.5 text-cyan-400" aria-hidden="true" />
+                  </a>
+                ))}
+              </div>
+            ) : null}
+          </section>
+        )}
 
         {/* Top Row: Telemetry Chart + Demo Swap Simulator */}
         <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
@@ -181,6 +289,7 @@ export function App() {
               hasTwap={telemetry?.hasTwap ?? false}
               rangeLower={sandbox.tickLower}
               rangeUpper={sandbox.tickUpper}
+              chainId={chainId}
               isReady={isReady}
               isLoading={telemetryQuery.isLoading}
               errorMessage={
@@ -233,7 +342,7 @@ export function App() {
               manifest={manifest}
               isReady={isReady}
               strategyLookup={strategyLookup}
-              nextId={telemetry?.nextId ?? 1n}
+              nextId={telemetry ? telemetry.nextId : null}
               refreshNonce={refreshNonce}
               onMutated={handleRefreshAll}
             />
@@ -243,10 +352,10 @@ export function App() {
 
       <footer className="mt-8 border-t border-border-subtle bg-panel/70 py-4 text-xs text-ink-muted">
         <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 sm:px-6">
-          <div className="flex flex-wrap items-center gap-x-4 gap-y-1 font-numeric text-[11px]">
-            {renderFooterAddress('Hook', manifest.leashHook)}
-            {renderFooterAddress('Backtester', manifest.backtester)}
-            {renderFooterAddress('Router', manifest.swapRouter)}
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 font-numeric text-[11px]">
+            {explorerContracts.map((item) =>
+              renderFooterAddress(item.label, item.addr),
+            )}
           </div>
           <div>
             Leash Protocol · Zero-Swap LP Guardrails &amp; Sentinel Performance Fees on Uniswap v4
