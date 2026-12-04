@@ -4,62 +4,63 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="color-scheme" content="light" />
-  <link
-    rel="icon"
-    type="image/svg+xml"
-    href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='4' fill='%23F7F5F0' stroke='%2314532D' stroke-width='2'/%3E%3Crect x='7' y='9' width='18' height='14' rx='1.5' fill='none' stroke='%2314532D' stroke-width='1.8'/%3E%3Cline x1='16' y1='6' x2='16' y2='26' stroke='%2314532D' stroke-width='1.8'/%3E%3Ccircle cx='16' cy='16' r='2.5' fill='%2314532D'/%3E%3C/svg%3E"
-  />
-  <title>Leash — Uniswap v4 Hookathon Presentation (UHI11 · HK-UHI11-1286)</title>
+  <link rel="icon" type="image/svg+xml" href="/logo.svg" />
+  <title>Leash (leash.fi) — Uniswap v4 Hookathon Presentation (UHI11 · HK-UHI11-1286)</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Instrument+Sans:wght@400;500;600;700&family=Newsreader:ital,opsz,wght@0,6..72,500;0,6..72,600;1,6..72,400&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
   <style>
     :root {
-      /* Scandinavian Archival Ledger — 1:1 with web/ dApp tokens */
-      --canvas: #F7F5F0;
+      /* leash.fi Design System — 1:1 with web/src/index.css */
+      --canvas: #F1F3F6;
       --surface: #FFFFFF;
-      --surface-subtle: #EFECE4;
-      --surface-hover: #E7E2D7;
-      --border: #DCD6C9;
-      --border-secondary: #C4BDB0;
-      --border-strong: #857E71;
+      --surface-subtle: #E8EBF0;
+      --surface-hover: #DCE1E8;
+      --border: #DCE1E8;
+      --border-secondary: #C9D0DA;
+      --border-strong: #B4BDC9;
 
-      --ink: #161614;
-      --ink-secondary: #47443E;
-      --ink-muted: #605C54;
+      --ink: #10131A;
+      --ink-secondary: #3A4352;
+      --ink-muted: #5A6474;
 
-      --spruce: #14532D;
-      --spruce-hover: #0F3F22;
-      --spruce-soft: #E6F1EA;
-      --spruce-border: #A3CBB3;
+      --lime: #C8F03C;
+      --lime-soft: #F0FBC9;
+      --lime-band: #E4F7A0;
+      --lime-edge: #5E7A00;
 
-      --pos: #166534;
-      --pos-soft: #E7F4EC;
-      --pos-border: #A7D2B7;
+      --spruce: #2B3FE8;
+      --spruce-hover: #1E2FC4;
+      --spruce-soft: #E8EBFE;
+      --spruce-border: #BAC2FB;
 
-      --neg: #9F1239;
-      --neg-soft: #FCECEE;
-      --neg-border: #E4B4BE;
+      --pos: #0A7B4F;
+      --pos-soft: #E2F5EB;
+      --pos-border: #A7DFC5;
 
-      --warn: #92400E;
-      --warn-soft: #FBF3E2;
-      --warn-border: #DFC48F;
+      --neg: #C4204A;
+      --neg-soft: #FCE8ED;
+      --neg-border: #F1B5C4;
 
-      --slate: #1E4068;
-      --slate-soft: #E8EEF5;
-      --slate-border: #B4C5D9;
+      --warn: #9A5B00;
+      --warn-soft: #FFF2D4;
+      --warn-border: #E8C97A;
 
-      --dot-hold: #6B655B;
-      --dot-trailing: #14532D;
-      --dot-vol: #1E4068;
+      --slate: #10131A;
+      --slate-soft: #F0FBC9;
+      --slate-border: #5E7A00;
 
-      --font-serif: 'Newsreader', Georgia, 'Iowan Old Style', serif;
-      --font-sans: 'Instrument Sans', ui-sans-serif, system-ui, -apple-system, sans-serif;
-      --font-mono: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+      --dot-hold: #5A6474;
+      --dot-trailing: #5E7A00;
+      --dot-vol: #2B3FE8;
 
-      --r-tag: 2px;
-      --r-ctrl: 4px;
-      --r-sheet: 6px;
+      --font-serif: 'Space Grotesk', 'Inter', system-ui, sans-serif;
+      --font-sans: 'Inter', system-ui, -apple-system, sans-serif;
+      --font-mono: 'JetBrains Mono', ui-monospace, Menlo, monospace;
+
+      --r-tag: 6px;
+      --r-ctrl: 10px;
+      --r-sheet: 14px;
     }
 
     *, *::before, *::after {
@@ -130,7 +131,7 @@
       display: flex;
     }
 
-    /* Top Archival Ledger Bar */
+    /* Top Ledger Bar */
     .ledger-top {
       display: flex;
       align-items: center;
@@ -222,8 +223,8 @@
     }
 
     .serif-italic {
-      font-style: italic;
-      font-weight: 400;
+      font-style: normal;
+      font-weight: 600;
       color: var(--spruce);
     }
 
@@ -322,11 +323,11 @@
 
     .hero-thesis {
       font-family: var(--font-serif);
-      font-style: italic;
-      font-size: 46px;
-      font-weight: 400;
+      font-style: normal;
+      font-size: 44px;
+      font-weight: 600;
       color: var(--spruce);
-      letter-spacing: -0.015em;
+      letter-spacing: -0.025em;
     }
 
     .hero-lead {
@@ -417,8 +418,8 @@
     }
 
     .compare-table thead th.col-leash {
-      background: var(--spruce);
-      color: #FFFFFF;
+      background: var(--ink);
+      color: var(--lime);
     }
 
     .compare-table td.col-dim {
@@ -426,7 +427,7 @@
       font-weight: 600;
       font-size: 16px;
       color: var(--ink);
-      background: #FAF9F5;
+      background: var(--canvas);
     }
 
     .compare-table td.col-other {
@@ -441,7 +442,7 @@
       font-size: 16px;
       line-height: 1.45;
       color: var(--ink);
-      background: var(--spruce-soft);
+      background: var(--lime-soft);
       font-weight: 500;
     }
 
@@ -752,7 +753,7 @@
       color: var(--ink-secondary);
     }
 
-    /* Bottom-Left Archival HUD (strictly bottom-left; bottom-right stays 100% open for Camtasia webcam!) */
+    /* Bottom-Left Deck HUD (strictly bottom-left; bottom-right stays 100% open for Camtasia webcam!) */
     .deck-hud {
       position: fixed;
       left: 28px;
@@ -764,7 +765,7 @@
       font-family: var(--font-mono);
       font-size: 12px;
       color: var(--ink-muted);
-      background: rgba(247, 245, 240, 0.92);
+      background: rgba(241, 243, 246, 0.94);
       border: 1px solid var(--border);
       border-radius: var(--r-ctrl);
       padding: 5px 12px;
@@ -812,7 +813,7 @@
       height: 180px;
       border: 2px dashed var(--neg);
       border-radius: var(--r-sheet);
-      background: rgba(159, 18, 57, 0.06);
+      background: rgba(196, 32, 74, 0.06);
       display: none;
       align-items: center;
       justify-content: center;
@@ -850,21 +851,21 @@
         <header class="ledger-top">
           <div class="kicker"><span class="kicker-strong">UHI11 HOOKATHON</span> &nbsp;·&nbsp; ACTIVE MANAGEMENT &amp; CURATION &nbsp;·&nbsp; HK-UHI11-1286</div>
           <div class="meta-pills">
+            <span class="tag" style="background:var(--ink); border-color:var(--ink); color:var(--lime); font-weight:600;">leash.fi</span>
             <span class="tag tag-spruce">UNISWAP V4 HOOK</span>
             <span class="tag">LIVE ON UNICHAIN</span>
           </div>
         </header>
 
         <div class="hero-block">
-          <div class="hero-brand-line">
-            <span style="display:inline-flex; align-items:center; justify-content:center; width:64px; height:64px; border-radius:6px; border:1.5px solid var(--spruce); background:var(--surface); color:var(--spruce); flex-shrink:0; transform:translateY(-8px);" aria-hidden="true">
-              <svg viewBox="0 0 24 24" width="34" height="34" fill="none">
-                <rect x="4" y="6.5" width="16" height="11" rx="1" stroke="currentColor" stroke-width="1.75"/>
-                <line x1="12" y1="3.5" x2="12" y2="20.5" stroke="currentColor" stroke-width="1.75"/>
-                <circle cx="12" cy="12" r="2.2" fill="currentColor"/>
-              </svg>
-            </span>
-            <h1>Leash</h1>
+          <div class="hero-brand-line" style="align-items:center;">
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 34 34" width="68" height="68" style="flex-shrink:0; transform:translateY(-4px);" aria-hidden="true">
+              <rect width="34" height="34" rx="10" fill="#10131A"/>
+              <circle cx="11" cy="11" r="4.2" fill="none" stroke="#C8F03C" stroke-width="2.6"/>
+              <path d="M14 14.2c5.5 1.2 1.2 9.3 7.6 9.6" fill="none" stroke="#C8F03C" stroke-width="2.6" stroke-linecap="round"/>
+              <circle cx="24.4" cy="23.6" r="3.2" fill="#C8F03C"/>
+            </svg>
+            <h1 style="letter-spacing:-0.04em;">Leash</h1>
             <span class="hero-thesis">Lease range selection, never custody.</span>
           </div>
           <p class="hero-lead">
@@ -914,9 +915,9 @@
           <thead>
             <tr>
               <th>Dimension</th>
-              <th>Pooled Vaults<br /><span style="font-weight:400; color:#605C54;">Arrakis · Gamma · Charm</span></th>
-              <th>Manual LP &amp; Keeper Hooks<br /><span style="font-weight:400; color:#605C54;">Self-managed · Bot auctions</span></th>
-              <th class="col-leash">Leash<br /><span style="font-weight:400; color:#E6F1EA;">Uniswap v4 Native Hook</span></th>
+              <th>Pooled Vaults<br /><span style="font-weight:400; color:#5A6474;">Arrakis · Gamma · Charm</span></th>
+              <th>Manual LP &amp; Keeper Hooks<br /><span style="font-weight:400; color:#5A6474;">Self-managed · Bot auctions</span></th>
+              <th class="col-leash">Leash<br /><span style="font-weight:400; color:#C9D0DA;">Uniswap v4 Native Hook</span></th>
             </tr>
           </thead>
           <tbody>
@@ -974,123 +975,123 @@
           <svg viewBox="0 0 1200 495" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Leash architecture flow">
             <defs>
               <marker id="s3-spruce" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
-                <path d="M 1 1.5 L 9 5 L 1 8.5 z" fill="#14532D"/>
+                <path d="M 1 1.5 L 9 5 L 1 8.5 z" fill="#2B3FE8"/>
               </marker>
               <marker id="s3-ink" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
-                <path d="M 1 1.5 L 9 5 L 1 8.5 z" fill="#857E71"/>
+                <path d="M 1 1.5 L 9 5 L 1 8.5 z" fill="#5A6474"/>
               </marker>
               <marker id="s3-slate" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
-                <path d="M 1 1.5 L 9 5 L 1 8.5 z" fill="#1E4068"/>
+                <path d="M 1 1.5 L 9 5 L 1 8.5 z" fill="#10131A"/>
               </marker>
             </defs>
 
-            <rect x="0.75" y="0.75" width="1198.5" height="493.5" rx="6" fill="#FFFFFF" stroke="#DCD6C9" stroke-width="1.25"/>
+            <rect x="0.75" y="0.75" width="1198.5" height="493.5" rx="6" fill="#FFFFFF" stroke="#DCE1E8" stroke-width="1.25"/>
 
             <!-- Column 1: Swapper + PoolManager + LP -->
-            <rect x="24" y="24" width="204" height="110" rx="6" fill="#FAF9F5" stroke="#DCD6C9" stroke-width="1.25"/>
-            <text x="40" y="48" font-family="IBM Plex Mono, monospace" font-size="10.5" font-weight="600" fill="#605C54" letter-spacing="0.08em">01 / ORGANIC FLOW</text>
-            <text x="40" y="70" font-family="Instrument Sans, sans-serif" font-size="15" font-weight="600" fill="#161614">Swapper &amp; V4Quoter</text>
-            <text x="40" y="94" font-family="IBM Plex Mono, monospace" font-size="11" fill="#161614">swap() / quoteExact()</text>
-            <text x="40" y="116" font-family="Instrument Sans, sans-serif" font-size="11.5" fill="#605C54">Never reverts on strategy error</text>
+            <rect x="24" y="24" width="204" height="110" rx="6" fill="#F8FAFC" stroke="#DCE1E8" stroke-width="1.25"/>
+            <text x="40" y="48" font-family="JetBrains Mono, monospace" font-size="10.5" font-weight="600" fill="#5A6474" letter-spacing="0.08em">01 / ORGANIC FLOW</text>
+            <text x="40" y="70" font-family="Inter, sans-serif" font-size="15" font-weight="600" fill="#10131A">Swapper &amp; V4Quoter</text>
+            <text x="40" y="94" font-family="JetBrains Mono, monospace" font-size="11" fill="#10131A">swap() / quoteExact()</text>
+            <text x="40" y="116" font-family="Inter, sans-serif" font-size="11.5" fill="#5A6474">Never reverts on strategy error</text>
 
-            <rect x="24" y="164" width="204" height="162" rx="6" fill="#FFFFFF" stroke="#857E71" stroke-width="1.5"/>
-            <rect x="24" y="164" width="204" height="28" rx="6" fill="#EFECE4"/>
-            <line x1="24" y1="192" x2="228" y2="192" stroke="#DCD6C9"/>
-            <text x="40" y="182" font-family="IBM Plex Mono, monospace" font-size="10.5" font-weight="600" fill="#47443E" letter-spacing="0.08em">CANONICAL SINGLETON</text>
-            <text x="40" y="218" font-family="Instrument Sans, sans-serif" font-size="14.5" font-weight="600" fill="#161614">Uniswap v4 PoolManager</text>
-            <text x="40" y="240" font-family="Instrument Sans, sans-serif" font-size="12" fill="#47443E">Already unlocked on swap</text>
-            <rect x="38" y="256" width="176" height="54" rx="4" fill="#E6F1EA" stroke="#A3CBB3"/>
-            <text x="50" y="278" font-family="IBM Plex Mono, monospace" font-size="10.5" font-weight="600" fill="#14532D">Per-LP Isolated Salt</text>
-            <text x="50" y="297" font-family="Instrument Sans, sans-serif" font-size="11.5" fill="#47443E">Active LP + 1-Unit Sentinel</text>
+            <rect x="24" y="164" width="204" height="162" rx="6" fill="#FFFFFF" stroke="#5A6474" stroke-width="1.5"/>
+            <rect x="24" y="164" width="204" height="28" rx="6" fill="#E8EBF0"/>
+            <line x1="24" y1="192" x2="228" y2="192" stroke="#DCE1E8"/>
+            <text x="40" y="182" font-family="JetBrains Mono, monospace" font-size="10.5" font-weight="600" fill="#3A4352" letter-spacing="0.08em">CANONICAL SINGLETON</text>
+            <text x="40" y="218" font-family="Inter, sans-serif" font-size="14.5" font-weight="600" fill="#10131A">Uniswap v4 PoolManager</text>
+            <text x="40" y="240" font-family="Inter, sans-serif" font-size="12" fill="#3A4352">Already unlocked on swap</text>
+            <rect x="38" y="256" width="176" height="54" rx="4" fill="#E8EBFE" stroke="#BAC2FB"/>
+            <text x="50" y="278" font-family="JetBrains Mono, monospace" font-size="10.5" font-weight="600" fill="#2B3FE8">Per-LP Isolated Salt</text>
+            <text x="50" y="297" font-family="Inter, sans-serif" font-size="11.5" fill="#3A4352">Active LP + 1-Unit Sentinel</text>
 
-            <rect x="24" y="394" width="204" height="82" rx="6" fill="#EFECE4" stroke="#DCD6C9"/>
-            <text x="40" y="415" font-family="IBM Plex Mono, monospace" font-size="10" font-weight="600" fill="#605C54" letter-spacing="0.08em">LP SOVEREIGNTY</text>
-            <text x="40" y="435" font-family="Instrument Sans, sans-serif" font-size="14.5" font-weight="600" fill="#161614">LP Owner Controls</text>
-            <text x="40" y="454" font-family="IBM Plex Mono, monospace" font-size="10.5" fill="#47443E">deposit · setGuardrails</text>
-            <text x="40" y="469" font-family="IBM Plex Mono, monospace" font-size="10.5" fill="#47443E">migrate · withdraw</text>
+            <rect x="24" y="394" width="204" height="82" rx="6" fill="#E8EBF0" stroke="#DCE1E8"/>
+            <text x="40" y="415" font-family="JetBrains Mono, monospace" font-size="10" font-weight="600" fill="#5A6474" letter-spacing="0.08em">LP SOVEREIGNTY</text>
+            <text x="40" y="435" font-family="Inter, sans-serif" font-size="14.5" font-weight="600" fill="#10131A">LP Owner Controls</text>
+            <text x="40" y="454" font-family="JetBrains Mono, monospace" font-size="10.5" fill="#3A4352">deposit · setGuardrails</text>
+            <text x="40" y="469" font-family="JetBrains Mono, monospace" font-size="10.5" fill="#3A4352">migrate · withdraw</text>
 
-            <line x1="126" y1="134" x2="126" y2="161" stroke="#857E71" stroke-width="1.5" marker-end="url(#s3-ink)"/>
-            <line x1="228" y1="224" x2="288" y2="224" stroke="#14532D" stroke-width="1.8" marker-end="url(#s3-spruce)"/>
-            <text x="259" y="213" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="9.5" font-weight="600" fill="#14532D">afterSwap</text>
+            <line x1="126" y1="134" x2="126" y2="161" stroke="#5A6474" stroke-width="1.5" marker-end="url(#s3-ink)"/>
+            <line x1="228" y1="224" x2="288" y2="224" stroke="#2B3FE8" stroke-width="1.8" marker-end="url(#s3-spruce)"/>
+            <text x="259" y="213" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="9.5" font-weight="600" fill="#2B3FE8">afterSwap</text>
 
             <!-- Column 2: LeashHook Core -->
-            <rect x="292" y="24" width="598" height="330" rx="6" fill="#FFFFFF" stroke="#857E71" stroke-width="1.5"/>
-            <rect x="292" y="24" width="598" height="34" rx="6" fill="#14532D"/>
-            <text x="310" y="45" font-family="IBM Plex Mono, monospace" font-size="12" font-weight="600" fill="#FFFFFF" letter-spacing="0.05em">LEASHHOOK.SOL  (22,268 B · NON-CUSTODIAL · ZERO SWAPS)</text>
+            <rect x="292" y="24" width="598" height="330" rx="6" fill="#FFFFFF" stroke="#5A6474" stroke-width="1.5"/>
+            <rect x="292" y="24" width="598" height="34" rx="6" fill="#2B3FE8"/>
+            <text x="310" y="45" font-family="JetBrains Mono, monospace" font-size="12" font-weight="600" fill="#FFFFFF" letter-spacing="0.05em">LEASHHOOK.SOL  (22,268 B · NON-CUSTODIAL · ZERO SWAPS)</text>
 
             <!-- 02 Telemetry -->
-            <rect x="310" y="74" width="268" height="122" rx="4" fill="#E8EEF5" stroke="#B4C5D9"/>
-            <text x="324" y="96" font-family="IBM Plex Mono, monospace" font-size="10.5" font-weight="600" fill="#1E4068" letter-spacing="0.07em">02 / TELEMETRY &amp; 1-BLOCK LAG</text>
-            <text x="324" y="118" font-family="Instrument Sans, sans-serif" font-size="14.5" font-weight="600" fill="#161614">512-Slot Ring + In-Memory TWAP</text>
-            <text x="324" y="140" font-family="IBM Plex Mono, monospace" font-size="10.5" fill="#1E4068">248 bits/slot: ts · tick · fg0 · fg1</text>
-            <text x="324" y="161" font-family="Instrument Sans, sans-serif" font-size="12" fill="#47443E">Ignores same-block swaps (anti-sandwich)</text>
-            <text x="324" y="180" font-family="Instrument Sans, sans-serif" font-size="12" fill="#47443E">Zero external price oracle required</text>
+            <rect x="310" y="74" width="268" height="122" rx="4" fill="#F0FBC9" stroke="#5E7A00"/>
+            <text x="324" y="96" font-family="JetBrains Mono, monospace" font-size="10.5" font-weight="600" fill="#10131A" letter-spacing="0.07em">02 / TELEMETRY &amp; 1-BLOCK LAG</text>
+            <text x="324" y="118" font-family="Inter, sans-serif" font-size="14.5" font-weight="600" fill="#10131A">512-Slot Ring + In-Memory TWAP</text>
+            <text x="324" y="140" font-family="JetBrains Mono, monospace" font-size="10.5" fill="#10131A">248 bits/slot: ts · tick · fg0 · fg1</text>
+            <text x="324" y="161" font-family="Inter, sans-serif" font-size="12" fill="#3A4352">Ignores same-block swaps (anti-sandwich)</text>
+            <text x="324" y="180" font-family="Inter, sans-serif" font-size="12" fill="#3A4352">Zero external price oracle required</text>
 
             <!-- 03 Guardrails -->
-            <rect x="310" y="214" width="268" height="122" rx="4" fill="#FBF3E2" stroke="#DFC48F"/>
-            <text x="324" y="236" font-family="IBM Plex Mono, monospace" font-size="10.5" font-weight="600" fill="#92400E" letter-spacing="0.07em">03 / 6 PER-LP GUARDRAILS (128b)</text>
-            <text x="324" y="258" font-family="Instrument Sans, sans-serif" font-size="14.5" font-weight="600" fill="#161614">Single-Slot Hard Constraints</text>
-            <text x="324" y="280" font-family="IBM Plex Mono, monospace" font-size="10.5" fill="#92400E">minWidth · maxWidth · maxDrift</text>
-            <text x="324" y="300" font-family="IBM Plex Mono, monospace" font-size="10.5" fill="#92400E">maxMovesPerDay (0 = kill-switch)</text>
-            <text x="324" y="320" font-family="IBM Plex Mono, monospace" font-size="10.5" fill="#92400E">minDeployedBps · maxTwapDeviation</text>
+            <rect x="310" y="214" width="268" height="122" rx="4" fill="#FFF2D4" stroke="#E8C97A"/>
+            <text x="324" y="236" font-family="JetBrains Mono, monospace" font-size="10.5" font-weight="600" fill="#9A5B00" letter-spacing="0.07em">03 / 6 PER-LP GUARDRAILS (128b)</text>
+            <text x="324" y="258" font-family="Inter, sans-serif" font-size="14.5" font-weight="600" fill="#10131A">Single-Slot Hard Constraints</text>
+            <text x="324" y="280" font-family="JetBrains Mono, monospace" font-size="10.5" fill="#9A5B00">minWidth · maxWidth · maxDrift</text>
+            <text x="324" y="300" font-family="JetBrains Mono, monospace" font-size="10.5" fill="#9A5B00">maxMovesPerDay (0 = kill-switch)</text>
+            <text x="324" y="320" font-family="JetBrains Mono, monospace" font-size="10.5" fill="#9A5B00">minDeployedBps · maxTwapDeviation</text>
 
             <!-- 04 Queue -->
-            <rect x="604" y="74" width="268" height="122" rx="4" fill="#E6F1EA" stroke="#A3CBB3"/>
-            <text x="618" y="96" font-family="IBM Plex Mono, monospace" font-size="10.5" font-weight="600" fill="#14532D" letter-spacing="0.07em">04 / KEEPERLESS AUTO-QUEUE</text>
-            <text x="618" y="118" font-family="Instrument Sans, sans-serif" font-size="14.5" font-weight="600" fill="#161614">Bounded Round-Robin Loop</text>
-            <text x="618" y="140" font-family="IBM Plex Mono, monospace" font-size="10.5" fill="#14532D">try _tryAutoRebalance{500k}(id)</text>
-            <text x="618" y="161" font-family="Instrument Sans, sans-serif" font-size="12" fill="#47443E">Max 2 moves / 4 checks per swap</text>
-            <text x="618" y="180" font-family="Instrument Sans, sans-serif" font-size="12" fill="#47443E">O(1) swap-and-pop · poke() fallback</text>
+            <rect x="604" y="74" width="268" height="122" rx="4" fill="#E8EBFE" stroke="#BAC2FB"/>
+            <text x="618" y="96" font-family="JetBrains Mono, monospace" font-size="10.5" font-weight="600" fill="#2B3FE8" letter-spacing="0.07em">04 / KEEPERLESS AUTO-QUEUE</text>
+            <text x="618" y="118" font-family="Inter, sans-serif" font-size="14.5" font-weight="600" fill="#10131A">Bounded Round-Robin Loop</text>
+            <text x="618" y="140" font-family="JetBrains Mono, monospace" font-size="10.5" fill="#2B3FE8">try _tryAutoRebalance{500k}(id)</text>
+            <text x="618" y="161" font-family="Inter, sans-serif" font-size="12" fill="#3A4352">Max 2 moves / 4 checks per swap</text>
+            <text x="618" y="180" font-family="Inter, sans-serif" font-size="12" fill="#3A4352">O(1) swap-and-pop · poke() fallback</text>
 
             <!-- 05 Zero-swap redeploy -->
-            <rect x="604" y="214" width="268" height="122" rx="4" fill="#FAF9F5" stroke="#DCD6C9"/>
-            <text x="618" y="236" font-family="IBM Plex Mono, monospace" font-size="10.5" font-weight="600" fill="#14532D" letter-spacing="0.07em">05 / ZERO-SWAP REDEPLOY</text>
-            <text x="618" y="258" font-family="Instrument Sans, sans-serif" font-size="14.5" font-weight="600" fill="#161614">Redeploy + 1-Unit Sentinel</text>
-            <text x="618" y="280" font-family="Instrument Sans, sans-serif" font-size="12" fill="#47443E">Remove old liquidity → mint max L</text>
-            <text x="618" y="300" font-family="Instrument Sans, sans-serif" font-size="12" fill="#47443E">No token swap; remainder stays idle</text>
-            <text x="618" y="320" font-family="IBM Plex Mono, monospace" font-size="10.5" fill="#14532D">Sentinel tracks exact hold benchmark</text>
+            <rect x="604" y="214" width="268" height="122" rx="4" fill="#F8FAFC" stroke="#DCE1E8"/>
+            <text x="618" y="236" font-family="JetBrains Mono, monospace" font-size="10.5" font-weight="600" fill="#2B3FE8" letter-spacing="0.07em">05 / ZERO-SWAP REDEPLOY</text>
+            <text x="618" y="258" font-family="Inter, sans-serif" font-size="14.5" font-weight="600" fill="#10131A">Redeploy + 1-Unit Sentinel</text>
+            <text x="618" y="280" font-family="Inter, sans-serif" font-size="12" fill="#3A4352">Remove old liquidity → mint max L</text>
+            <text x="618" y="300" font-family="Inter, sans-serif" font-size="12" fill="#3A4352">No token swap; remainder stays idle</text>
+            <text x="618" y="320" font-family="JetBrains Mono, monospace" font-size="10.5" fill="#2B3FE8">Sentinel tracks exact hold benchmark</text>
 
-            <line x1="578" y1="134" x2="601" y2="134" stroke="#14532D" stroke-width="1.6" marker-end="url(#s3-spruce)"/>
-            <line x1="738" y1="196" x2="738" y2="211" stroke="#14532D" stroke-width="1.6" marker-end="url(#s3-spruce)"/>
-            <line x1="578" y1="274" x2="601" y2="274" stroke="#14532D" stroke-width="1.6" marker-end="url(#s3-spruce)"/>
+            <line x1="578" y1="134" x2="601" y2="134" stroke="#2B3FE8" stroke-width="1.6" marker-end="url(#s3-spruce)"/>
+            <line x1="738" y1="196" x2="738" y2="211" stroke="#2B3FE8" stroke-width="1.6" marker-end="url(#s3-spruce)"/>
+            <line x1="578" y1="274" x2="601" y2="274" stroke="#2B3FE8" stroke-width="1.6" marker-end="url(#s3-spruce)"/>
 
             <!-- Feedback to PoolManager (routed cleanly between PoolManager and LP Owner Controls) -->
-            <path d="M 738 336 L 738 370 L 184 370 L 184 330" fill="none" stroke="#14532D" stroke-width="1.8" marker-end="url(#s3-spruce)"/>
-            <text x="530" y="388" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="11" font-weight="500" fill="#14532D">Zero-swap modifyLiquidity() + settle() inside already-unlocked PoolManager</text>
+            <path d="M 738 336 L 738 370 L 184 370 L 184 330" fill="none" stroke="#2B3FE8" stroke-width="1.8" marker-end="url(#s3-spruce)"/>
+            <text x="530" y="388" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="11" font-weight="500" fill="#2B3FE8">Zero-swap modifyLiquidity() + settle() inside already-unlocked PoolManager</text>
 
             <!-- Column 3: Strategies -->
-            <rect x="932" y="24" width="244" height="330" rx="6" fill="#FAF9F5" stroke="#DCD6C9" stroke-width="1.25"/>
-            <rect x="932" y="24" width="244" height="34" rx="6" fill="#EFECE4"/>
-            <line x1="932" y1="58" x2="1176" y2="58" stroke="#DCD6C9"/>
-            <text x="948" y="45" font-family="IBM Plex Mono, monospace" font-size="11" font-weight="600" fill="#47443E" letter-spacing="0.07em">ISTRATEGY (PURE VIEW)</text>
-            <text x="948" y="82" font-family="IBM Plex Mono, monospace" font-size="11" font-weight="600" fill="#14532D">staticcall { gas: 150k }</text>
-            <text x="948" y="100" font-family="IBM Plex Mono, monospace" font-size="11" fill="#161614">→ (move, tickLo, tickHi)</text>
-            <line x1="948" y1="112" x2="1160" y2="112" stroke="#DCD6C9"/>
+            <rect x="932" y="24" width="244" height="330" rx="6" fill="#F8FAFC" stroke="#DCE1E8" stroke-width="1.25"/>
+            <rect x="932" y="24" width="244" height="34" rx="6" fill="#E8EBF0"/>
+            <line x1="932" y1="58" x2="1176" y2="58" stroke="#DCE1E8"/>
+            <text x="948" y="45" font-family="JetBrains Mono, monospace" font-size="11" font-weight="600" fill="#3A4352" letter-spacing="0.07em">ISTRATEGY (PURE VIEW)</text>
+            <text x="948" y="82" font-family="JetBrains Mono, monospace" font-size="11" font-weight="600" fill="#2B3FE8">staticcall { gas: 150k }</text>
+            <text x="948" y="100" font-family="JetBrains Mono, monospace" font-size="11" fill="#10131A">→ (move, tickLo, tickHi)</text>
+            <line x1="948" y1="112" x2="1160" y2="112" stroke="#DCE1E8"/>
 
-            <rect x="948" y="126" width="212" height="62" rx="4" fill="#EFECE4" stroke="#DCD6C9"/>
-            <circle cx="964" cy="148" r="4.5" fill="#6B655B"/>
-            <text x="976" y="152" font-family="Instrument Sans, sans-serif" font-size="13.5" font-weight="600" fill="#161614">HoldStrategy</text>
-            <text x="964" y="174" font-family="Instrument Sans, sans-serif" font-size="11.5" fill="#605C54">0% fee · control benchmark</text>
+            <rect x="948" y="126" width="212" height="62" rx="4" fill="#E8EBF0" stroke="#DCE1E8"/>
+            <circle cx="964" cy="148" r="4.5" fill="#5A6474"/>
+            <text x="976" y="152" font-family="Inter, sans-serif" font-size="13.5" font-weight="600" fill="#10131A">HoldStrategy</text>
+            <text x="964" y="174" font-family="Inter, sans-serif" font-size="11.5" fill="#5A6474">0% fee · control benchmark</text>
 
-            <rect x="948" y="200" width="212" height="64" rx="4" fill="#E6F1EA" stroke="#A3CBB3"/>
-            <circle cx="964" cy="222" r="4.5" fill="#14532D"/>
-            <text x="976" y="226" font-family="Instrument Sans, sans-serif" font-size="13.5" font-weight="600" fill="#161614">TrailingRangeStrategy</text>
-            <text x="964" y="248" font-family="Instrument Sans, sans-serif" font-size="11.5" fill="#47443E">Fixed-width zero-swap trail</text>
+            <rect x="948" y="200" width="212" height="64" rx="4" fill="#E8EBFE" stroke="#BAC2FB"/>
+            <circle cx="964" cy="222" r="4.5" fill="#2B3FE8"/>
+            <text x="976" y="226" font-family="Inter, sans-serif" font-size="13.5" font-weight="600" fill="#10131A">TrailingRangeStrategy</text>
+            <text x="964" y="248" font-family="Inter, sans-serif" font-size="11.5" fill="#3A4352">Fixed-width zero-swap trail</text>
 
-            <rect x="948" y="276" width="212" height="64" rx="4" fill="#E8EEF5" stroke="#B4C5D9"/>
-            <circle cx="964" cy="298" r="4.5" fill="#1E4068"/>
-            <text x="976" y="302" font-family="Instrument Sans, sans-serif" font-size="13.5" font-weight="600" fill="#161614">VolatilityWidthStrategy</text>
-            <text x="964" y="324" font-family="Instrument Sans, sans-serif" font-size="11.5" fill="#47443E">History-aware width via ticks[]</text>
+            <rect x="948" y="276" width="212" height="64" rx="4" fill="#F0FBC9" stroke="#5E7A00"/>
+            <circle cx="964" cy="298" r="4.5" fill="#10131A"/>
+            <text x="976" y="302" font-family="Inter, sans-serif" font-size="13.5" font-weight="600" fill="#10131A">VolatilityWidthStrategy</text>
+            <text x="964" y="324" font-family="Inter, sans-serif" font-size="11.5" fill="#3A4352">History-aware width via ticks[]</text>
 
-            <line x1="890" y1="130" x2="929" y2="130" stroke="#14532D" stroke-width="1.6" marker-end="url(#s3-spruce)"/>
-            <line x1="929" y1="158" x2="890" y2="158" stroke="#857E71" stroke-width="1.5" marker-end="url(#s3-ink)"/>
+            <line x1="890" y1="130" x2="929" y2="130" stroke="#2B3FE8" stroke-width="1.6" marker-end="url(#s3-spruce)"/>
+            <line x1="929" y1="158" x2="890" y2="158" stroke="#5A6474" stroke-width="1.5" marker-end="url(#s3-ink)"/>
 
             <!-- 06 Backtester -->
-            <rect x="292" y="408" width="884" height="64" rx="6" fill="#E8EEF5" stroke="#B4C5D9"/>
-            <text x="312" y="432" font-family="IBM Plex Mono, monospace" font-size="11" font-weight="600" fill="#1E4068" letter-spacing="0.07em">06 / ON-CHAIN REPLAY — BACKTESTER.COMPARE()</text>
-            <text x="312" y="454" font-family="Instrument Sans, sans-serif" font-size="13.5" font-weight="500" fill="#161614">Scores up to 8 strategies over 512 recorded blocks through identical GuardrailsLib, StrategyInputLib &amp; TWAP math</text>
-            <text x="1156" y="432" text-anchor="end" font-family="IBM Plex Mono, monospace" font-size="11" font-weight="600" fill="#1E4068">+ Live W / T / L</text>
-            <line x1="228" y1="438" x2="289" y2="438" stroke="#1E4068" stroke-width="1.5" stroke-dasharray="5 3" marker-end="url(#s3-slate)"/>
+            <rect x="292" y="408" width="884" height="64" rx="6" fill="#F0FBC9" stroke="#5E7A00"/>
+            <text x="312" y="432" font-family="JetBrains Mono, monospace" font-size="11" font-weight="600" fill="#10131A" letter-spacing="0.07em">06 / ON-CHAIN REPLAY — BACKTESTER.COMPARE()</text>
+            <text x="312" y="454" font-family="Inter, sans-serif" font-size="13.5" font-weight="500" fill="#10131A">Scores up to 8 strategies over 512 recorded blocks through identical GuardrailsLib, StrategyInputLib &amp; TWAP math</text>
+            <text x="1156" y="432" text-anchor="end" font-family="JetBrains Mono, monospace" font-size="11" font-weight="600" fill="#10131A">+ Live W / T / L</text>
+            <line x1="228" y1="438" x2="289" y2="438" stroke="#10131A" stroke-width="1.5" stroke-dasharray="5 3" marker-end="url(#s3-slate)"/>
           </svg>
         </div>
 
@@ -1132,78 +1133,78 @@
           <svg viewBox="0 0 1200 440" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="1-unit sentinel counterfactual benchmark and closed-block TWAP valuation">
             <defs>
               <marker id="s4-spruce" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
-                <path d="M 1 1.5 L 9 5 L 1 8.5 z" fill="#14532D"/>
+                <path d="M 1 1.5 L 9 5 L 1 8.5 z" fill="#2B3FE8"/>
               </marker>
               <marker id="s4-slate" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
-                <path d="M 1 1.5 L 9 5 L 1 8.5 z" fill="#1E4068"/>
+                <path d="M 1 1.5 L 9 5 L 1 8.5 z" fill="#10131A"/>
               </marker>
             </defs>
 
-            <rect x="0.75" y="0.75" width="1198.5" height="438.5" rx="6" fill="#FFFFFF" stroke="#DCD6C9" stroke-width="1.25"/>
+            <rect x="0.75" y="0.75" width="1198.5" height="438.5" rx="6" fill="#FFFFFF" stroke="#DCE1E8" stroke-width="1.25"/>
 
             <!-- Deposit Split -->
-            <rect x="28" y="114" width="218" height="202" rx="6" fill="#FAF9F5" stroke="#857E71" stroke-width="1.5"/>
-            <text x="44" y="142" font-family="IBM Plex Mono, monospace" font-size="10.5" font-weight="600" fill="#605C54" letter-spacing="0.08em">ON DEPOSIT / MIGRATE</text>
-            <text x="44" y="168" font-family="Instrument Sans, sans-serif" font-size="16" font-weight="600" fill="#161614">Reserve 1-Unit Sentinel</text>
-            <line x1="44" y1="182" x2="230" y2="182" stroke="#DCD6C9"/>
-            <text x="44" y="208" font-family="IBM Plex Mono, monospace" font-size="12" fill="#161614">L_active = L</text>
-            <text x="44" y="232" font-family="IBM Plex Mono, monospace" font-size="12" font-weight="600" fill="#1E4068">L_sentinel = 1</text>
-            <text x="44" y="256" font-family="IBM Plex Mono, monospace" font-size="11.5" fill="#605C54">benchL = L + 1</text>
-            <text x="44" y="286" font-family="Instrument Sans, sans-serif" font-size="11.5" fill="#605C54">No funding underflow on wide</text>
-            <text x="44" y="302" font-family="Instrument Sans, sans-serif" font-size="11.5" fill="#605C54">or decimal-mismatched pools</text>
+            <rect x="28" y="114" width="218" height="202" rx="6" fill="#F8FAFC" stroke="#5A6474" stroke-width="1.5"/>
+            <text x="44" y="142" font-family="JetBrains Mono, monospace" font-size="10.5" font-weight="600" fill="#5A6474" letter-spacing="0.08em">ON DEPOSIT / MIGRATE</text>
+            <text x="44" y="168" font-family="Inter, sans-serif" font-size="16" font-weight="600" fill="#10131A">Reserve 1-Unit Sentinel</text>
+            <line x1="44" y1="182" x2="230" y2="182" stroke="#DCE1E8"/>
+            <text x="44" y="208" font-family="JetBrains Mono, monospace" font-size="12" fill="#10131A">L_active = L</text>
+            <text x="44" y="232" font-family="JetBrains Mono, monospace" font-size="12" font-weight="600" fill="#10131A">L_sentinel = 1</text>
+            <text x="44" y="256" font-family="JetBrains Mono, monospace" font-size="11.5" fill="#5A6474">benchL = L + 1</text>
+            <text x="44" y="286" font-family="Inter, sans-serif" font-size="11.5" fill="#5A6474">No funding underflow on wide</text>
+            <text x="44" y="302" font-family="Inter, sans-serif" font-size="11.5" fill="#5A6474">or decimal-mismatched pools</text>
 
             <!-- Connectors -->
-            <path d="M 246 172 L 284 172 L 284 112 L 316 112" fill="none" stroke="#14532D" stroke-width="1.8" marker-end="url(#s4-spruce)"/>
-            <path d="M 246 258 L 284 258 L 284 316 L 316 316" fill="none" stroke="#1E4068" stroke-width="1.8" marker-end="url(#s4-slate)"/>
+            <path d="M 246 172 L 284 172 L 284 112 L 316 112" fill="none" stroke="#2B3FE8" stroke-width="1.8" marker-end="url(#s4-spruce)"/>
+            <path d="M 246 258 L 284 258 L 284 316 L 316 316" fill="none" stroke="#10131A" stroke-width="1.8" marker-end="url(#s4-slate)"/>
 
             <!-- Track A: Active Position -->
-            <rect x="320" y="34" width="444" height="162" rx="6" fill="#E6F1EA" stroke="#A3CBB3" stroke-width="1.25"/>
-            <text x="338" y="60" font-family="IBM Plex Mono, monospace" font-size="11" font-weight="600" fill="#14532D" letter-spacing="0.07em">TRACK A — ACTIVE MANAGED POSITION</text>
-            <text x="338" y="84" font-family="Instrument Sans, sans-serif" font-size="16" font-weight="600" fill="#161614">Zero-Swap Range Progression</text>
-            <rect x="338" y="102" width="116" height="36" rx="4" fill="#FFFFFF" stroke="#A3CBB3"/>
-            <text x="396" y="125" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="11.5" fill="#161614">[-120, +120]</text>
-            <line x1="454" y1="120" x2="480" y2="120" stroke="#14532D" stroke-width="1.6" marker-end="url(#s4-spruce)"/>
-            <rect x="484" y="102" width="116" height="36" rx="4" fill="#FFFFFF" stroke="#14532D" stroke-width="1.5"/>
-            <text x="542" y="125" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="11.5" font-weight="600" fill="#14532D">[+60, +300]</text>
-            <line x1="600" y1="120" x2="626" y2="120" stroke="#14532D" stroke-width="1.6" marker-end="url(#s4-spruce)"/>
-            <rect x="630" y="102" width="116" height="36" rx="4" fill="#FFFFFF" stroke="#A3CBB3"/>
-            <text x="688" y="125" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="11.5" fill="#161614">fees + idle</text>
-            <text x="338" y="170" font-family="Instrument Sans, sans-serif" font-size="13" fill="#47443E">Actual Value = active principal + accrued swap fees + idle balances</text>
+            <rect x="320" y="34" width="444" height="162" rx="6" fill="#E8EBFE" stroke="#BAC2FB" stroke-width="1.25"/>
+            <text x="338" y="60" font-family="JetBrains Mono, monospace" font-size="11" font-weight="600" fill="#2B3FE8" letter-spacing="0.07em">TRACK A — ACTIVE MANAGED POSITION</text>
+            <text x="338" y="84" font-family="Inter, sans-serif" font-size="16" font-weight="600" fill="#10131A">Zero-Swap Range Progression</text>
+            <rect x="338" y="102" width="116" height="36" rx="4" fill="#FFFFFF" stroke="#BAC2FB"/>
+            <text x="396" y="125" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="11.5" fill="#10131A">[-120, +120]</text>
+            <line x1="454" y1="120" x2="480" y2="120" stroke="#2B3FE8" stroke-width="1.6" marker-end="url(#s4-spruce)"/>
+            <rect x="484" y="102" width="116" height="36" rx="4" fill="#FFFFFF" stroke="#2B3FE8" stroke-width="1.5"/>
+            <text x="542" y="125" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="11.5" font-weight="600" fill="#2B3FE8">[+60, +300]</text>
+            <line x1="600" y1="120" x2="626" y2="120" stroke="#2B3FE8" stroke-width="1.6" marker-end="url(#s4-spruce)"/>
+            <rect x="630" y="102" width="116" height="36" rx="4" fill="#FFFFFF" stroke="#BAC2FB"/>
+            <text x="688" y="125" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="11.5" fill="#10131A">fees + idle</text>
+            <text x="338" y="170" font-family="Inter, sans-serif" font-size="13" fill="#3A4352">Actual Value = active principal + accrued swap fees + idle balances</text>
 
             <!-- Track B: Sentinel -->
-            <rect x="320" y="232" width="444" height="170" rx="6" fill="#E8EEF5" stroke="#B4C5D9" stroke-width="1.25"/>
-            <text x="338" y="258" font-family="IBM Plex Mono, monospace" font-size="11" font-weight="600" fill="#1E4068" letter-spacing="0.07em">TRACK B — 1-UNIT SENTINEL ("DID NOTHING")</text>
-            <text x="338" y="282" font-family="Instrument Sans, sans-serif" font-size="16" font-weight="600" fill="#161614">Keeps Starting Boundary Ticks Initialized</text>
-            <rect x="338" y="300" width="408" height="40" rx="4" fill="#FFFFFF" stroke="#B4C5D9"/>
-            <text x="352" y="324" font-family="IBM Plex Mono, monospace" font-size="11.5" font-weight="500" fill="#1E4068">salt = keccak256("leash.bench", id)  ·  [benchLo, benchHi]</text>
-            <text x="338" y="368" font-family="Instrument Sans, sans-serif" font-size="13" fill="#47443E">Exact Uniswap v4 feeGrowthInside scaled to full benchLiquidity</text>
-            <text x="338" y="388" font-family="Instrument Sans, sans-serif" font-size="12.5" fill="#605C54">Zero external oracle · Exact v4 math · Permissionless migration</text>
+            <rect x="320" y="232" width="444" height="170" rx="6" fill="#F0FBC9" stroke="#5E7A00" stroke-width="1.25"/>
+            <text x="338" y="258" font-family="JetBrains Mono, monospace" font-size="11" font-weight="600" fill="#10131A" letter-spacing="0.07em">TRACK B — 1-UNIT SENTINEL ("DID NOTHING")</text>
+            <text x="338" y="282" font-family="Inter, sans-serif" font-size="16" font-weight="600" fill="#10131A">Keeps Starting Boundary Ticks Initialized</text>
+            <rect x="338" y="300" width="408" height="40" rx="4" fill="#FFFFFF" stroke="#5E7A00"/>
+            <text x="352" y="324" font-family="JetBrains Mono, monospace" font-size="11.5" font-weight="500" fill="#10131A">salt = keccak256("leash.bench", id)  ·  [benchLo, benchHi]</text>
+            <text x="338" y="368" font-family="Inter, sans-serif" font-size="13" fill="#3A4352">Exact Uniswap v4 feeGrowthInside scaled to full benchLiquidity</text>
+            <text x="338" y="388" font-family="Inter, sans-serif" font-size="12.5" fill="#5A6474">Zero external oracle · Exact v4 math · Permissionless migration</text>
 
             <!-- Converge -->
-            <path d="M 764 112 L 796 112 L 796 184 L 820 184" fill="none" stroke="#14532D" stroke-width="1.8" marker-end="url(#s4-spruce)"/>
-            <path d="M 764 316 L 796 316 L 796 248 L 820 248" fill="none" stroke="#1E4068" stroke-width="1.8" marker-end="url(#s4-slate)"/>
+            <path d="M 764 112 L 796 112 L 796 184 L 820 184" fill="none" stroke="#2B3FE8" stroke-width="1.8" marker-end="url(#s4-spruce)"/>
+            <path d="M 764 316 L 796 316 L 796 248 L 820 248" fill="none" stroke="#10131A" stroke-width="1.8" marker-end="url(#s4-slate)"/>
 
             <!-- TWAP Valuation Box -->
-            <rect x="824" y="34" width="348" height="368" rx="6" fill="#FFFFFF" stroke="#857E71" stroke-width="1.5"/>
-            <rect x="824" y="34" width="348" height="36" rx="6" fill="#1E4068"/>
-            <text x="842" y="57" font-family="IBM Plex Mono, monospace" font-size="11.5" font-weight="600" fill="#FFFFFF" letter-spacing="0.06em">CLOSED-BLOCK IN-MEMORY TWAP</text>
+            <rect x="824" y="34" width="348" height="368" rx="6" fill="#FFFFFF" stroke="#5A6474" stroke-width="1.5"/>
+            <rect x="824" y="34" width="348" height="36" rx="6" fill="#10131A"/>
+            <text x="842" y="57" font-family="JetBrains Mono, monospace" font-size="11.5" font-weight="600" fill="#FFFFFF" letter-spacing="0.06em">CLOSED-BLOCK IN-MEMORY TWAP</text>
 
-            <text x="842" y="96" font-family="IBM Plex Mono, monospace" font-size="11.5" font-weight="600" fill="#1E4068">valuationSqrtPriceX96(closedObs)</text>
-            <text x="842" y="118" font-family="Instrument Sans, sans-serif" font-size="13" fill="#47443E">Values actual &amp; benchmark at closed TWAP,</text>
-            <text x="842" y="136" font-family="Instrument Sans, sans-serif" font-size="13" fill="#47443E">blocking same-block spot fee manipulation.</text>
-            <line x1="842" y1="154" x2="1154" y2="154" stroke="#DCD6C9"/>
+            <text x="842" y="96" font-family="JetBrains Mono, monospace" font-size="11.5" font-weight="600" fill="#10131A">valuationSqrtPriceX96(closedObs)</text>
+            <text x="842" y="118" font-family="Inter, sans-serif" font-size="13" fill="#3A4352">Values actual &amp; benchmark at closed TWAP,</text>
+            <text x="842" y="136" font-family="Inter, sans-serif" font-size="13" fill="#3A4352">blocking same-block spot fee manipulation.</text>
+            <line x1="842" y1="154" x2="1154" y2="154" stroke="#DCE1E8"/>
 
-            <rect x="842" y="172" width="312" height="64" rx="4" fill="#E6F1EA" stroke="#A3CBB3"/>
-            <text x="856" y="194" font-family="IBM Plex Mono, monospace" font-size="11.5" font-weight="600" fill="#14532D">WIN: actual - bench &gt; dustBand</text>
-            <text x="856" y="216" font-family="Instrument Sans, sans-serif" font-size="12.5" fill="#47443E">Author earns perfFeeBps (≤20%) on excess</text>
+            <rect x="842" y="172" width="312" height="64" rx="4" fill="#E8EBFE" stroke="#BAC2FB"/>
+            <text x="856" y="194" font-family="JetBrains Mono, monospace" font-size="11.5" font-weight="600" fill="#2B3FE8">WIN: actual - bench &gt; dustBand</text>
+            <text x="856" y="216" font-family="Inter, sans-serif" font-size="12.5" fill="#3A4352">Author earns perfFeeBps (≤20%) on excess</text>
 
-            <rect x="842" y="246" width="312" height="62" rx="4" fill="#FBF3E2" stroke="#DFC48F"/>
-            <text x="856" y="268" font-family="IBM Plex Mono, monospace" font-size="11.5" font-weight="600" fill="#92400E">TIE: |Δ| ≤ (3 wei t0 + 4 wei t1)</text>
-            <text x="856" y="290" font-family="Instrument Sans, sans-serif" font-size="12.5" fill="#47443E">0 fee · untouched positions never pollute W/L</text>
+            <rect x="842" y="246" width="312" height="62" rx="4" fill="#FFF2D4" stroke="#E8C97A"/>
+            <text x="856" y="268" font-family="JetBrains Mono, monospace" font-size="11.5" font-weight="600" fill="#9A5B00">TIE: |Δ| ≤ (3 wei t0 + 4 wei t1)</text>
+            <text x="856" y="290" font-family="Inter, sans-serif" font-size="12.5" fill="#3A4352">0 fee · untouched positions never pollute W/L</text>
 
-            <rect x="842" y="318" width="312" height="64" rx="4" fill="#FCECEE" stroke="#E4B4BE"/>
-            <text x="856" y="340" font-family="IBM Plex Mono, monospace" font-size="11.5" font-weight="600" fill="#9F1239">LOSS: actual &lt; bench</text>
-            <text x="856" y="362" font-family="Instrument Sans, sans-serif" font-size="12.5" fill="#47443E">0 fee · LP keeps 100% · Loss recorded</text>
+            <rect x="842" y="318" width="312" height="64" rx="4" fill="#FCE8ED" stroke="#F1B5C4"/>
+            <text x="856" y="340" font-family="JetBrains Mono, monospace" font-size="11.5" font-weight="600" fill="#C4204A">LOSS: actual &lt; bench</text>
+            <text x="856" y="362" font-family="Inter, sans-serif" font-size="12.5" fill="#3A4352">0 fee · LP keeps 100% · Loss recorded</text>
           </svg>
         </div>
 
@@ -1245,84 +1246,84 @@
           <svg viewBox="0 0 1200 440" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Unichain 1-second block closed telemetry lag and bounded afterSwap auto-rebalance">
             <defs>
               <marker id="s5-spruce" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
-                <path d="M 1 1.5 L 9 5 L 1 8.5 z" fill="#14532D"/>
+                <path d="M 1 1.5 L 9 5 L 1 8.5 z" fill="#2B3FE8"/>
               </marker>
               <marker id="s5-ink" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
-                <path d="M 1 1.5 L 9 5 L 1 8.5 z" fill="#857E71"/>
+                <path d="M 1 1.5 L 9 5 L 1 8.5 z" fill="#5A6474"/>
               </marker>
             </defs>
 
-            <rect x="0.75" y="0.75" width="1198.5" height="438.5" rx="6" fill="#FFFFFF" stroke="#DCD6C9" stroke-width="1.25"/>
+            <rect x="0.75" y="0.75" width="1198.5" height="438.5" rx="6" fill="#FFFFFF" stroke="#DCE1E8" stroke-width="1.25"/>
 
             <!-- Block N -->
-            <rect x="28" y="34" width="326" height="202" rx="6" fill="#FAF9F5" stroke="#DCD6C9" stroke-width="1.25"/>
-            <rect x="28" y="34" width="326" height="32" rx="6" fill="#EFECE4"/>
-            <line x1="28" y1="66" x2="354" y2="66" stroke="#DCD6C9"/>
-            <text x="44" y="54" font-family="IBM Plex Mono, monospace" font-size="11" font-weight="600" fill="#47443E">BLOCK N  (T = 0.0s)</text>
-            <text x="338" y="54" text-anchor="end" font-family="IBM Plex Mono, monospace" font-size="10.5" font-weight="600" fill="#9F1239">ANTI-SANDWICH</text>
+            <rect x="28" y="34" width="326" height="202" rx="6" fill="#F8FAFC" stroke="#DCE1E8" stroke-width="1.25"/>
+            <rect x="28" y="34" width="326" height="32" rx="6" fill="#E8EBF0"/>
+            <line x1="28" y1="66" x2="354" y2="66" stroke="#DCE1E8"/>
+            <text x="44" y="54" font-family="JetBrains Mono, monospace" font-size="11" font-weight="600" fill="#3A4352">BLOCK N  (T = 0.0s)</text>
+            <text x="338" y="54" text-anchor="end" font-family="JetBrains Mono, monospace" font-size="10.5" font-weight="600" fill="#C4204A">ANTI-SANDWICH</text>
 
-            <text x="44" y="96" font-family="Instrument Sans, sans-serif" font-size="16" font-weight="600" fill="#161614">Organic Swap Updates Pool</text>
-            <text x="44" y="120" font-family="Instrument Sans, sans-serif" font-size="13" fill="#47443E">Writes 1 storage slot (248 bits) in ring:</text>
-            <text x="44" y="140" font-family="IBM Plex Mono, monospace" font-size="11.5" fill="#605C54">(timestamp, tick, fg0X64, fg1X64)</text>
+            <text x="44" y="96" font-family="Inter, sans-serif" font-size="16" font-weight="600" fill="#10131A">Organic Swap Updates Pool</text>
+            <text x="44" y="120" font-family="Inter, sans-serif" font-size="13" fill="#3A4352">Writes 1 storage slot (248 bits) in ring:</text>
+            <text x="44" y="140" font-family="JetBrains Mono, monospace" font-size="11.5" fill="#5A6474">(timestamp, tick, fg0X64, fg1X64)</text>
 
-            <rect x="44" y="158" width="294" height="60" rx="4" fill="#FCECEE" stroke="#E4B4BE"/>
-            <text x="58" y="180" font-family="IBM Plex Mono, monospace" font-size="11.5" font-weight="600" fill="#9F1239">obs.ts == block.timestamp → skipped</text>
-            <text x="58" y="202" font-family="Instrument Sans, sans-serif" font-size="12" fill="#47443E">Same-block swaps can never steer ranges</text>
+            <rect x="44" y="158" width="294" height="60" rx="4" fill="#FCE8ED" stroke="#F1B5C4"/>
+            <text x="58" y="180" font-family="JetBrains Mono, monospace" font-size="11.5" font-weight="600" fill="#C4204A">obs.ts == block.timestamp → skipped</text>
+            <text x="58" y="202" font-family="Inter, sans-serif" font-size="12" fill="#3A4352">Same-block swaps can never steer ranges</text>
 
             <!-- 1.0s Unichain link -->
-            <line x1="354" y1="135" x2="428" y2="135" stroke="#14532D" stroke-width="2" marker-end="url(#s5-spruce)"/>
-            <rect x="360" y="98" width="62" height="26" rx="3" fill="#14532D"/>
-            <text x="391" y="115" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="12" font-weight="600" fill="#FFFFFF">1.0 s</text>
-            <text x="391" y="158" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="10" fill="#605C54">Unichain</text>
+            <line x1="354" y1="135" x2="428" y2="135" stroke="#2B3FE8" stroke-width="2" marker-end="url(#s5-spruce)"/>
+            <rect x="360" y="98" width="62" height="26" rx="3" fill="#2B3FE8"/>
+            <text x="391" y="115" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="12" font-weight="600" fill="#FFFFFF">1.0 s</text>
+            <text x="391" y="158" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="10" fill="#5A6474">Unichain</text>
 
             <!-- Block N+1 -->
-            <rect x="432" y="34" width="398" height="202" rx="6" fill="#E6F1EA" stroke="#A3CBB3" stroke-width="1.25"/>
-            <rect x="432" y="34" width="398" height="32" rx="6" fill="#14532D"/>
-            <text x="448" y="54" font-family="IBM Plex Mono, monospace" font-size="11" font-weight="600" fill="#FFFFFF" letter-spacing="0.05em">BLOCK N + 1  (T = 1.0s — CLOSED BLOCK CONFIRMED)</text>
+            <rect x="432" y="34" width="398" height="202" rx="6" fill="#E8EBFE" stroke="#BAC2FB" stroke-width="1.25"/>
+            <rect x="432" y="34" width="398" height="32" rx="6" fill="#2B3FE8"/>
+            <text x="448" y="54" font-family="JetBrains Mono, monospace" font-size="11" font-weight="600" fill="#FFFFFF" letter-spacing="0.05em">BLOCK N + 1  (T = 1.0s — CLOSED BLOCK CONFIRMED)</text>
 
-            <text x="448" y="96" font-family="Instrument Sans, sans-serif" font-size="16" font-weight="600" fill="#161614">Bounded Round-Robin inside _afterSwap</text>
-            <text x="448" y="120" font-family="IBM Plex Mono, monospace" font-size="10.5" font-weight="600" fill="#14532D">try this._tryAutoRebalance{gas: 500k}(id) {} catch {}</text>
-            <text x="448" y="146" font-family="Instrument Sans, sans-serif" font-size="13" fill="#47443E">• Caps overhead at max 2 moves / 4 checks per swap</text>
-            <text x="448" y="168" font-family="Instrument Sans, sans-serif" font-size="13" fill="#47443E">• EIP-150 gas isolation catches OOG, reverts &amp; return-bombs</text>
-            <text x="448" y="190" font-family="Instrument Sans, sans-serif" font-size="13" fill="#47443E">• Prevents eth_estimateGas starvation on live RPCs</text>
-            <text x="448" y="218" font-family="IBM Plex Mono, monospace" font-size="10.5" font-weight="600" fill="#14532D">Proof: 0x7fadeb70...bff0e · 2 moves · 616k gas · 0 poke</text>
+            <text x="448" y="96" font-family="Inter, sans-serif" font-size="16" font-weight="600" fill="#10131A">Bounded Round-Robin inside _afterSwap</text>
+            <text x="448" y="120" font-family="JetBrains Mono, monospace" font-size="10.5" font-weight="600" fill="#2B3FE8">try this._tryAutoRebalance{gas: 500k}(id) {} catch {}</text>
+            <text x="448" y="146" font-family="Inter, sans-serif" font-size="13" fill="#3A4352">• Caps overhead at max 2 moves / 4 checks per swap</text>
+            <text x="448" y="168" font-family="Inter, sans-serif" font-size="13" fill="#3A4352">• EIP-150 gas isolation catches OOG, reverts &amp; return-bombs</text>
+            <text x="448" y="190" font-family="Inter, sans-serif" font-size="13" fill="#3A4352">• Prevents eth_estimateGas starvation on live RPCs</text>
+            <text x="448" y="218" font-family="JetBrains Mono, monospace" font-size="10.5" font-weight="600" fill="#2B3FE8">Proof: 0x7fadeb70...bff0e · 2 moves · 616k gas · 0 poke</text>
 
             <!-- Connector -->
-            <line x1="830" y1="135" x2="862" y2="135" stroke="#857E71" stroke-width="1.6" marker-end="url(#s5-ink)"/>
+            <line x1="830" y1="135" x2="862" y2="135" stroke="#5A6474" stroke-width="1.6" marker-end="url(#s5-ink)"/>
 
             <!-- Liveness Guarantee -->
-            <rect x="866" y="34" width="306" height="202" rx="6" fill="#FFFFFF" stroke="#857E71" stroke-width="1.5"/>
-            <rect x="866" y="34" width="306" height="32" rx="6" fill="#E8EEF5"/>
-            <line x1="866" y1="66" x2="1172" y2="66" stroke="#DCD6C9"/>
-            <text x="882" y="54" font-family="IBM Plex Mono, monospace" font-size="11" font-weight="600" fill="#1E4068">SWAP &amp; V4QUOTER LIVENESS</text>
+            <rect x="866" y="34" width="306" height="202" rx="6" fill="#FFFFFF" stroke="#5A6474" stroke-width="1.5"/>
+            <rect x="866" y="34" width="306" height="32" rx="6" fill="#F0FBC9"/>
+            <line x1="866" y1="66" x2="1172" y2="66" stroke="#DCE1E8"/>
+            <text x="882" y="54" font-family="JetBrains Mono, monospace" font-size="11" font-weight="600" fill="#10131A">SWAP &amp; V4QUOTER LIVENESS</text>
 
-            <text x="882" y="96" font-family="Instrument Sans, sans-serif" font-size="15.5" font-weight="600" fill="#161614">Hostile Strategy Immunity</text>
-            <text x="882" y="122" font-family="Instrument Sans, sans-serif" font-size="13" fill="#47443E">✓ Reverting strategy → skipped</text>
-            <text x="882" y="144" font-family="Instrument Sans, sans-serif" font-size="13" fill="#47443E">✓ Infinite loop / OOG → 150k cap</text>
-            <text x="882" y="166" font-family="Instrument Sans, sans-serif" font-size="13" fill="#47443E">✓ Return-bomb payload → isolated</text>
-            <line x1="882" y1="184" x2="1156" y2="184" stroke="#DCD6C9"/>
-            <text x="882" y="206" font-family="IBM Plex Mono, monospace" font-size="11.5" font-weight="600" fill="#1E4068">V4Quoter: 5/5 tests pass</text>
-            <text x="882" y="224" font-family="Instrument Sans, sans-serif" font-size="12" fill="#605C54">Exact quotes on idle, due &amp; native ETH</text>
+            <text x="882" y="96" font-family="Inter, sans-serif" font-size="15.5" font-weight="600" fill="#10131A">Hostile Strategy Immunity</text>
+            <text x="882" y="122" font-family="Inter, sans-serif" font-size="13" fill="#3A4352">✓ Reverting strategy → skipped</text>
+            <text x="882" y="144" font-family="Inter, sans-serif" font-size="13" fill="#3A4352">✓ Infinite loop / OOG → 150k cap</text>
+            <text x="882" y="166" font-family="Inter, sans-serif" font-size="13" fill="#3A4352">✓ Return-bomb payload → isolated</text>
+            <line x1="882" y1="184" x2="1156" y2="184" stroke="#DCE1E8"/>
+            <text x="882" y="206" font-family="JetBrains Mono, monospace" font-size="11.5" font-weight="600" fill="#10131A">V4Quoter: 5/5 tests pass</text>
+            <text x="882" y="224" font-family="Inter, sans-serif" font-size="12" fill="#5A6474">Exact quotes on idle, due &amp; native ETH</text>
 
             <!-- Bottom Defense Band inside SVG: TWAP Spike Defense -->
-            <rect x="28" y="264" width="1144" height="148" rx="6" fill="#EFECE4" stroke="#DCD6C9"/>
-            <text x="48" y="290" font-family="IBM Plex Mono, monospace" font-size="11" font-weight="600" fill="#47443E" letter-spacing="0.08em">TWO-LAYER FLASH SPIKE DEFENSE  (1-BLOCK LAG  +  IN-MEMORY TWAP GUARDRAIL)</text>
-            <line x1="48" y1="302" x2="1152" y2="302" stroke="#DCD6C9"/>
+            <rect x="28" y="264" width="1144" height="148" rx="6" fill="#E8EBF0" stroke="#DCE1E8"/>
+            <text x="48" y="290" font-family="JetBrains Mono, monospace" font-size="11" font-weight="600" fill="#3A4352" letter-spacing="0.08em">TWO-LAYER FLASH SPIKE DEFENSE  (1-BLOCK LAG  +  IN-MEMORY TWAP GUARDRAIL)</text>
+            <line x1="48" y1="302" x2="1152" y2="302" stroke="#DCE1E8"/>
 
-            <rect x="48" y="318" width="354" height="76" rx="4" fill="#FFFFFF" stroke="#DCD6C9"/>
-            <text x="64" y="340" font-family="IBM Plex Mono, monospace" font-size="11" font-weight="600" fill="#92400E">1. FLASH SPIKE (+900 TICKS)</text>
-            <text x="64" y="362" font-family="IBM Plex Mono, monospace" font-size="12" fill="#161614">|900 - 450 TWAP| = 450 &gt; 300</text>
-            <text x="64" y="382" font-family="Instrument Sans, sans-serif" font-size="12" fill="#605C54">Blocked by maxTwapDeviation guardrail</text>
+            <rect x="48" y="318" width="354" height="76" rx="4" fill="#FFFFFF" stroke="#DCE1E8"/>
+            <text x="64" y="340" font-family="JetBrains Mono, monospace" font-size="11" font-weight="600" fill="#9A5B00">1. FLASH SPIKE (+900 TICKS)</text>
+            <text x="64" y="362" font-family="JetBrains Mono, monospace" font-size="12" fill="#10131A">|900 - 450 TWAP| = 450 &gt; 300</text>
+            <text x="64" y="382" font-family="Inter, sans-serif" font-size="12" fill="#5A6474">Blocked by maxTwapDeviation guardrail</text>
 
-            <rect x="424" y="318" width="354" height="76" rx="4" fill="#FFFFFF" stroke="#DCD6C9"/>
-            <text x="440" y="340" font-family="IBM Plex Mono, monospace" font-size="11" font-weight="600" fill="#14532D">2. SUSTAINED MOVE (+36s)</text>
-            <text x="440" y="362" font-family="IBM Plex Mono, monospace" font-size="12" fill="#161614">TWAP converges within ±300 ticks</text>
-            <text x="440" y="382" font-family="Instrument Sans, sans-serif" font-size="12" fill="#605C54">Rebalance executes cleanly with zero keeper</text>
+            <rect x="424" y="318" width="354" height="76" rx="4" fill="#FFFFFF" stroke="#DCE1E8"/>
+            <text x="440" y="340" font-family="JetBrains Mono, monospace" font-size="11" font-weight="600" fill="#2B3FE8">2. SUSTAINED MOVE (+36s)</text>
+            <text x="440" y="362" font-family="JetBrains Mono, monospace" font-size="12" fill="#10131A">TWAP converges within ±300 ticks</text>
+            <text x="440" y="382" font-family="Inter, sans-serif" font-size="12" fill="#5A6474">Rebalance executes cleanly with zero keeper</text>
 
-            <rect x="800" y="318" width="352" height="76" rx="4" fill="#FFFFFF" stroke="#DCD6C9"/>
-            <text x="816" y="340" font-family="IBM Plex Mono, monospace" font-size="11" font-weight="600" fill="#1E4068">3. FALLBACK ALWAYS OPEN</text>
-            <text x="816" y="362" font-family="IBM Plex Mono, monospace" font-size="12" fill="#161614">poke(id) + setAutoRebalance(bool)</text>
-            <text x="816" y="382" font-family="Instrument Sans, sans-serif" font-size="12" fill="#605C54">LP opts in/out per position anytime</text>
+            <rect x="800" y="318" width="352" height="76" rx="4" fill="#FFFFFF" stroke="#DCE1E8"/>
+            <text x="816" y="340" font-family="JetBrains Mono, monospace" font-size="11" font-weight="600" fill="#10131A">3. FALLBACK ALWAYS OPEN</text>
+            <text x="816" y="362" font-family="JetBrains Mono, monospace" font-size="12" fill="#10131A">poke(id) + setAutoRebalance(bool)</text>
+            <text x="816" y="382" font-family="Inter, sans-serif" font-size="12" fill="#5A6474">LP opts in/out per position anytime</text>
           </svg>
         </div>
 
@@ -1517,7 +1518,7 @@
               </div>
               <div class="link-row">
                 <span class="link-label">Live Production dApp</span>
-                <span class="link-val" data-slot="vercel-url">https://leash.fi</span>
+                <a class="link-val" data-slot="vercel-url" href="https://leash.fi" target="_blank" rel="noopener noreferrer">https://leash.fi</a>
               </div>
               <div class="link-row">
                 <span class="link-label">Unichain Sepolia (1301)</span>
