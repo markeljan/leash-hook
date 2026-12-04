@@ -34,22 +34,28 @@ jobs:
       - name: Run Forge tests (unit, fuzz, benchmarks, V4Quoter, invariants)
         run: forge test -vv
 
+      # pnpm is pinned by "packageManager" in web/package.json (pnpm 12: its lockfile format
+      # cannot be read by pnpm 9), and the site targets Node 26, the same as on Vercel.
       - name: Setup pnpm
-        uses: pnpm/action-setup@v4
+        uses: pnpm/action-setup@v6
         with:
-          version: 9
+          package_json_file: web/package.json
+          cache: true
+          cache_dependency_path: web/pnpm-lock.yaml
 
       - name: Setup Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7
         with:
-          node-version: 22
-          cache: pnpm
-          cache-dependency-path: web/pnpm-lock.yaml
+          node-version: 26
 
       - name: Install web dependencies
         working-directory: web
         run: pnpm install --frozen-lockfile
 
-      - name: Sync ABIs, typecheck, and build web dApp
+      - name: Sync ABIs, then typecheck, lint and test the web dApp
         working-directory: web
-        run: pnpm sync && pnpm typecheck && pnpm build
+        run: pnpm sync && pnpm run check
+
+      - name: Build web dApp
+        working-directory: web
+        run: pnpm build
