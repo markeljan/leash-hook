@@ -14,15 +14,16 @@ import {VolatilityWidthStrategy} from "../src/strategies/VolatilityWidthStrategy
 
 /// @notice Deploys LeashHook at a mined CREATE2 address, Backtester, and all three reference
 /// strategies, registers them, and writes `deployments/<chainId>.json`.
-/// @dev Requires POOL_MANAGER (or defaults to canonical Unichain Sepolia PoolManager on chainId 1301).
+/// @dev Defaults to canonical Uniswap v4 PoolManager on Unichain Mainnet (130) and Unichain Sepolia (1301);
+/// requires POOL_MANAGER env var on other chains (e.g. local Anvil).
 /// Optional PERF_FEE_BPS (default 1000 = 10%) for TrailingRangeStrategy and VolatilityWidthStrategy.
 contract Deploy is Script {
+    address internal constant UNICHAIN_MAINNET_POOL_MANAGER = 0x1F98400000000000000000000000000000000004;
     address internal constant UNICHAIN_SEPOLIA_POOL_MANAGER = 0x00B036B58a818B1BC34d502D3fE730Db729e62AC;
 
     function run() external {
-        address pmAddr = block.chainid == 1301
-            ? vm.envOr("POOL_MANAGER", UNICHAIN_SEPOLIA_POOL_MANAGER)
-            : vm.envAddress("POOL_MANAGER");
+        address pmAddr = _resolvePoolManager();
+        require(pmAddr.code.length > 0, "POOL_MANAGER has no code on this chain");
         IPoolManager poolManager = IPoolManager(pmAddr);
         uint256 perfFeeRaw = vm.envOr("PERF_FEE_BPS", uint256(1_000));
         require(perfFeeRaw <= 2_000, "PERF_FEE_BPS exceeds MAX_PERF_FEE_BPS");
@@ -54,6 +55,8 @@ contract Deploy is Script {
         console2.log("ChainId                ", block.chainid);
         console2.log("PoolManager            ", address(poolManager));
         console2.log("LeashHook              ", address(hook));
+        console2.log("LeashHookSalt          ");
+        console2.logBytes32(salt);
         console2.log("Backtester             ", address(backtester));
         console2.log("HoldStrategy           ", address(hold));
         console2.log("TrailingRangeStrategy  ", address(trailing));
@@ -64,6 +67,30 @@ contract Deploy is Script {
         }
     }
 
+    function _resolvePoolManager() internal view returns (address) {
+        if (block.chainid == 130) {
+            return vm.envOr("POOL_MANAGER", UNICHAIN_MAINNET_POOL_MANAGER);
+        }
+        if (block.chainid == 1301) {
+            return vm.envOr("POOL_MANAGER", UNICHAIN_SEPOLIA_POOL_MANAGER);
+        }
+        return vm.envAddress("POOL_MANAGER");
+    }
+
+    function _networkMeta()
+        internal
+        view
+        returns (string memory network, string memory rpcUrl, string memory explorerUrl)
+    {
+        if (block.chainid == 130) {
+            return ("unichain", "https://mainnet.unichain.org", "https://uniscan.xyz");
+        }
+        if (block.chainid == 1301) {
+            return ("unichain-sepolia", "https://sepolia.unichain.org", "https://sepolia.uniscan.xyz");
+        }
+        return ("anvil", "http://127.0.0.1:8545", "");
+    }
+
     function _writeManifest(
         IPoolManager poolManager,
         LeashHook hook,
@@ -72,6 +99,8 @@ contract Deploy is Script {
         TrailingRangeStrategy trailing,
         VolatilityWidthStrategy volatility
     ) internal {
+        (string memory network, string memory rpcUrl, string memory explorerUrl) = _networkMeta();
+
         string memory stratKey = "strategies";
         vm.serializeAddress(stratKey, "hold", address(hold));
         vm.serializeAddress(stratKey, "trailing", address(trailing));
@@ -79,12 +108,10 @@ contract Deploy is Script {
 
         string memory rootKey = "root";
         vm.serializeUint(rootKey, "chainId", block.chainid);
-        vm.serializeString(rootKey, "network", block.chainid == 1301 ? "unichain-sepolia" : "anvil");
+        vm.serializeString(rootKey, "network", network);
         vm.serializeBool(rootKey, "deployed", true);
-        vm.serializeString(
-            rootKey, "rpcUrl", block.chainid == 1301 ? "https://sepolia.unichain.org" : "http://127.0.0.1:8545"
-        );
-        vm.serializeString(rootKey, "explorerUrl", block.chainid == 1301 ? "https://sepolia.uniscan.xyz" : "");
+        vm.serializeString(rootKey, "rpcUrl", rpcUrl);
+        vm.serializeString(rootKey, "explorerUrl", explorerUrl);
         vm.serializeAddress(rootKey, "poolManager", address(poolManager));
         vm.serializeAddress(rootKey, "swapRouter", address(0));
         vm.serializeAddress(rootKey, "leashHook", address(hook));

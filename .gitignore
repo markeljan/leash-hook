@@ -19,3 +19,6 @@ docs/book/
 .env
 .env.*
 !.env.example
+
+# Vercel local link metadata
+.vercel/

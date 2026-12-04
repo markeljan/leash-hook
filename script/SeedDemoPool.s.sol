@@ -113,7 +113,23 @@ contract SeedDemoPool is Script {
         }
     }
 
+    function _networkMeta()
+        internal
+        view
+        returns (string memory network, string memory rpcUrl, string memory explorerUrl)
+    {
+        if (block.chainid == 130) {
+            return ("unichain", "https://mainnet.unichain.org", "https://uniscan.xyz");
+        }
+        if (block.chainid == 1301) {
+            return ("unichain-sepolia", "https://sepolia.unichain.org", "https://sepolia.uniscan.xyz");
+        }
+        return ("anvil", "http://127.0.0.1:8545", "");
+    }
+
     function _writeFullManifest(string memory path, SeedResult memory res) internal {
+        (string memory network, string memory rpcUrl, string memory explorerUrl) = _networkMeta();
+
         string memory stratKey = "strategies";
         vm.serializeAddress(stratKey, "hold", address(res.hold));
         vm.serializeAddress(stratKey, "trailing", address(res.trailing));
@@ -131,12 +147,10 @@ contract SeedDemoPool is Script {
 
         string memory rootKey = "root";
         vm.serializeUint(rootKey, "chainId", block.chainid);
-        vm.serializeString(rootKey, "network", block.chainid == 1301 ? "unichain-sepolia" : "anvil");
+        vm.serializeString(rootKey, "network", network);
         vm.serializeBool(rootKey, "deployed", true);
-        vm.serializeString(
-            rootKey, "rpcUrl", block.chainid == 1301 ? "https://sepolia.unichain.org" : "http://127.0.0.1:8545"
-        );
-        vm.serializeString(rootKey, "explorerUrl", block.chainid == 1301 ? "https://sepolia.uniscan.xyz" : "");
+        vm.serializeString(rootKey, "rpcUrl", rpcUrl);
+        vm.serializeString(rootKey, "explorerUrl", explorerUrl);
         vm.serializeAddress(rootKey, "poolManager", address(res.poolManager));
         vm.serializeAddress(rootKey, "swapRouter", address(res.router));
         vm.serializeAddress(rootKey, "leashHook", address(res.hook));
