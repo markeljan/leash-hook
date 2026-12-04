@@ -1,0 +1,135 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 500" width="1200" height="500" role="img" aria-labelledby="sentinel-title sentinel-desc">
+  <title id="sentinel-title">1-Unit Sentinel Counterfactual Benchmark and Closed-Block TWAP Defense</title>
+  <desc id="sentinel-desc">Side-by-side comparison of an active LP position versus its 1-unit sentinel benchmark left at the starting range under an isolated salt, both valued at closed-block in-memory TWAP so authors earn fees only on genuine outperformance above price-scaled dust tolerance.</desc>
+  <defs>
+    <style>
+      .bg { fill: #F7F5F0; }
+      .sheet { fill: #FFFFFF; stroke: #DCD6C9; stroke-width: 1.25; }
+      .sheet-strong { fill: #FFFFFF; stroke: #857E71; stroke-width: 1.5; }
+      .subtle { fill: #EFECE4; stroke: #DCD6C9; stroke-width: 1.25; }
+      .spruce-box { fill: #E6F1EA; stroke: #A3CBB3; stroke-width: 1.25; }
+      .slate-box { fill: #E8EEF5; stroke: #B4C5D9; stroke-width: 1.25; }
+      .neg-box { fill: #FCECEE; stroke: #E4B4BE; stroke-width: 1.25; }
+      .warn-box { fill: #FBF3E2; stroke: #DFC48F; stroke-width: 1.25; }
+      .ink { fill: #161614; font-family: 'Instrument Sans', ui-sans-serif, system-ui, -apple-system, sans-serif; }
+      .ink-sec { fill: #47443E; font-family: 'Instrument Sans', ui-sans-serif, system-ui, -apple-system, sans-serif; }
+      .ink-muted { fill: #605C54; font-family: 'Instrument Sans', ui-sans-serif, system-ui, -apple-system, sans-serif; }
+      .mono { fill: #161614; font-family: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, monospace; }
+      .mono-spruce { fill: #14532D; font-family: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, monospace; }
+      .mono-slate { fill: #1E4068; font-family: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, monospace; }
+      .mono-neg { fill: #9F1239; font-family: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, monospace; }
+      .mono-warn { fill: #92400E; font-family: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, monospace; }
+      .mono-muted { fill: #605C54; font-family: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, monospace; }
+      .kicker { font-size: 10.5px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; }
+      .h3 { font-size: 15px; font-weight: 600; }
+      .body { font-size: 12px; font-weight: 400; }
+      .code { font-size: 11.5px; font-weight: 500; }
+      .code-sm { font-size: 10.5px; font-weight: 500; }
+      .line-ink { fill: none; stroke: #857E71; stroke-width: 1.5; }
+      .line-spruce { fill: none; stroke: #14532D; stroke-width: 1.75; }
+      .line-slate { fill: none; stroke: #1E4068; stroke-width: 1.75; }
+      .divider { stroke: #DCD6C9; stroke-width: 1; }
+    </style>
+    <marker id="arr-spruce" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 1 1.5 L 9 5 L 1 8.5 z" fill="#14532D"/>
+    </marker>
+    <marker id="arr-slate" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 1 1.5 L 9 5 L 1 8.5 z" fill="#1E4068"/>
+    </marker>
+    <marker id="arr-ink" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 1 1.5 L 9 5 L 1 8.5 z" fill="#857E71"/>
+    </marker>
+  </defs>
+
+  <!-- Canvas -->
+  <rect class="bg" x="0" y="0" width="1200" height="500" rx="6"/>
+  <rect x="0.75" y="0.75" width="1198.5" height="498.5" rx="6" fill="none" stroke="#DCD6C9" stroke-width="1.25"/>
+
+  <!-- Header -->
+  <text x="32" y="34" class="mono-muted kicker">FIG. 02 — EXACT COUNTERFACTUAL FEE ENGINE</text>
+  <text x="1168" y="34" text-anchor="end" class="mono-muted kicker">1-UNIT SENTINEL · CLOSED-BLOCK TWAP · ZERO ORACLE</text>
+  <line x1="32" y1="46" x2="1168" y2="46" class="divider"/>
+
+  <!-- LEFT: DEPOSIT / MIGRATE SPLIT -->
+  <rect x="32" y="138" width="214" height="164" rx="6" class="sheet-strong"/>
+  <text x="48" y="164" class="mono-muted kicker">ON DEPOSIT / MIGRATE</text>
+  <text x="48" y="186" class="ink h3">LP Capital Split</text>
+  <line x1="48" y1="198" x2="230" y2="198" class="divider"/>
+  <text x="48" y="218" class="mono code">L_active = L</text>
+  <text x="48" y="238" class="mono-slate code">L_sentinel = 1 unit</text>
+  <text x="48" y="258" class="mono-muted code-sm">benchLiquidity = L + 1</text>
+  <text x="48" y="284" class="ink-muted" style="font-size:11px;">Range: [benchLower, benchUpper]</text>
+
+  <!-- Split Connectors -->
+  <path d="M 246 184 L 284 184 L 284 142 L 312 142" class="line-spruce" marker-end="url(#arr-spruce)"/>
+  <path d="M 246 254 L 284 254 L 284 294 L 312 294" class="line-slate" marker-end="url(#arr-slate)"/>
+
+  <!-- TRACK A: ACTIVE MANAGED POSITION -->
+  <rect x="316" y="72" width="444" height="134" rx="6" class="spruce-box"/>
+  <text x="334" y="96" class="mono-spruce kicker">TRACK A — ACTIVE POSITION (SALT: LP ID)</text>
+  <text x="334" y="118" class="ink h3">Strategy Moves Range Zero-Swap</text>
+  <!-- Mini range progression visual -->
+  <rect x="334" y="132" width="118" height="32" rx="3" fill="#FFFFFF" stroke="#A3CBB3"/>
+  <text x="393" y="152" text-anchor="middle" class="mono code-sm">[-120, +120]</text>
+  <line x1="452" y1="148" x2="478" y2="148" class="line-spruce" marker-end="url(#arr-spruce)"/>
+  <rect x="482" y="132" width="118" height="32" rx="3" fill="#FFFFFF" stroke="#14532D" stroke-width="1.5"/>
+  <text x="541" y="152" text-anchor="middle" class="mono-spruce code-sm">[+60, +300]</text>
+  <line x1="600" y1="148" x2="626" y2="148" class="line-spruce" marker-end="url(#arr-spruce)"/>
+  <rect x="630" y="132" width="114" height="32" rx="3" fill="#FFFFFF" stroke="#A3CBB3"/>
+  <text x="687" y="152" text-anchor="middle" class="mono code-sm">fees + idle</text>
+  <text x="334" y="188" class="ink-sec body">Final actual balance: active principal + accrued fees + idle tokens</text>
+
+  <!-- TRACK B: 1-UNIT SENTINEL BENCHMARK -->
+  <rect x="316" y="226" width="444" height="134" rx="6" class="slate-box"/>
+  <text x="334" y="250" class="mono-slate kicker">TRACK B — 1-UNIT SENTINEL ("DID NOTHING" PROOF)</text>
+  <text x="334" y="272" class="ink h3">Frozen at Starting Range Inside PoolManager</text>
+  <rect x="334" y="286" width="410" height="34" rx="3" fill="#FFFFFF" stroke="#B4C5D9"/>
+  <text x="348" y="307" class="mono-slate code-sm">salt = keccak256("leash.bench", id)  ·  keeps ticks initialized</text>
+  <text x="334" y="342" class="ink-sec body">Exact v4 fee growth inside [benchLo, benchHi] × benchLiquidity</text>
+
+  <!-- Convergence into TWAP Valuation Engine -->
+  <path d="M 760 142 L 792 142 L 792 188 L 818 188" class="line-spruce" marker-end="url(#arr-spruce)"/>
+  <path d="M 760 294 L 792 294 L 792 248 L 818 248" class="line-slate" marker-end="url(#arr-slate)"/>
+
+  <!-- RIGHT: CLOSED-BLOCK TWAP VALUATION & FEE GATE -->
+  <rect x="822" y="72" width="346" height="288" rx="6" class="sheet-strong"/>
+  <rect x="822" y="72" width="346" height="32" rx="6" fill="#1E4068"/>
+  <text x="840" y="92" class="mono" style="font-size:11px; font-weight:600; fill:#FFFFFF; letter-spacing:0.06em;">CLOSED-BLOCK IN-MEMORY TWAP VALUATION</text>
+
+  <text x="840" y="126" class="mono-slate code-sm">price = valuationSqrtPriceX96(closedObs)</text>
+  <text x="840" y="146" class="ink-sec body">Same-block +1500 tick spot attack →</text>
+  <text x="840" y="163" class="mono-spruce code-sm">bit-for-bit identical valuation &amp; fee</text>
+  <line x1="840" y1="178" x2="1150" y2="178" class="divider"/>
+
+  <!-- Outcome 1: WIN -->
+  <rect x="840" y="192" width="310" height="46" rx="4" class="spruce-box"/>
+  <text x="854" y="211" class="mono-spruce code-sm">WIN: actual - bench &gt; dustTolerance</text>
+  <text x="854" y="229" class="ink-sec" style="font-size:11px;">Author paid perfFeeBps (≤20%) on excess only</text>
+
+  <!-- Outcome 2: TIE -->
+  <rect x="840" y="246" width="310" height="44" rx="4" class="warn-box"/>
+  <text x="854" y="264" class="mono-warn code-sm">TIE: |actual - bench| ≤ (3 wei t0 + 4 wei t1)</text>
+  <text x="854" y="281" class="ink-sec" style="font-size:11px;">0 fee · untouched positions record clean Tie</text>
+
+  <!-- Outcome 3: LOSS -->
+  <rect x="840" y="298" width="310" height="46" rx="4" class="neg-box"/>
+  <text x="854" y="317" class="mono-neg code-sm">LOSS: actual &lt; bench</text>
+  <text x="854" y="335" class="ink-sec" style="font-size:11px;">0 fee · LP keeps 100% · Loss recorded on-chain</text>
+
+  <!-- BOTTOM PROOF STRIP -->
+  <rect x="32" y="388" width="1136" height="84" rx="6" class="subtle"/>
+  <line x1="398" y1="402" x2="398" y2="458" class="divider"/>
+  <line x1="784" y1="402" x2="784" y2="458" class="divider"/>
+
+  <text x="52" y="414" class="mono-muted kicker">CHOPPY MARKET (LIVE + REPLAY)</text>
+  <text x="52" y="436" class="mono-spruce" style="font-size:14px; font-weight:600;">Trailing +0.91% · Volatility +0.43%</text>
+  <text x="52" y="456" class="ink-muted" style="font-size:11.5px;">Both beat sentinel (1W / 0L) · 10% fee on excess</text>
+
+  <text x="418" y="414" class="mono-muted kicker">SHARP REVERSAL (0 → 310 → -310)</text>
+  <text x="418" y="436" class="mono-neg" style="font-size:14px; font-weight:600;">Trailing -1.79% → 0.00 FEE</text>
+  <text x="418" y="456" class="ink-muted" style="font-size:11.5px;">Volatility widens defensively → 20.624 vs 20.623 (1W)</text>
+
+  <text x="804" y="414" class="mono-muted kicker">SAME-BLOCK +1500 SPOT ATTACK</text>
+  <text x="804" y="436" class="mono-slate" style="font-size:14px; font-weight:600;">0.000000 WEI FEE DRIFT</text>
+  <text x="804" y="456" class="ink-muted" style="font-size:11.5px;">TWAP valuation &amp; author payout bit-for-bit unchanged</text>
+</svg>

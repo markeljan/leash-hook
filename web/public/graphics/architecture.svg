@@ -1,0 +1,178 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 520" width="1200" height="520" role="img" aria-labelledby="arch-title arch-desc">
+  <title id="arch-title">Leash Architecture — Zero-Swap, Keeperless LP Strategy Delegation on Uniswap v4</title>
+  <desc id="arch-desc">End-to-end execution flow from Swapper and V4Quoter through PoolManager and LeashHook afterSwap, 1-slot 248-bit telemetry ring, 1-block closed-block lag, 6 per-LP 1-slot guardrails, 150k staticcall pure strategies, zero-swap liquidity redeployment, 1-unit sentinel benchmark, and 512-block Backtester replay.</desc>
+  <defs>
+    <style>
+      .bg { fill: #F7F5F0; }
+      .sheet { fill: #FFFFFF; stroke: #DCD6C9; stroke-width: 1.25; }
+      .sheet-strong { fill: #FFFFFF; stroke: #857E71; stroke-width: 1.5; }
+      .subtle { fill: #EFECE4; stroke: #DCD6C9; stroke-width: 1.25; }
+      .spruce-box { fill: #E6F1EA; stroke: #A3CBB3; stroke-width: 1.25; }
+      .slate-box { fill: #E8EEF5; stroke: #B4C5D9; stroke-width: 1.25; }
+      .warn-box { fill: #FBF3E2; stroke: #DFC48F; stroke-width: 1.25; }
+      .ink { fill: #161614; font-family: 'Instrument Sans', ui-sans-serif, system-ui, -apple-system, sans-serif; }
+      .ink-sec { fill: #47443E; font-family: 'Instrument Sans', ui-sans-serif, system-ui, -apple-system, sans-serif; }
+      .ink-muted { fill: #605C54; font-family: 'Instrument Sans', ui-sans-serif, system-ui, -apple-system, sans-serif; }
+      .serif { fill: #161614; font-family: 'Newsreader', Georgia, 'Iowan Old Style', serif; }
+      .mono { fill: #161614; font-family: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, monospace; }
+      .mono-spruce { fill: #14532D; font-family: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, monospace; }
+      .mono-slate { fill: #1E4068; font-family: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, monospace; }
+      .mono-warn { fill: #92400E; font-family: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, monospace; }
+      .mono-muted { fill: #605C54; font-family: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, monospace; }
+      .kicker { font-size: 10.5px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; }
+      .h3 { font-size: 15px; font-weight: 600; }
+      .body { font-size: 12px; font-weight: 400; }
+      .code { font-size: 11.5px; font-weight: 500; }
+      .code-sm { font-size: 10.5px; font-weight: 500; }
+      .line-ink { fill: none; stroke: #857E71; stroke-width: 1.5; }
+      .line-spruce { fill: none; stroke: #14532D; stroke-width: 1.75; }
+      .line-slate { fill: none; stroke: #1E4068; stroke-width: 1.5; stroke-dasharray: 5 3; }
+      .divider { stroke: #DCD6C9; stroke-width: 1; }
+    </style>
+    <marker id="arrow-ink" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 1 1.5 L 9 5 L 1 8.5 z" fill="#857E71"/>
+    </marker>
+    <marker id="arrow-spruce" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 1 1.5 L 9 5 L 1 8.5 z" fill="#14532D"/>
+    </marker>
+    <marker id="arrow-slate" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 1 1.5 L 9 5 L 1 8.5 z" fill="#1E4068"/>
+    </marker>
+  </defs>
+
+  <!-- Canvas -->
+  <rect class="bg" x="0" y="0" width="1200" height="520" rx="6"/>
+  <rect x="0.75" y="0.75" width="1198.5" height="518.5" rx="6" fill="none" stroke="#DCD6C9" stroke-width="1.25"/>
+
+  <!-- Top Archival Ledger Header -->
+  <text x="32" y="34" class="mono-muted kicker">FIG. 01 — EXECUTION ARCHITECTURE</text>
+  <text x="1168" y="34" text-anchor="end" class="mono-muted kicker">UNISWAP V4 · ZERO-SWAP · KEEPERLESS · ORACLE-FREE</text>
+  <line x1="32" y1="46" x2="1168" y2="46" class="divider"/>
+
+  <!-- COLUMN 1: ENTRY ACTORS -->
+  <!-- Swapper / V4Quoter -->
+  <rect x="32" y="72" width="202" height="114" rx="6" class="sheet"/>
+  <text x="48" y="96" class="mono-muted kicker">01 / ORGANIC FLOW</text>
+  <text x="48" y="118" class="ink h3">Swapper &amp; V4Quoter</text>
+  <line x1="48" y1="128" x2="218" y2="128" class="divider"/>
+  <text x="48" y="148" class="mono code">swap() / quoteExact()</text>
+  <text x="48" y="168" class="ink-muted body">Quotes &amp; swaps never revert</text>
+
+  <!-- Uniswap v4 PoolManager -->
+  <rect x="32" y="218" width="202" height="148" rx="6" class="sheet-strong"/>
+  <rect x="32" y="218" width="202" height="28" rx="6" fill="#EFECE4"/>
+  <line x1="32" y1="246" x2="234" y2="246" class="divider"/>
+  <text x="48" y="236" class="mono kicker" fill="#47443E">CANONICAL SINGLETON</text>
+  <text x="48" y="272" class="ink h3" style="font-size:14.5px;">Uniswap v4 PoolManager</text>
+  <text x="48" y="294" class="ink-sec body">Already unlocked on swap</text>
+  <rect x="46" y="308" width="174" height="44" rx="4" class="spruce-box"/>
+  <text x="58" y="326" class="mono-spruce code-sm">Per-LP Salt Isolation</text>
+  <text x="58" y="342" class="ink-sec" style="font-size:11px;">Active LP + 1-Unit Sentinel</text>
+
+  <!-- LP Owner -->
+  <rect x="32" y="402" width="202" height="90" rx="6" class="subtle"/>
+  <text x="48" y="424" class="mono-muted kicker">LP SOVEREIGNTY</text>
+  <text x="48" y="445" class="ink h3" style="font-size:14.5px;">LP Owner (No Admin Key)</text>
+  <text x="48" y="464" class="mono-muted code-sm">deposit · setGuardrails</text>
+  <text x="48" y="480" class="mono-muted code-sm">migrate · withdraw</text>
+
+  <!-- Arrows Col 1 -> Col 2 -->
+  <line x1="133" y1="186" x2="133" y2="215" class="line-ink" marker-end="url(#arrow-ink)"/>
+  <line x1="234" y1="274" x2="293" y2="274" class="line-spruce" marker-end="url(#arrow-spruce)"/>
+  <text x="264" y="264" text-anchor="middle" class="mono-spruce" style="font-size:9.5px; font-weight:600;">afterSwap</text>
+
+  <!-- LEASHHOOK CONTAINER -->
+  <rect x="298" y="64" width="594" height="316" rx="6" class="sheet-strong"/>
+  <rect x="298" y="64" width="594" height="32" rx="6" fill="#14532D"/>
+  <text x="314" y="84" class="mono" style="font-size:11px; font-weight:600; fill:#FFFFFF; letter-spacing:0.05em;">LEASHHOOK.SOL  (22,268 B / 24,576 B EIP-170)</text>
+  <text x="876" y="84" text-anchor="end" class="mono" style="font-size:10px; fill:#E6F1EA;">NON-CUSTODIAL · ZERO SWAPS</text>
+
+  <!-- Step 2: Telemetry Ring -->
+  <rect x="310" y="112" width="268" height="114" rx="4" class="slate-box"/>
+  <text x="324" y="132" class="mono-slate kicker">02 / CLOSED-BLOCK TELEMETRY</text>
+  <text x="324" y="152" class="ink h3">512-Slot Ring + In-Memory TWAP</text>
+  <text x="324" y="172" class="mono-slate code-sm">1 slot = 248b: ts · tick · fg0 · fg1</text>
+  <text x="324" y="191" class="ink-sec body">1-block lag ignores same-block swaps</text>
+  <text x="324" y="209" class="ink-sec body">TWAP computed in memory (0 oracle)</text>
+
+  <!-- Step 3: Guardrails Gate -->
+  <rect x="310" y="244" width="268" height="118" rx="4" class="warn-box"/>
+  <text x="324" y="264" class="mono-warn kicker">03 / LP-OWNED GUARDRAILS (128b)</text>
+  <text x="324" y="284" class="ink h3">6 On-Chain Hard Bounds</text>
+  <text x="324" y="304" class="mono-warn code-sm">minWidth · maxWidth · maxDrift</text>
+  <text x="324" y="322" class="mono-warn code-sm">maxMovesPerDay (0 = kill-switch)</text>
+  <text x="324" y="340" class="mono-warn code-sm">minDeployedBps · maxTwapDeviation</text>
+
+  <!-- Step 4: Keeperless Queue + Try/Catch -->
+  <rect x="606" y="112" width="268" height="114" rx="4" class="spruce-box"/>
+  <text x="620" y="132" class="mono-spruce kicker">04 / KEEPERLESS ROUND-ROBIN</text>
+  <text x="620" y="152" class="ink h3">Bounded Auto-Rebalance</text>
+  <text x="620" y="172" class="mono-spruce code-sm">try this._tryAutoRebalance{500k}</text>
+  <text x="620" y="191" class="ink-sec body">Max 2 moves / 4 checks per swap</text>
+  <text x="620" y="209" class="ink-sec body">O(1) swap-and-pop · poke() fallback</text>
+
+  <!-- Step 5: Zero-Swap Redeploy + Sentinel -->
+  <rect x="606" y="244" width="268" height="118" rx="4" class="sheet"/>
+  <text x="620" y="264" class="mono-spruce kicker">05 / ZERO-SWAP REDEPLOY</text>
+  <text x="620" y="284" class="ink h3">ModifyLiquidity &amp; 1-Unit Sentinel</text>
+  <text x="620" y="304" class="ink-sec body">Remove old range → redeploy max L</text>
+  <text x="620" y="322" class="ink-sec body">No swaps · remainder stays LP idle</text>
+  <text x="620" y="340" class="mono-spruce code-sm">Fee = perfFeeBps · max(0, act - bench)</text>
+
+  <!-- Internal Hook Arrows -->
+  <line x1="578" y1="168" x2="603" y2="168" class="line-spruce" marker-end="url(#arrow-spruce)"/>
+  <line x1="740" y1="226" x2="740" y2="241" class="line-spruce" marker-end="url(#arrow-spruce)"/>
+  <line x1="578" y1="302" x2="603" y2="302" class="line-spruce" marker-end="url(#arrow-spruce)"/>
+
+  <!-- Zero-swap feedback loop back to PoolManager -->
+  <path d="M 740 362 L 740 388 L 198 388 L 198 369" class="line-spruce" marker-end="url(#arrow-spruce)"/>
+  <text x="468" y="404" text-anchor="middle" class="mono-spruce code-sm">Zero-swap modifyLiquidity() + settle() inside unlocked PoolManager</text>
+
+  <!-- COLUMN 3: PURE STRATEGIES -->
+  <rect x="936" y="64" width="232" height="316" rx="6" class="sheet"/>
+  <rect x="936" y="64" width="232" height="32" rx="6" fill="#EFECE4"/>
+  <line x1="936" y1="96" x2="1168" y2="96" class="divider"/>
+  <text x="952" y="84" class="mono kicker" fill="#47443E">ISTRATEGY (PURE VIEW)</text>
+
+  <text x="952" y="120" class="mono-spruce code-sm">staticcall { gas: 150,000 }</text>
+  <text x="952" y="138" class="mono code-sm">→ (move, lower, upper)</text>
+  <line x1="952" y1="150" x2="1152" y2="150" class="divider"/>
+
+  <!-- HoldStrategy -->
+  <rect x="952" y="164" width="200" height="58" rx="4" class="subtle"/>
+  <circle cx="968" cy="184" r="4.5" fill="#6B655B"/>
+  <text x="980" y="188" class="ink" style="font-size:13px; font-weight:600;">HoldStrategy</text>
+  <text x="968" y="208" class="ink-muted" style="font-size:11px;">0% fee · never moves (control)</text>
+
+  <!-- TrailingRangeStrategy -->
+  <rect x="952" y="232" width="200" height="58" rx="4" class="spruce-box"/>
+  <circle cx="968" cy="252" r="4.5" fill="#14532D"/>
+  <text x="980" y="256" class="ink" style="font-size:13px; font-weight:600;">TrailingRangeStrategy</text>
+  <text x="968" y="276" class="ink-sec" style="font-size:11px;">Fixed-width zero-swap trail</text>
+
+  <!-- VolatilityWidthStrategy -->
+  <rect x="952" y="300" width="200" height="64" rx="4" class="slate-box"/>
+  <circle cx="968" cy="320" r="4.5" fill="#1E4068"/>
+  <text x="980" y="324" class="ink" style="font-size:13px; font-weight:600;">VolatilityWidthStrategy</text>
+  <text x="968" y="342" class="ink-sec" style="font-size:11px;">Reads input.ticks[] history;</text>
+  <text x="968" y="356" class="ink-sec" style="font-size:11px;">widens volatile, tightens calm</text>
+
+  <!-- Arrow Hook <-> Strategies -->
+  <line x1="892" y1="168" x2="933" y2="168" class="line-spruce" marker-end="url(#arrow-spruce)"/>
+  <line x1="933" y1="194" x2="892" y2="194" class="line-ink" marker-end="url(#arrow-ink)"/>
+  <text x="914" y="158" text-anchor="middle" class="mono-spruce" style="font-size:9.5px;">150k</text>
+  <text x="914" y="210" text-anchor="middle" class="mono-muted" style="font-size:9.5px;">ticks</text>
+
+  <!-- BOTTOM BAR: BACKTESTER LENS -->
+  <rect x="298" y="422" width="870" height="70" rx="6" class="slate-box"/>
+  <text x="316" y="446" class="mono-slate kicker">06 / ON-CHAIN PRE-DEPOSIT VERIFICATION — BACKTESTER.COMPARE()</text>
+  <text x="316" y="468" class="ink" style="font-size:12.5px; font-weight:500;">Replays 512 recorded blocks across up to 8 strategies via identical GuardrailsLib &amp; TWAP math</text>
+  <text x="1150" y="446" text-anchor="end" class="mono-slate code-sm">+ Live W / T / L Ledger</text>
+  <text x="1150" y="468" text-anchor="end" class="mono-slate code-sm">0 off-chain backend</text>
+
+  <!-- Dashed read arrows to Backtester -->
+  <path d="M 444 226 L 444 236" class="line-slate"/>
+  <path d="M 332 362 L 332 419" class="line-slate" marker-end="url(#arrow-slate)"/>
+  <path d="M 1052 380 L 1052 419" class="line-slate" marker-end="url(#arrow-slate)"/>
+  <line x1="234" y1="456" x2="295" y2="456" class="line-slate" marker-end="url(#arrow-slate)"/>
+</svg>

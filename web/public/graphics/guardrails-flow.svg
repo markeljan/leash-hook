@@ -1,0 +1,138 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 500" width="1200" height="500" role="img" aria-labelledby="guardrails-title guardrails-desc">
+  <title id="guardrails-title">Keeperless Bounded Auto-Rebalance on Unichain 1-Second Blocks and 6 Guardrails</title>
+  <desc id="guardrails-desc">Block-by-block timeline showing Unichain 1-second block cadence pairing with Leash 1-block anti-sandwich lag, bounded 500k gas try/catch self-call auto-rebalancing, V4Quoter safety, and the 6 single-slot guardrails enforced on every move.</desc>
+  <defs>
+    <style>
+      .bg { fill: #F7F5F0; }
+      .sheet { fill: #FFFFFF; stroke: #DCD6C9; stroke-width: 1.25; }
+      .sheet-strong { fill: #FFFFFF; stroke: #857E71; stroke-width: 1.5; }
+      .subtle { fill: #EFECE4; stroke: #DCD6C9; stroke-width: 1.25; }
+      .spruce-box { fill: #E6F1EA; stroke: #A3CBB3; stroke-width: 1.25; }
+      .slate-box { fill: #E8EEF5; stroke: #B4C5D9; stroke-width: 1.25; }
+      .warn-box { fill: #FBF3E2; stroke: #DFC48F; stroke-width: 1.25; }
+      .neg-box { fill: #FCECEE; stroke: #E4B4BE; stroke-width: 1.25; }
+      .ink { fill: #161614; font-family: 'Instrument Sans', ui-sans-serif, system-ui, -apple-system, sans-serif; }
+      .ink-sec { fill: #47443E; font-family: 'Instrument Sans', ui-sans-serif, system-ui, -apple-system, sans-serif; }
+      .ink-muted { fill: #605C54; font-family: 'Instrument Sans', ui-sans-serif, system-ui, -apple-system, sans-serif; }
+      .mono { fill: #161614; font-family: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, monospace; }
+      .mono-spruce { fill: #14532D; font-family: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, monospace; }
+      .mono-slate { fill: #1E4068; font-family: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, monospace; }
+      .mono-warn { fill: #92400E; font-family: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, monospace; }
+      .mono-neg { fill: #9F1239; font-family: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, monospace; }
+      .mono-muted { fill: #605C54; font-family: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, monospace; }
+      .kicker { font-size: 10.5px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; }
+      .h3 { font-size: 15px; font-weight: 600; }
+      .body { font-size: 12px; font-weight: 400; }
+      .code-sm { font-size: 10.5px; font-weight: 500; }
+      .line-spruce { fill: none; stroke: #14532D; stroke-width: 1.75; }
+      .line-ink { fill: none; stroke: #857E71; stroke-width: 1.5; }
+      .divider { stroke: #DCD6C9; stroke-width: 1; }
+    </style>
+    <marker id="ar-spruce" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 1 1.5 L 9 5 L 1 8.5 z" fill="#14532D"/>
+    </marker>
+    <marker id="ar-ink" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 1 1.5 L 9 5 L 1 8.5 z" fill="#857E71"/>
+    </marker>
+  </defs>
+
+  <!-- Canvas -->
+  <rect class="bg" x="0" y="0" width="1200" height="500" rx="6"/>
+  <rect x="0.75" y="0.75" width="1198.5" height="498.5" rx="6" fill="none" stroke="#DCD6C9" stroke-width="1.25"/>
+
+  <!-- Header -->
+  <text x="32" y="34" class="mono-muted kicker">FIG. 03 — KEEPERLESS EXECUTION &amp; GUARDRAIL PIPELINE</text>
+  <text x="1168" y="34" text-anchor="end" class="mono-muted kicker">UNICHAIN 1s BLOCKS · 1-BLOCK ANTI-SANDWICH LAG · EIP-150 ISOLATION</text>
+  <line x1="32" y1="46" x2="1168" y2="46" class="divider"/>
+
+  <!-- TOP HALF: BLOCK N -> 1s -> BLOCK N+1 TIMELINE -->
+  <!-- Block N -->
+  <rect x="32" y="68" width="320" height="174" rx="6" class="sheet"/>
+  <rect x="32" y="68" width="320" height="28" rx="6" fill="#EFECE4"/>
+  <line x1="32" y1="96" x2="352" y2="96" class="divider"/>
+  <text x="48" y="86" class="mono kicker" fill="#47443E">BLOCK N  (T = 0.0s)</text>
+  <text x="336" y="86" text-anchor="end" class="mono-neg code-sm">SANDWICH BLOCKED</text>
+
+  <text x="48" y="120" class="ink h3">Organic Swap Moves Price</text>
+  <text x="48" y="140" class="ink-sec body">1. afterSwap writes 1 storage slot (248b)</text>
+  <text x="48" y="158" class="mono-muted code-sm">   (ts, tick, fg0X64, fg1X64)</text>
+  <rect x="48" y="174" width="288" height="52" rx="4" class="neg-box"/>
+  <text x="62" y="194" class="mono-neg code-sm">obs.timestamp == block.timestamp</text>
+  <text x="62" y="213" class="ink-sec" style="font-size:11px;">Hidden in Block N — zero same-block MEV</text>
+
+  <!-- 1s Unichain Connector -->
+  <line x1="352" y1="154" x2="424" y2="154" class="line-spruce" marker-end="url(#ar-spruce)"/>
+  <rect x="358" y="122" width="60" height="22" rx="2" fill="#14532D"/>
+  <text x="388" y="137" text-anchor="middle" class="mono" style="font-size:10.5px; font-weight:600; fill:#FFFFFF;">1.0 s</text>
+  <text x="388" y="172" text-anchor="middle" class="mono-muted" style="font-size:9.5px;">Unichain</text>
+
+  <!-- Block N+1 -->
+  <rect x="428" y="68" width="388" height="174" rx="6" class="spruce-box"/>
+  <rect x="428" y="68" width="388" height="28" rx="6" fill="#14532D"/>
+  <text x="444" y="86" class="mono" style="font-size:10.5px; font-weight:600; fill:#FFFFFF; letter-spacing:0.06em;">BLOCK N + 1  (T = 1.0s — CLOSED BLOCK CONFIRMED)</text>
+
+  <text x="444" y="120" class="ink h3">Bounded Round-Robin inside _afterSwap</text>
+  <text x="444" y="140" class="mono-spruce" style="font-size:10px; font-weight:500;">try this._tryAutoRebalance{gas: 500k}(id) {} catch {}</text>
+  <text x="444" y="160" class="ink-sec body">• Round-robin queue: max 4 checked, max 2 moved</text>
+  <text x="444" y="178" class="ink-sec body">• Strategy staticcall capped at 150,000 gas (view only)</text>
+  <text x="444" y="196" class="ink-sec body">• EIP-150 isolation: OOG, revert &amp; return-bomb caught</text>
+  <text x="444" y="218" class="mono-spruce" style="font-size:10px; font-weight:600;">Proof: 0x7fadeb70...bff0e · 2 moves · 616k gas · 0 poke</text>
+
+  <!-- Connector to Quoter Safety -->
+  <line x1="816" y1="154" x2="848" y2="154" class="line-ink" marker-end="url(#ar-ink)"/>
+
+  <!-- Liveness & Quoter Box -->
+  <rect x="852" y="68" width="316" height="174" rx="6" class="sheet-strong"/>
+  <rect x="852" y="68" width="316" height="28" rx="6" fill="#E8EEF5"/>
+  <line x1="852" y1="96" x2="1168" y2="96" class="divider"/>
+  <text x="868" y="86" class="mono-slate kicker">SWAP &amp; V4QUOTER LIVENESS</text>
+
+  <text x="868" y="120" class="ink h3">Measured Gas Bounds</text>
+  <text x="868" y="144" class="mono code-sm">Idle swap (0 queued)   185,968</text>
+  <text x="868" y="164" class="mono-spruce code-sm">Swap + 1 auto-rebal    463,387</text>
+  <text x="868" y="184" class="mono-spruce code-sm">Swap + 2 cap (max)     667,710</text>
+  <line x1="868" y1="198" x2="1152" y2="198" class="divider"/>
+  <text x="868" y="218" class="mono-slate code-sm">V4Quoter: 5/5 tests pass (even w/ rogue)</text>
+  <text x="868" y="233" class="ink-muted" style="font-size:11px;">No eth_estimateGas starvation</text>
+
+  <!-- BOTTOM HALF: 6 SINGLE-SLOT GUARDRAILS -->
+  <text x="32" y="276" class="mono-muted kicker">SINGLE-SLOT GUARDRAIL CHECKLIST (GUARDRAILSLIB.SOL — 128 BITS TOTAL · IDENTICAL LIVE &amp; BACKTESTER)</text>
+  <line x1="32" y1="286" x2="1168" y2="286" class="divider"/>
+
+  <!-- 6 Guardrail Cards in 3x2 grid -->
+  <!-- 1: minWidth / maxWidth -->
+  <rect x="32" y="302" width="364" height="78" rx="4" class="sheet"/>
+  <text x="48" y="324" class="mono-spruce code-sm">01 · WIDTH BOUNDS (48 bits)</text>
+  <text x="48" y="344" class="mono" style="font-size:12.5px; font-weight:600;">minWidth ≤ (upper - lower) ≤ maxWidth</text>
+  <text x="48" y="364" class="ink-muted" style="font-size:11.5px;">Enforces tick spacing alignment &amp; usable tick bounds</text>
+
+  <!-- 2: maxDrift -->
+  <rect x="418" y="302" width="364" height="78" rx="4" class="sheet"/>
+  <text x="434" y="324" class="mono-spruce code-sm">02 · CENTRE DRIFT CAP (24 bits)</text>
+  <text x="434" y="344" class="mono" style="font-size:12.5px; font-weight:600;">|newCentre - oldCentre| ≤ maxDrift</text>
+  <text x="434" y="364" class="ink-muted" style="font-size:11.5px;">Bounds single-step range jumps (odd-width safe)</text>
+
+  <!-- 3: maxMovesPerDay -->
+  <rect x="804" y="302" width="364" height="78" rx="4" class="warn-box"/>
+  <text x="820" y="324" class="mono-warn code-sm">03 · DAILY RATE LIMIT &amp; KILL-SWITCH (16 bits)</text>
+  <text x="820" y="344" class="mono" style="font-size:12.5px; font-weight:600;">movesToday &lt; maxMovesPerDay</text>
+  <text x="820" y="364" class="ink-sec" style="font-size:11.5px;">Set to 0 at any time to freeze all moves instantly</text>
+
+  <!-- 4: minDeployedBps -->
+  <rect x="32" y="394" width="364" height="78" rx="4" class="sheet"/>
+  <text x="48" y="416" class="mono-spruce code-sm">04 · CAPITAL EFFICIENCY FLOOR (16 bits)</text>
+  <text x="48" y="436" class="mono" style="font-size:12.5px; font-weight:600;">deployedValue / total ≥ minDeployedBps</text>
+  <text x="48" y="456" class="ink-muted" style="font-size:11.5px;">Blocks rogue strategies from parking funds idle</text>
+
+  <!-- 5: maxTwapDeviation -->
+  <rect x="418" y="394" width="364" height="78" rx="4" class="slate-box"/>
+  <text x="434" y="416" class="mono-slate code-sm">05 · CLOSED-BLOCK TWAP GUARD (24 bits)</text>
+  <text x="434" y="436" class="mono" style="font-size:12.5px; font-weight:600;">|decisionTick - twapTick| ≤ maxTwapDeviation</text>
+  <text x="434" y="456" class="ink-sec" style="font-size:11.5px;">Rejects transient flash spikes until sustained</text>
+
+  <!-- 6: Parity Guarantee -->
+  <rect x="804" y="394" width="364" height="78" rx="4" class="subtle"/>
+  <text x="820" y="416" class="mono kicker" fill="#47443E">06 · LIVE / REPLAY PARITY</text>
+  <text x="820" y="436" class="ink" style="font-size:13px; font-weight:600;">Zero Divergence Guarantee</text>
+  <text x="820" y="456" class="ink-muted" style="font-size:11.5px;">LeashHook &amp; Backtester call identical library code</text>
+</svg>

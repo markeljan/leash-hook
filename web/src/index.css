@@ -1,351 +1,261 @@
+/*
+ * Leash design tokens and base styles. Tailwind CSS 4, CSS-first.
+ * Source of truth: the approved artboards (DesignSystem.dc.html and Brand.dc.html).
+ * Lime means live, selected or yours. Cobalt means data and links. No gradients, no blurred shadows.
+ */
 @import "tailwindcss";
 
-@theme {
-  --font-sans: "Space Grotesk", ui-sans-serif, system-ui, -apple-system, sans-serif;
-  --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+/* The dev-only primitive gallery has its own stylesheet, so its classes stay out of the app CSS. */
+@source not "./ui/gallery";
 
-  --color-canvas: #070a0f;
-  --color-panel: #0d121a;
-  --color-panel-elevated: #131b27;
-  --color-panel-hover: #182233;
-  --color-border-subtle: #1e293b;
-  --color-border-strong: #2d3e57;
-  --color-ink-primary: #f1f5f9;
-  --color-ink-secondary: #94a3b8;
-  --color-ink-muted: #64748b;
-  --color-accent-emerald: #34d399;
-  --color-accent-cyan: #22d3ee;
-  --color-accent-amber: #fbbf24;
-  --color-accent-rose: #fb7185;
+/* static: every token is always emitted, so var(--color-...) also works in SVG and inline styles. */
+@theme static {
+  /* ---- Colour. A closed palette: Tailwind's default colours are removed. ---- */
+  --color-*: initial;
+  --color-white: #ffffff; /* text and icons on ink or on a solid status fill */
+
+  /* Neutrals */
+  --color-ground: #f1f3f6; /* page background, stat tiles, neutral chips, callouts */
+  --color-surface: #ffffff; /* cards, header, inputs, dialogs */
+  --color-sunken: #e8ebf0; /* track rails, skeleton blocks, disabled buttons */
+  --color-line: #dce1e8; /* 1px card borders and dividers: something to read */
+  --color-line-strong: #b4bdc9; /* 1px input, plain button and unselected choice borders */
+  --color-ink-3: #5a6474; /* captions, helpers, units, table headers */
+  --color-ink-2: #3a4352; /* secondary body text, inactive nav */
+  --color-ink: #10131a; /* text, 1.5px outlines, strong buttons, hero, sticker drop */
+  --color-on-ink-2: #c9d0da; /* body text on ink */
+  --color-on-ink-3: #a9b2bf; /* muted text on ink */
+  --color-scrim: #b9bec7; /* the page as it looks behind a dialog (reference value) */
+
+  /* Brand */
+  --color-lime: #c8f03c; /* live, selected, yours, the one main action */
+  --color-lime-soft: #f0fbc9; /* selected choice card */
+  --color-lime-pressed: #b5db28; /* main button while pressed */
+  --color-lime-band: #e4f7a0; /* chart range band (legend swatch) */
+  --color-lime-edge: #5e7a00; /* dashed edge of the chart range band */
+  --color-cobalt: #2b3fe8; /* data, links, focus ring, average price, price marker */
+  --color-cobalt-hover: #1e2fc4; /* link hover */
+  --color-cobalt-soft: #e8ebfe; /* info chips and notices */
+  --color-cobalt-line: #bac2fb; /* border of the soft cobalt button */
+
+  /* Status. Always paired with an icon or a sign, never colour alone. */
+  --color-positive: #0a7b4f;
+  --color-positive-soft: #e2f5eb;
+  --color-negative: #c4204a;
+  --color-negative-soft: #fce8ed;
+  --color-negative-line: #f1b5c4; /* border of the destructive outline button */
+  --color-warning: #9a5b00;
+  --color-warning-soft: #fff2d4;
+
+  /* ---- Type ---- */
+  --font-sans: "Inter", system-ui, -apple-system, sans-serif;
+  --font-display: "Space Grotesk", "Inter", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, Menlo, monospace;
+
+  --text-*: initial;
+  /* Inter (pair with font-normal / font-medium / font-semibold as the design asks) */
+  --text-micro: 0.75rem; /* 12/16 helpers, track labels, small chips, error text */
+  --text-micro--line-height: 1rem;
+  --text-caption: 0.8125rem; /* 13/18 captions, chips, tile labels */
+  --text-caption--line-height: 1.125rem;
+  --text-sm: 0.875rem; /* 14/20 help text, field labels, tables, notices */
+  --text-sm--line-height: 1.25rem;
+  --text-body: 0.9375rem; /* 15/22 default body */
+  --text-body--line-height: 1.375rem;
+  --text-control: 1rem; /* 16/22 input text, large button labels */
+  --text-control--line-height: 1.375rem;
+  --text-lead: 1.0625rem; /* 17/26 page intro, main button label */
+  --text-lead--line-height: 1.625rem;
+  --text-lead-lg: 1.125rem; /* 18/28 hero paragraph */
+  --text-lead-lg--line-height: 1.75rem;
+  /* Space Grotesk (pair with font-display; weight 600 and tracking are part of the token) */
+  --text-title-xs: 1.125rem; /* 18/24 small card headings, choice card titles */
+  --text-title-xs--line-height: 1.5rem;
+  --text-title-xs--font-weight: 600;
+  --text-title-sm: 1.25rem; /* 20/26 strategy and empty-state headings */
+  --text-title-sm--line-height: 1.625rem;
+  --text-title-sm--font-weight: 600;
+  --text-title: 1.375rem; /* 22/28 section headings */
+  --text-title--line-height: 1.75rem;
+  --text-title--letter-spacing: -0.01em;
+  --text-title--font-weight: 600;
+  --text-figure-sm: 1.375rem; /* 22/28 tile figures, no tracking */
+  --text-figure-sm--line-height: 1.75rem;
+  --text-figure-sm--font-weight: 600;
+  --text-title-lg: 1.5rem; /* 24/30 card and dialog titles, amount input */
+  --text-title-lg--line-height: 1.875rem;
+  --text-title-lg--letter-spacing: -0.02em;
+  --text-title-lg--font-weight: 600;
+  --text-figure: 1.75rem; /* 28/34 big figures, result headline */
+  --text-figure--line-height: 2.125rem;
+  --text-figure--letter-spacing: -0.02em;
+  --text-figure--font-weight: 600;
+  --text-page: 2.375rem; /* 38/44 page title */
+  --text-page--line-height: 2.75rem;
+  --text-page--letter-spacing: -0.02em;
+  --text-page--font-weight: 600;
+  --text-display: 3.625rem; /* 58/60 hero headline */
+  --text-display--line-height: 3.75rem;
+  --text-display--letter-spacing: -0.03em;
+  --text-display--font-weight: 600;
+  --text-wordmark: 1.4375rem; /* 23px "leash" wordmark */
+  --text-wordmark--line-height: 1;
+  --text-wordmark--letter-spacing: -0.03em;
+  --text-wordmark--font-weight: 700;
+
+  --tracking-section: -0.01em;
+  --tracking-title: -0.02em;
+  --tracking-display: -0.03em;
+  --tracking-lockup: -0.04em; /* 52px horizontal lockup */
+  --tracking-lockup-xl: -0.045em; /* 128px brand lockup */
+
+  /* ---- Shape ---- */
+  --radius-*: initial;
+  --radius-marker: 2px; /* price marker, legend line */
+  --radius-swatch: 3px; /* chart legend swatch */
+  --radius-band: 8px; /* range-track bands, skeleton text lines */
+  --radius-band-lg: 10px; /* proposed-range outline */
+  --radius-control: 12px; /* inputs, buttons, callouts */
+  --radius-tile: 14px; /* stat tiles, list rows, notices, the main button */
+  --radius-choice: 16px; /* choice cards, emphasis notice, footnote panel */
+  --radius-card: 20px; /* cards */
+  --radius-dialog: 24px; /* dialogs */
+  --radius-hero: 28px; /* hero and brand panels */
+
+  /* ---- Elevation: one hard drop, nothing blurred ---- */
+  --shadow-*: initial;
+  --shadow-sticker: 0 3px 0 #10131a;
+
+  /* ---- Layout widths ---- */
+  --container-page: 80.5rem; /* 1288px app shell */
+  --container-narrow: 62.5rem; /* 1000px settings page */
+  --container-intro: 47.5rem; /* 760px page intro */
+  --container-intro-md: 45rem; /* 720px settings and fees intro */
+  --container-intro-sm: 40rem; /* 640px positions intro */
+  --container-measure: 37.5rem; /* 600px section intro */
+  --container-hero-copy: 32.5rem; /* 520px hero paragraph */
+  --container-dialog: 26.25rem; /* 420px dialog */
 }
 
-:root {
-  --brand-accent: #34d399;
-  --scrollbar-track: #0d121a;
-  --scrollbar-thumb: #3b4d67;
-
-  color-scheme: dark;
-  accent-color: var(--brand-accent);
-  scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);
-}
-
-@supports not (scrollbar-color: auto) {
-  :root,
-  .terminal-scroll {
-    scrollbar-width: auto;
-  }
-
-  ::-webkit-scrollbar {
-    width: 10px;
-    height: 10px;
-  }
-
-  ::-webkit-scrollbar-track {
-    background: var(--scrollbar-track);
-  }
-
-  ::-webkit-scrollbar-thumb {
-    background: var(--scrollbar-thumb);
-    border-radius: 5px;
-  }
-}
-
-html,
-body {
-  background-color: var(--color-canvas);
-  color: var(--color-ink-primary);
-  font-family: var(--font-sans);
-  -webkit-font-smoothing: antialiased;
-  min-block-size: 100%;
-}
-
-body {
-  background-image:
-    radial-gradient(ellipse 80% 45% at 50% -10%, rgba(34, 211, 238, 0.08), transparent 70%),
-    linear-gradient(to right, rgba(30, 41, 59, 0.22) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(30, 41, 59, 0.22) 1px, transparent 1px);
-  background-size: 100% 100%, 40px 40px, 40px 40px;
-}
-
-.font-numeric {
-  font-family: var(--font-mono);
-  font-variant-numeric: tabular-nums;
-}
-
-/* High-contrast keyboard focus ring */
-:where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
-  outline: 2px solid var(--color-accent-cyan);
-  outline-offset: 2px;
-}
-
-/* Keep sticky header from covering focused/jumped targets */
-#main-content,
-main section,
-main input,
-main button {
-  scroll-margin-top: 6.5rem;
-}
-
-/* Canonical accessible visually-hidden utility with focus opt-out for skip links */
-.visually-hidden:where(:not(:focus-within, :active)) {
-  position: absolute !important;
-  clip-path: inset(50%) !important;
-  overflow: hidden !important;
-  width: 1px !important;
-  height: 1px !important;
-  margin: -1px !important;
-  padding: 0 !important;
-  border: 0 !important;
-  white-space: nowrap !important;
-}
-
-.skip-link:focus-visible {
-  position: fixed;
-  inset-block-start: 0.75rem;
-  inset-inline-start: 0.75rem;
-  z-index: 100;
-  padding: 0.625rem 1rem;
-  border-radius: 0.5rem;
-  background: var(--color-accent-cyan);
-  color: #041019;
-  font-weight: 600;
-  text-decoration: none;
-}
-
-/* Form controls: inherit typography cleanly and prevent iOS zoom on touch devices */
 @layer base {
-  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
-  select,
-  textarea {
-    font-size: max(0.875rem, 1em);
-  }
-}
-
-/* Synchronized visual invalid border for programmatically invalid fields */
-:is(input, select, textarea)[aria-invalid="true"] {
-  border-color: rgba(251, 113, 133, 0.78);
-}
-
-@media (pointer: coarse) {
-  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
-  select,
-  textarea {
-    font-size: max(1rem, 1em);
-    min-block-size: 48px;
+  :root {
+    color-scheme: light;
+    /* Focus ring colour. `on-ink` turns it lime, `on-light` turns it back. */
+    --focus-ring: var(--color-cobalt);
   }
 
-  button {
-    min-block-size: 48px;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .animate-spin,
-  .animate-pulse {
-    animation: none !important;
-  }
-}
-
-/* Progressive enhancement fallback when accent-color is unsupported */
-@supports not (accent-color: #34d399) {
-  input[type="range"] {
-    -webkit-appearance: none;
-    appearance: none;
-    background: transparent;
+  html {
+    scrollbar-gutter: stable;
   }
 
-  input[type="range"]::-webkit-slider-runnable-track {
-    width: 100%;
-    height: 6px;
-    background: #2d3e57;
-    border-radius: 999px;
+  /* A modal dialog holds the page still behind it. */
+  html:has(dialog:modal) {
+    overflow: hidden;
   }
 
-  input[type="range"]::-webkit-slider-thumb {
-    -webkit-appearance: none;
-    appearance: none;
-    height: 16px;
-    width: 16px;
-    border-radius: 50%;
-    background: var(--brand-accent);
-    margin-top: -5px;
+  body {
+    min-height: 100dvh;
+    background-color: var(--color-ground);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    font-size: var(--text-body);
+    line-height: var(--text-body--line-height);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+  }
+
+  a {
+    color: var(--color-cobalt);
+    text-decoration-line: underline;
+  }
+
+  a:hover {
+    color: var(--color-cobalt-hover);
+  }
+
+  button,
+  summary,
+  label[for] {
     cursor: pointer;
   }
 
-  input[type="checkbox"]:checked,
-  input[type="radio"]:checked {
-    border-color: var(--brand-accent);
-    background-color: var(--brand-accent);
+  button:disabled {
+    cursor: not-allowed;
+  }
+
+  ::placeholder {
+    color: var(--color-ink-3);
+    opacity: 1;
+  }
+
+  ::selection {
+    background-color: var(--color-lime);
+    color: var(--color-ink);
+  }
+
+  input[type="range"] {
+    accent-color: var(--color-ink);
+  }
+
+  /* Focus is a 2px ring, 2px away from the control. */
+  :focus-visible {
+    outline: 2px solid var(--focus-ring);
+    outline-offset: 2px;
+  }
+
+  /* A dialog that takes focus itself (nothing focusable inside) does not draw a ring. */
+  dialog:focus-visible {
+    outline: none;
+  }
+
+  @media (forced-colors: active) {
+    :focus-visible {
+      outline-color: Highlight;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      /* biome-ignore lint/complexity/noImportantStyles: reduced motion has to beat every animation utility */
+      animation-duration: 0.01ms !important;
+      /* biome-ignore lint/complexity/noImportantStyles: reduced motion has to beat every animation utility */
+      animation-iteration-count: 1 !important;
+      /* biome-ignore lint/complexity/noImportantStyles: reduced motion has to beat every transition utility */
+      transition-duration: 0.01ms !important;
+      /* biome-ignore lint/complexity/noImportantStyles: reduced motion has to beat smooth scrolling */
+      scroll-behavior: auto !important;
+    }
   }
 }
 
-/* Native <dialog> modal styling (never set unconditional display on dialog) */
-dialog.leash-dialog {
-  margin: auto;
-  padding: 0;
-  max-inline-size: min(36rem, calc(100vw - 2rem));
-  inline-size: 100%;
-  max-block-size: calc(100dvh - 2.5rem);
-  border: 1px solid var(--color-border-strong);
-  border-radius: 0.75rem;
-  background: var(--color-panel);
-  color: var(--color-ink-primary);
-  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.65);
+/* 1.5px ink edge: "selected, or yours to act on". Pair with a border colour (border-ink, border-negative). */
+@utility border-edge {
+  border-width: 1.5px;
 }
 
-dialog.leash-dialog[open] {
-  display: flex;
-  flex-direction: column;
+@utility border-t-edge {
+  border-top-width: 1.5px;
 }
 
-dialog.leash-dialog:modal {
-  overscroll-behavior: contain;
+@utility border-b-edge {
+  border-bottom-width: 1.5px;
 }
 
-dialog.leash-dialog::backdrop {
-  background: rgba(3, 6, 12, 0.78);
-  backdrop-filter: blur(4px);
-  overflow: hidden;
-  overscroll-behavior: contain;
+/* Ink surfaces (hero, testnet strip): cobalt is too dark to see there, so the focus ring turns lime. */
+@utility on-ink {
+  --focus-ring: var(--color-lime);
 }
 
-/* Container-responsive strategy leaderboard cards */
-.strategy-card {
-  container-type: inline-size;
+/* A light surface nested inside an ink one gets the cobalt ring back. */
+@utility on-light {
+  --focus-ring: var(--color-cobalt);
 }
 
-.strategy-card-header {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 0.5rem 0.75rem;
-}
-
-.strategy-card-title {
-  min-inline-size: 0;
-  flex: 1 1 11rem;
-}
-
-.strategy-card-badge {
-  flex-shrink: 0;
-  max-inline-size: 100%;
-  white-space: nowrap;
-}
-
-@container (width < 340px) {
-  .strategy-card-header {
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 0.5rem;
-  }
-
-  .strategy-card-title {
-    flex: 0 1 auto;
-    inline-size: 100%;
-  }
-}
-
-/* Container-responsive leaderboard table with sticky headers */
-.table-wrapper {
-  overflow: auto;
-  max-inline-size: 100%;
-  container-type: inline-size;
-  border-radius: 0.625rem;
-  border: 1px solid var(--color-border-subtle);
-  background: var(--color-panel);
-}
-
-.leaderboard-table {
-  inline-size: 100%;
-  border-collapse: separate;
-  border-spacing: 0;
-  text-align: start;
-  --label-1: "Strategy";
-  --label-2: "Strategy Value";
-  --label-3: "Passive Benchmark";
-  --label-4: "Delta vs Hold";
-  --label-5: "Moves / Rejected";
-  --label-6: "Final Range";
-  --label-7: "Perf Fee";
-  --label-8: "Live W / T / L";
-}
-
-.leaderboard-table thead {
-  position: sticky;
-  inset-block-start: 0;
-  z-index: 2;
-  background: var(--color-panel-elevated);
-}
-
-.leaderboard-table tbody th {
-  position: sticky;
-  inset-inline-start: 0;
-  z-index: 1;
-  background: var(--color-panel);
-}
-
-.leaderboard-table tbody tr:hover th,
-.leaderboard-table tbody tr:hover td {
-  background: var(--color-panel-hover);
-}
-
-@container (width < 680px) {
-  .leaderboard-table,
-  .leaderboard-table thead,
-  .leaderboard-table tbody,
-  .leaderboard-table tr,
-  .leaderboard-table th,
-  .leaderboard-table td {
-    display: block;
-  }
-
-  .leaderboard-table thead {
-    display: none;
-  }
-
-  .leaderboard-table tbody tr {
-    margin: 0.75rem;
-    border: 1px solid var(--color-border-subtle);
-    border-radius: 0.625rem;
-    overflow: hidden;
-    background: var(--color-panel-elevated);
-  }
-
-  .leaderboard-table tbody th {
-    position: sticky;
-    inset-block-start: 0;
-    z-index: 2;
-    background: #162030;
-    border-block-end: 1px solid var(--color-border-subtle);
-  }
-
-  .leaderboard-table tbody td {
-    display: flex;
-    justify-content: space-between;
-    align-items: baseline;
-    gap: 1rem;
-    border-block-end: 1px solid rgba(30, 41, 59, 0.6);
-  }
-
-  .leaderboard-table tbody td:last-child {
-    border-block-end: none;
-  }
-
-  .leaderboard-table tbody td::before {
-    color: var(--color-ink-secondary);
-    font-family: var(--font-sans);
-    font-size: 0.75rem;
-    font-weight: 500;
-    text-transform: uppercase;
-    letter-spacing: 0.04em;
-  }
-
-  .leaderboard-table tbody td:nth-child(2)::before { content: var(--label-2); }
-  .leaderboard-table tbody td:nth-child(3)::before { content: var(--label-3); }
-  .leaderboard-table tbody td:nth-child(4)::before { content: var(--label-4); }
-  .leaderboard-table tbody td:nth-child(5)::before { content: var(--label-5); }
-  .leaderboard-table tbody td:nth-child(6)::before { content: var(--label-6); }
-  .leaderboard-table tbody td:nth-child(7)::before { content: var(--label-7); }
-  .leaderboard-table tbody td:nth-child(8)::before { content: var(--label-8); }
+/* Auto-fit grid whose minimum column width never overflows a narrow parent: grid-fit-[220px]. */
+@utility grid-fit-* {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(--value([length]), 100%), 1fr));
 }

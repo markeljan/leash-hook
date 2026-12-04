@@ -135,11 +135,7 @@ export function validateGuardrailsAndRange(
   ) {
     errors.maxWidth = `Must be an integer in [${rails.minWidth}, ${maxUsableWidth.toLocaleString('en-US')}].`;
   }
-  if (
-    !Number.isInteger(rails.maxDrift) ||
-    rails.maxDrift < 0 ||
-    rails.maxDrift > MAX_INT24
-  ) {
+  if (!Number.isInteger(rails.maxDrift) || rails.maxDrift < 0 || rails.maxDrift > MAX_INT24) {
     errors.maxDrift = `Must be an integer in [0, ${MAX_INT24.toLocaleString('en-US')}].`;
   }
   if (
@@ -186,18 +182,6 @@ export function validateGuardrailsAndRange(
 
 export function hasValidationErrors(errors: ValidationErrors): boolean {
   return Object.keys(errors).length > 0;
-}
-
-export function firstValidationError(errors: ValidationErrors): string | undefined {
-  return (
-    errors.range ??
-    errors.minWidth ??
-    errors.maxWidth ??
-    errors.maxDrift ??
-    errors.maxMovesPerDay ??
-    errors.minDeployedBps ??
-    errors.maxTwapDeviation
-  );
 }
 
 export function snapTick(tick: number, spacing: number): number {

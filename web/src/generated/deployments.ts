@@ -32,10 +32,36 @@ export interface DeploymentManifest {
   demoPool: DemoPoolConfig;
 }
 
-export const SUPPORTED_CHAIN_IDS = [1301, 31337] as const;
+export const SUPPORTED_CHAIN_IDS = [130, 1301, 31337] as const;
 export type SupportedChainId = (typeof SUPPORTED_CHAIN_IDS)[number];
 
 export const DEPLOYMENTS: Record<SupportedChainId, DeploymentManifest> = {
+  "130": {
+    "chainId": 130,
+    "network": "unichain",
+    "deployed": false,
+    "rpcUrl": "https://mainnet.unichain.org",
+    "explorerUrl": "https://uniscan.xyz",
+    "poolManager": "0x1F98400000000000000000000000000000000004",
+    "swapRouter": "0x0000000000000000000000000000000000000000",
+    "leashHook": "0x0000000000000000000000000000000000000000",
+    "backtester": "0x0000000000000000000000000000000000000000",
+    "strategies": {
+      "hold": "0x0000000000000000000000000000000000000000",
+      "trailing": "0x0000000000000000000000000000000000000000",
+      "volatility": "0x0000000000000000000000000000000000000000"
+    },
+    "demoPool": {
+      "poolId": "0x0000000000000000000000000000000000000000000000000000000000000000",
+      "currency0": "0x0000000000000000000000000000000000000000",
+      "currency1": "0x0000000000000000000000000000000000000000",
+      "token0Symbol": "LUSD",
+      "token1Symbol": "LETH",
+      "fee": 3000,
+      "tickSpacing": 60,
+      "hooks": "0x0000000000000000000000000000000000000000"
+    }
+  },
   "1301": {
     "chainId": 1301,
     "network": "unichain-sepolia",
@@ -91,8 +117,8 @@ export const DEPLOYMENTS: Record<SupportedChainId, DeploymentManifest> = {
 } as const;
 
 export const DEFAULT_CHAIN_ID: SupportedChainId =
-  DEPLOYMENTS[1301].deployed
-    ? 1301
-    : DEPLOYMENTS[31337].deployed
-      ? 31337
+  DEPLOYMENTS[130].deployed
+    ? 130
+    : DEPLOYMENTS[1301].deployed
+      ? 1301
       : 31337;

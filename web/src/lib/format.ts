@@ -1,22 +1,17 @@
 import {
+  type Abi,
+  type Address,
   BaseError,
   ContractFunctionRevertedError,
   decodeErrorResult,
   formatUnits,
+  type Hex,
   isHex,
   zeroAddress,
-  type Abi,
-  type Address,
-  type Hex,
 } from 'viem';
-import {
-  backtesterAbi,
-  demoPoolRouterAbi,
-  leashHookAbi,
-} from '../generated/abis';
+import { backtesterAbi, demoPoolRouterAbi, leashHookAbi } from '../generated/abis';
 
-const ZERO_BYTES32: Hex =
-  '0x0000000000000000000000000000000000000000000000000000000000000000';
+const ZERO_BYTES32: Hex = '0x0000000000000000000000000000000000000000000000000000000000000000';
 
 const COMBINED_ERROR_ABI: Abi = [
   ...leashHookAbi.filter((item) => item.type === 'error'),
@@ -52,28 +47,16 @@ export function formatTick(tick: number): string {
 }
 
 export function tickToPrice(tick: number): number {
-  return Math.pow(1.0001, tick);
+  return 1.0001 ** tick;
 }
 
-export function formatTickPrice(tick: number): string {
-  const p = tickToPrice(tick);
-  if (!Number.isFinite(p)) return '—';
-  if (p >= 100) return p.toFixed(2);
-  if (p >= 1) return p.toFixed(4);
-  return p.toFixed(6);
-}
-
-export function formatTokenAmount(
-  value: bigint,
-  decimals = 18,
-  maxFractionDigits = 4,
-): string {
+export function formatTokenAmount(value: bigint, decimals = 18, maxFractionDigits = 4): string {
   const raw = formatUnits(value, decimals);
   const num = Number(raw);
   if (!Number.isFinite(num)) return raw;
   if (num === 0) return '0';
   const clampedDigits = Math.max(0, Math.min(maxFractionDigits, 6));
-  const minDisplay = Math.pow(10, -clampedDigits);
+  const minDisplay = 10 ** -clampedDigits;
   if (Math.abs(num) < minDisplay) {
     return `<${minDisplay.toFixed(clampedDigits)}`;
   }
@@ -159,10 +142,23 @@ const KNOWN_ERROR_MESSAGES: Record<string, string> = {
     'Token transfer failed — check your token balance and allowance, or mint demo tokens first.',
   TRANSFER_FAILED: 'Token transfer out failed.',
   ETH_TRANSFER_FAILED: 'Native ETH transfer failed.',
-  PriceLimitAlreadyExceeded:
-    'Target tick is on the wrong side of the current pool price.',
+  PriceLimitAlreadyExceeded: 'Target tick is on the wrong side of the current pool price.',
   PriceLimitOutOfBounds: 'Target tick exceeds Uniswap v4 price bounds.',
 };
+
+/**
+ * The known error a message names, or null. Names are tried in the order above and the first one
+ * found wins, except that a name found only as part of a longer known name gives way to the longer
+ * one: `ETH_TRANSFER_FAILED` contains `TRANSFER_FAILED` and must not be reported as it.
+ */
+function findKnownErrorName(text: string): string | null {
+  let found: string | null = null;
+  for (const name of Object.keys(KNOWN_ERROR_MESSAGES)) {
+    if (!text.includes(name)) continue;
+    if (found === null || name.includes(found)) found = name;
+  }
+  return found;
+}
 
 function formatDecodedErrorName(errorName: string, args?: readonly unknown[]): string {
   const explanation = KNOWN_ERROR_MESSAGES[errorName];
@@ -238,9 +234,8 @@ export function decodeContractError(err: unknown): string {
     }
 
     const messageText = `${err.shortMessage ?? ''} ${err.details ?? ''} ${err.message ?? ''}`;
-    for (const [name, explanation] of Object.entries(KNOWN_ERROR_MESSAGES)) {
-      if (messageText.includes(name)) return `${name}: ${explanation}`;
-    }
+    const namedInMessage = findKnownErrorName(messageText);
+    if (namedInMessage) return `${namedInMessage}: ${KNOWN_ERROR_MESSAGES[namedInMessage]}`;
 
     if (
       err.name === 'HttpRequestError' ||
@@ -261,11 +256,20 @@ export function decodeContractError(err: unknown): string {
     if (err.message.includes('Failed to fetch') || err.message.includes('ECONNREFUSED')) {
       return 'RPC endpoint unreachable — verify your Anvil node is running or check RPC / Addresses.';
     }
-    for (const [name, explanation] of Object.entries(KNOWN_ERROR_MESSAGES)) {
-      if (err.message.includes(name)) return `${name}: ${explanation}`;
-    }
+    const namedInMessage = findKnownErrorName(err.message);
+    if (namedInMessage) return `${namedInMessage}: ${KNOWN_ERROR_MESSAGES[namedInMessage]}`;
     return err.message;
   }
 
   return String(err);
+}
+
+/** Explorer URL of a transaction, or null when the network has no explorer (Local Anvil). */
+export function explorerTxUrl(
+  explorerUrl: string | undefined,
+  hash: string | undefined,
+): string | null {
+  const base = explorerUrl?.trim().replace(/\/+$/, '');
+  if (!base || !hash) return null;
+  return `${base}/tx/${hash}`;
 }

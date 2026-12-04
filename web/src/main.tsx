@@ -1,18 +1,12 @@
+import { QueryClientProvider } from '@tanstack/react-query';
+import { RouterProvider } from '@tanstack/react-router';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { WagmiProvider } from 'wagmi';
-import { wagmiConfig } from './lib/wagmi';
-import { App } from './App';
+import { queryClient } from './data';
+import { NetworkProvider } from './hooks/useNetwork';
+import { router } from './router';
+import { WalletBridge } from './wallet';
 import './index.css';
-
-const queryClient = new QueryClient({
-  defaultOptions: {
-    queries: {
-      refetchOnWindowFocus: false,
-    },
-  },
-});
 
 const rootEl = document.getElementById('root');
 if (!rootEl) {
@@ -21,10 +15,14 @@ if (!rootEl) {
 
 createRoot(rootEl).render(
   <StrictMode>
-    <WagmiProvider config={wagmiConfig}>
-      <QueryClientProvider client={queryClient}>
-        <App />
-      </QueryClientProvider>
-    </WagmiProvider>
+    {/* A sibling of the app, never a wrapper: the wallet service may be slow, stay not-ready or
+        fail, and none of that may hold the page back. It renders nothing. No WagmiProvider. */}
+    <WalletBridge />
+    <QueryClientProvider client={queryClient}>
+      <NetworkProvider>
+        {/* The root route renders the shell (src/app/AppShell.tsx), toasts included. */}
+        <RouterProvider router={router} />
+      </NetworkProvider>
+    </QueryClientProvider>
   </StrictMode>,
 );

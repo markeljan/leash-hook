@@ -1,0 +1,40 @@
+# pnpm 12 settings for this single-package project (pnpm >= 11 no longer reads the
+# "pnpm" field of package.json or settings in .npmrc).
+#
+# `packages` is only here so a stale global pnpm 9 does not abort with
+# "packages field missing or empty" when it is used as a script runner.
+packages:
+  - .
+
+# Dependency build scripts are denied unless listed; an unlisted one FAILS the install.
+# @reown/appkit (transitive of Privy -> @walletconnect/ethereum-provider) only runs a
+# version check - deny it.
+allowBuilds:
+  '@reown/appkit': false
+
+# Do not link the agent skills shipped inside @tanstack/react-router.
+permissions:
+  '@tanstack/react-router':
+    skills: false
+
+# One viem in the tree. @privy-io/react-auth pins viem 2.57.17 exactly; without this the
+# bundle carries two copies and `instanceof BaseError` in src/lib/format.ts can miss errors.
+overrides:
+  viem: 2.58.8
+
+# Written by `pnpm install` on 2026-12-03 because these versions were < 24 h old
+# (minimumReleaseAge defaults to 1 day and is also enforced on frozen installs).
+# Safe to delete after 2026-12-04T09:22Z.
+minimumReleaseAgeExclude:
+  - '@biomejs/biome@2.6.10'
+  - '@biomejs/cli-android-arm64@2.6.10'
+  - '@biomejs/cli-android-x64@2.6.10'
+  - '@biomejs/cli-darwin-arm64@2.6.10'
+  - '@biomejs/cli-darwin-x64@2.6.10'
+  - '@biomejs/cli-linux-arm64-musl@2.6.10'
+  - '@biomejs/cli-linux-arm64@2.6.10'
+  - '@biomejs/cli-linux-x64-musl@2.6.10'
+  - '@biomejs/cli-linux-x64@2.6.10'
+  - '@biomejs/cli-win32-arm64@2.6.10'
+  - '@biomejs/cli-win32-x64@2.6.10'
+  - lucide-react@1.87.0

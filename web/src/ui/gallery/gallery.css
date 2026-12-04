@@ -1,0 +1,22 @@
+/*
+ * Utilities for the dev-only gallery. The app stylesheet (src/index.css) leaves this folder out of
+ * its sources, so nothing here reaches the production CSS. Naming the files one glob at a time is
+ * what lets them back in for this stylesheet only.
+ */
+@reference "../../index.css";
+@source "./*.tsx";
+
+@layer utilities {
+  /* biome-ignore lint/suspicious/noUnknownAtRules: Tailwind's own directive, with automatic source detection switched off */
+  @tailwind utilities source(none);
+}
+
+/*
+ * The "Focused" specimen: the field is drawn with its focus ring without being focused,
+ * the same way the design system board shows it. Unlayered, so it wins over the utilities.
+ */
+div:has(> input[data-gallery-focus]) {
+  border: 1.5px solid var(--color-ink);
+  outline: 2px solid var(--color-cobalt);
+  outline-offset: 2px;
+}

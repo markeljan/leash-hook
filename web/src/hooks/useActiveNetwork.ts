@@ -6,16 +6,16 @@ import {
   type DeploymentManifest,
   type SupportedChainId,
 } from '../generated/deployments';
+import { isNonZeroAddress, isNonZeroBytes32 } from '../lib/format';
 import {
   applyOverride,
+  type ChainOverride,
   clearChainOverride,
   loadOverrides,
   saveChainOverride,
-  type ChainOverride,
 } from '../lib/overrides';
-import { getReadPublicClient } from '../lib/wagmi';
 import { buildStrategyLookup } from '../lib/strategies';
-import { isNonZeroAddress, isNonZeroBytes32 } from '../lib/format';
+import { getReadPublicClient } from '../lib/wagmi';
 
 export interface PoolKeyStruct {
   currency0: Address;
@@ -67,6 +67,14 @@ export function useActiveNetwork() {
     activeOverride && Object.values(activeOverride).some((v) => Boolean(v?.trim())),
   );
 
+  const isChainDeployed = useCallback(
+    (id: SupportedChainId) => {
+      const m = applyOverride(DEPLOYMENTS[id], overrides[id]);
+      return m.deployed && isNonZeroAddress(m.leashHook) && isNonZeroBytes32(m.demoPool.poolId);
+    },
+    [overrides],
+  );
+
   const saveOverride = useCallback(
     (next: ChainOverride) => {
       setOverrides(saveChainOverride(chainId, next));
@@ -85,6 +93,7 @@ export function useActiveNetwork() {
     baseManifest,
     activeOverride,
     hasOverride,
+    isChainDeployed,
     saveOverride,
     resetOverride,
     publicClient,

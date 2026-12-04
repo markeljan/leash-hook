@@ -1,0 +1,1665 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="color-scheme" content="light" />
+  <link
+    rel="icon"
+    type="image/svg+xml"
+    href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='4' fill='%23F7F5F0' stroke='%2314532D' stroke-width='2'/%3E%3Crect x='7' y='9' width='18' height='14' rx='1.5' fill='none' stroke='%2314532D' stroke-width='1.8'/%3E%3Cline x1='16' y1='6' x2='16' y2='26' stroke='%2314532D' stroke-width='1.8'/%3E%3Ccircle cx='16' cy='16' r='2.5' fill='%2314532D'/%3E%3C/svg%3E"
+  />
+  <title>Leash — Uniswap v4 Hookathon Presentation (UHI11 · HK-UHI11-1286)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Instrument+Sans:wght@400;500;600;700&family=Newsreader:ital,opsz,wght@0,6..72,500;0,6..72,600;1,6..72,400&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      /* Scandinavian Archival Ledger — 1:1 with web/ dApp tokens */
+      --canvas: #F7F5F0;
+      --surface: #FFFFFF;
+      --surface-subtle: #EFECE4;
+      --surface-hover: #E7E2D7;
+      --border: #DCD6C9;
+      --border-secondary: #C4BDB0;
+      --border-strong: #857E71;
+
+      --ink: #161614;
+      --ink-secondary: #47443E;
+      --ink-muted: #605C54;
+
+      --spruce: #14532D;
+      --spruce-hover: #0F3F22;
+      --spruce-soft: #E6F1EA;
+      --spruce-border: #A3CBB3;
+
+      --pos: #166534;
+      --pos-soft: #E7F4EC;
+      --pos-border: #A7D2B7;
+
+      --neg: #9F1239;
+      --neg-soft: #FCECEE;
+      --neg-border: #E4B4BE;
+
+      --warn: #92400E;
+      --warn-soft: #FBF3E2;
+      --warn-border: #DFC48F;
+
+      --slate: #1E4068;
+      --slate-soft: #E8EEF5;
+      --slate-border: #B4C5D9;
+
+      --dot-hold: #6B655B;
+      --dot-trailing: #14532D;
+      --dot-vol: #1E4068;
+
+      --font-serif: 'Newsreader', Georgia, 'Iowan Old Style', serif;
+      --font-sans: 'Instrument Sans', ui-sans-serif, system-ui, -apple-system, sans-serif;
+      --font-mono: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+
+      --r-tag: 2px;
+      --r-ctrl: 4px;
+      --r-sheet: 6px;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: var(--canvas);
+      color: var(--ink);
+      font-family: var(--font-sans);
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+    }
+
+    /* Full-width top progress hairline */
+    .progress-track {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 3px;
+      background: var(--border);
+      z-index: 50;
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 12.5%;
+      background: var(--spruce);
+      transition: width 220ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    /* Viewport-centering stage shell */
+    .viewport {
+      position: fixed;
+      inset: 0;
+      display: grid;
+      place-items: center;
+      background: var(--canvas);
+    }
+
+    /* Fixed 16:9 archival stage scaled cleanly to fit any screen */
+    .stage {
+      position: relative;
+      width: 1600px;
+      height: 900px;
+      background: var(--canvas);
+      transform-origin: center center;
+      overflow: hidden;
+    }
+
+    /* Individual slide */
+    .slide {
+      position: absolute;
+      inset: 0;
+      padding: 52px 72px 64px 72px;
+      display: none;
+      flex-direction: column;
+      background: var(--canvas);
+    }
+
+    .slide.is-active {
+      display: flex;
+    }
+
+    /* Top Archival Ledger Bar */
+    .ledger-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding-bottom: 16px;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 30px;
+      flex-shrink: 0;
+    }
+
+    .kicker {
+      font-family: var(--font-mono);
+      font-size: 13px;
+      font-weight: 500;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--ink-muted);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .kicker-strong {
+      color: var(--spruce);
+      font-weight: 600;
+    }
+
+    .meta-pills {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px;
+      border-radius: var(--r-tag);
+      border: 1px solid var(--border);
+      background: var(--surface);
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--ink-secondary);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .tag-spruce {
+      background: var(--spruce-soft);
+      border-color: var(--spruce-border);
+      color: var(--spruce);
+    }
+
+    .tag-slate {
+      background: var(--slate-soft);
+      border-color: var(--slate-border);
+      color: var(--slate);
+    }
+
+    .tag-warn {
+      background: var(--warn-soft);
+      border-color: var(--warn-border);
+      color: var(--warn);
+    }
+
+    .tag-neg {
+      background: var(--neg-soft);
+      border-color: var(--neg-border);
+      color: var(--neg);
+    }
+
+    /* Typography */
+    h1, h2 {
+      font-family: var(--font-serif);
+      font-weight: 600;
+      letter-spacing: -0.02em;
+      color: var(--ink);
+      text-wrap: balance;
+    }
+
+    h1 {
+      font-size: 86px;
+      line-height: 1.02;
+    }
+
+    h2 {
+      font-size: 46px;
+      line-height: 1.1;
+      margin-bottom: 10px;
+    }
+
+    .serif-italic {
+      font-style: italic;
+      font-weight: 400;
+      color: var(--spruce);
+    }
+
+    .lead {
+      font-size: 22px;
+      line-height: 1.46;
+      color: var(--ink-secondary);
+      max-width: 1080px;
+    }
+
+    .subtitle {
+      font-size: 19px;
+      line-height: 1.45;
+      color: var(--ink-secondary);
+      margin-bottom: 24px;
+    }
+
+    .mono {
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+    }
+
+    code {
+      font-family: var(--font-mono);
+      font-size: 0.88em;
+      background: var(--surface-subtle);
+      border: 1px solid var(--border);
+      border-radius: var(--r-tag);
+      padding: 1px 6px;
+      color: var(--ink);
+    }
+
+    /* Safe-zone utility: reserves bottom-right 340x215px on 1600x900 stage (= 408x258px at 1080p, >260x180px safe-zone) */
+    .safe-left {
+      max-width: 1110px;
+    }
+
+    .safe-bottom-band {
+      margin-top: auto;
+      padding-bottom: 24px;
+      max-width: 1100px;
+    }
+
+    /* Sheets & Grids */
+    .sheet {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--r-sheet);
+      padding: 20px 22px;
+    }
+
+    .sheet-subtle {
+      background: var(--surface-subtle);
+      border: 1px solid var(--border);
+      border-radius: var(--r-sheet);
+      padding: 18px 22px;
+    }
+
+    .sheet-spruce {
+      background: var(--spruce-soft);
+      border: 1px solid var(--spruce-border);
+      border-radius: var(--r-sheet);
+      padding: 18px 22px;
+    }
+
+    .grid-4 {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 16px;
+    }
+
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 16px;
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 18px;
+    }
+
+    /* Slide 1 Specific */
+    .hero-block {
+      margin-top: 38px;
+      max-width: 1220px;
+    }
+
+    .hero-brand-line {
+      display: flex;
+      align-items: baseline;
+      gap: 24px;
+      margin-bottom: 18px;
+    }
+
+    .hero-thesis {
+      font-family: var(--font-serif);
+      font-style: italic;
+      font-size: 46px;
+      font-weight: 400;
+      color: var(--spruce);
+      letter-spacing: -0.015em;
+    }
+
+    .hero-lead {
+      font-size: 24px;
+      line-height: 1.5;
+      color: var(--ink-secondary);
+      max-width: 1040px;
+      margin-top: 12px;
+    }
+
+    .pillars {
+      margin-top: auto;
+      margin-bottom: 26px;
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 14px;
+      max-width: 1110px;
+    }
+
+    .pillar {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-top: 2px solid var(--spruce);
+      border-radius: var(--r-sheet);
+      padding: 18px 18px 20px;
+    }
+
+    .pillar-num {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--spruce);
+      letter-spacing: 0.06em;
+      margin-bottom: 8px;
+    }
+
+    .pillar-title {
+      font-size: 17px;
+      font-weight: 600;
+      color: var(--ink);
+      margin-bottom: 6px;
+    }
+
+    .pillar-desc {
+      font-size: 14px;
+      line-height: 1.42;
+      color: var(--ink-secondary);
+    }
+
+    /* Slide 2 Table */
+    .compare-table {
+      width: 100%;
+      border-collapse: separate;
+      border-spacing: 0;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--r-sheet);
+      overflow: hidden;
+      margin-top: 8px;
+    }
+
+    .compare-table th,
+    .compare-table td {
+      text-align: left;
+      vertical-align: top;
+      padding: 18px 20px;
+      border-bottom: 1px solid var(--border);
+      border-right: 1px solid var(--border);
+    }
+
+    .compare-table th:last-child,
+    .compare-table td:last-child {
+      border-right: none;
+    }
+
+    .compare-table tr:last-child td {
+      border-bottom: none;
+    }
+
+    .compare-table thead th {
+      background: var(--surface-subtle);
+      font-family: var(--font-mono);
+      font-size: 12.5px;
+      font-weight: 600;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--ink-secondary);
+    }
+
+    .compare-table thead th.col-leash {
+      background: var(--spruce);
+      color: #FFFFFF;
+    }
+
+    .compare-table td.col-dim {
+      width: 19%;
+      font-weight: 600;
+      font-size: 16px;
+      color: var(--ink);
+      background: #FAF9F5;
+    }
+
+    .compare-table td.col-other {
+      width: 24%;
+      font-size: 15.5px;
+      line-height: 1.45;
+      color: var(--ink-secondary);
+    }
+
+    .compare-table td.col-leash {
+      width: 33%;
+      font-size: 16px;
+      line-height: 1.45;
+      color: var(--ink);
+      background: var(--spruce-soft);
+      font-weight: 500;
+    }
+
+    .dim-sub {
+      display: block;
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      font-weight: 400;
+      color: var(--ink-muted);
+      margin-top: 4px;
+    }
+
+    .col-leash strong {
+      color: var(--spruce);
+      font-weight: 700;
+    }
+
+    /* Diagram Frame (Slides 3, 4, 5) */
+    .diagram-frame {
+      width: 100%;
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 16px;
+    }
+
+    .diagram-frame svg {
+      width: 100%;
+      height: auto;
+      max-height: 515px;
+      display: block;
+    }
+
+    /* Bottom proof / metric strip (always left-aligned clear of webcam bubble) */
+    .strip-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 14px;
+      max-width: 1100px;
+      margin-bottom: 22px;
+      flex-shrink: 0;
+    }
+
+    .strip-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--r-ctrl);
+      padding: 12px 16px;
+    }
+
+    .strip-label {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--ink-muted);
+      margin-bottom: 4px;
+    }
+
+    .strip-val {
+      font-family: var(--font-mono);
+      font-size: 15px;
+      font-weight: 600;
+      color: var(--ink);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .strip-sub {
+      font-size: 13px;
+      color: var(--ink-secondary);
+      margin-top: 2px;
+    }
+
+    /* Slide 6: Demo Transition */
+    .demo-divider-wrap {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      padding-bottom: 36px;
+    }
+
+    .chapter-tag {
+      font-family: var(--font-mono);
+      font-size: 14px;
+      font-weight: 600;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--spruce);
+      margin-bottom: 14px;
+    }
+
+    .demo-steps {
+      margin-top: 38px;
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 18px;
+      max-width: 1110px;
+    }
+
+    .demo-step {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--r-sheet);
+      padding: 22px 22px 24px;
+    }
+
+    .demo-step-num {
+      display: inline-block;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--spruce);
+      background: var(--spruce-soft);
+      border: 1px solid var(--spruce-border);
+      border-radius: var(--r-tag);
+      padding: 2px 8px;
+      margin-bottom: 12px;
+    }
+
+    .demo-step h3 {
+      font-size: 19px;
+      font-weight: 600;
+      color: var(--ink);
+      margin-bottom: 8px;
+    }
+
+    .demo-step p {
+      font-size: 15px;
+      line-height: 1.48;
+      color: var(--ink-secondary);
+    }
+
+    /* Slide 7: Proof & Verification */
+    .stat-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 16px;
+      margin-top: 6px;
+      margin-bottom: 22px;
+    }
+
+    .stat-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--r-sheet);
+      padding: 20px 22px;
+    }
+
+    .stat-num {
+      font-family: var(--font-mono);
+      font-size: 38px;
+      font-weight: 600;
+      color: var(--ink);
+      line-height: 1.1;
+      font-variant-numeric: tabular-nums;
+      margin-bottom: 6px;
+    }
+
+    .stat-num.accent {
+      color: var(--spruce);
+    }
+
+    .stat-title {
+      font-size: 15px;
+      font-weight: 600;
+      color: var(--ink);
+      margin-bottom: 4px;
+    }
+
+    .stat-detail {
+      font-size: 13.5px;
+      line-height: 1.4;
+      color: var(--ink-muted);
+    }
+
+    .deploy-grid {
+      display: grid;
+      grid-template-columns: 1.12fr 0.88fr;
+      gap: 18px;
+      max-width: 1110px;
+      margin-bottom: 24px;
+    }
+
+    .deploy-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--r-sheet);
+      padding: 18px 22px;
+    }
+
+    .deploy-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding-bottom: 12px;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 12px;
+    }
+
+    .deploy-head h3 {
+      font-size: 17px;
+      font-weight: 600;
+      color: var(--ink);
+    }
+
+    .kv-list {
+      display: grid;
+      gap: 9px;
+    }
+
+    .kv-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 12px;
+      font-size: 14px;
+    }
+
+    .kv-k {
+      color: var(--ink-muted);
+      font-weight: 500;
+      flex-shrink: 0;
+    }
+
+    .kv-v {
+      font-family: var(--font-mono);
+      font-size: 13px;
+      color: var(--ink);
+      text-align: right;
+      word-break: break-all;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .slot-pending {
+      color: var(--warn);
+      background: var(--warn-soft);
+      border: 1px solid var(--warn-border);
+      padding: 1px 6px;
+      border-radius: var(--r-tag);
+      font-size: 12px;
+    }
+
+    /* Slide 8: Closing */
+    .closing-wrap {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding-top: 12px;
+      padding-bottom: 26px;
+    }
+
+    .links-ledger {
+      max-width: 1080px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--r-sheet);
+      overflow: hidden;
+      margin-top: 24px;
+    }
+
+    .link-row {
+      display: grid;
+      grid-template-columns: 270px 1fr;
+      align-items: center;
+      padding: 16px 22px;
+      border-bottom: 1px solid var(--border);
+      gap: 18px;
+    }
+
+    .link-row:last-child {
+      border-bottom: none;
+    }
+
+    .link-label {
+      font-family: var(--font-mono);
+      font-size: 12.5px;
+      font-weight: 600;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--ink-muted);
+    }
+
+    .link-val {
+      font-family: var(--font-mono);
+      font-size: 15px;
+      font-weight: 500;
+      color: var(--spruce);
+      text-decoration: none;
+    }
+
+    .link-val:hover {
+      text-decoration: underline;
+    }
+
+    .closing-foot {
+      max-width: 1080px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding-top: 16px;
+      border-top: 1px solid var(--border);
+      font-size: 15px;
+      color: var(--ink-secondary);
+    }
+
+    /* Bottom-Left Archival HUD (strictly bottom-left; bottom-right stays 100% open for Camtasia webcam!) */
+    .deck-hud {
+      position: fixed;
+      left: 28px;
+      bottom: 16px;
+      z-index: 40;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: var(--ink-muted);
+      background: rgba(247, 245, 240, 0.92);
+      border: 1px solid var(--border);
+      border-radius: var(--r-ctrl);
+      padding: 5px 12px;
+      font-variant-numeric: tabular-nums;
+      user-select: none;
+    }
+
+    .hud-counter {
+      font-weight: 600;
+      color: var(--ink);
+    }
+
+    .hud-sep {
+      color: var(--border-secondary);
+    }
+
+    .hud-btn {
+      background: transparent;
+      border: 1px solid var(--border);
+      border-radius: var(--r-tag);
+      color: var(--ink-secondary);
+      font-family: var(--font-mono);
+      font-size: 11px;
+      padding: 2px 7px;
+      cursor: pointer;
+    }
+
+    .hud-btn:hover {
+      background: var(--surface-subtle);
+      border-color: var(--border-strong);
+      color: var(--ink);
+    }
+
+    .hud-btn:focus-visible {
+      outline: 2px solid var(--spruce);
+      outline-offset: 2px;
+    }
+
+    /* Optional Rehearsal Webcam PiP Safe-Zone Guide (toggle with 'G', OFF by default) */
+    .pip-guide {
+      position: fixed;
+      right: 16px;
+      bottom: 16px;
+      width: 260px;
+      height: 180px;
+      border: 2px dashed var(--neg);
+      border-radius: var(--r-sheet);
+      background: rgba(159, 18, 57, 0.06);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 12px;
+      z-index: 60;
+      pointer-events: none;
+    }
+
+    .pip-guide.is-visible {
+      display: flex;
+    }
+
+    .pip-guide span {
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      font-weight: 600;
+      line-height: 1.45;
+      color: var(--neg);
+    }
+  </style>
+</head>
+<body>
+  <div class="progress-track" aria-hidden="true">
+    <div class="progress-fill" id="progressFill"></div>
+  </div>
+
+  <main class="viewport" aria-live="polite">
+    <div class="stage" id="stage">
+
+      <!-- ═══════════════════════════════════════════════════════════════ -->
+      <!-- SLIDE 1: TITLE & THESIS                                         -->
+      <!-- ═══════════════════════════════════════════════════════════════ -->
+      <section class="slide is-active" data-slide="1" aria-label="Slide 1: Title and Thesis">
+        <header class="ledger-top">
+          <div class="kicker"><span class="kicker-strong">UHI11 HOOKATHON</span> &nbsp;·&nbsp; ACTIVE MANAGEMENT &amp; CURATION &nbsp;·&nbsp; HK-UHI11-1286</div>
+          <div class="meta-pills">
+            <span class="tag tag-spruce">UNISWAP V4 HOOK</span>
+            <span class="tag">LIVE ON UNICHAIN</span>
+          </div>
+        </header>
+
+        <div class="hero-block">
+          <div class="hero-brand-line">
+            <span style="display:inline-flex; align-items:center; justify-content:center; width:64px; height:64px; border-radius:6px; border:1.5px solid var(--spruce); background:var(--surface); color:var(--spruce); flex-shrink:0; transform:translateY(-8px);" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="34" height="34" fill="none">
+                <rect x="4" y="6.5" width="16" height="11" rx="1" stroke="currentColor" stroke-width="1.75"/>
+                <line x1="12" y1="3.5" x2="12" y2="20.5" stroke="currentColor" stroke-width="1.75"/>
+                <circle cx="12" cy="12" r="2.2" fill="currentColor"/>
+              </svg>
+            </span>
+            <h1>Leash</h1>
+            <span class="hero-thesis">Lease range selection, never custody.</span>
+          </div>
+          <p class="hero-lead">
+            Zero-swap, keeperless, oracle-free LP strategy delegation on Uniswap v4 — bounded by six per-LP on-chain guardrails, auto-rebalanced inside <code>afterSwap</code>, paid solely above holding, and replayable over 512 blocks on-chain.
+          </p>
+        </div>
+
+        <div class="pillars">
+          <div class="pillar">
+            <div class="pillar-num">01 / ZERO-SWAP</div>
+            <div class="pillar-title">Pure Range Strategies</div>
+            <div class="pillar-desc"><code>150k</code>-gas <code>staticcall</code> returns ticks only. Zero token custody, zero swaps, zero swap MEV.</div>
+          </div>
+          <div class="pillar">
+            <div class="pillar-num">02 / 6 GUARDRAILS</div>
+            <div class="pillar-title">Single-Slot LP Bounds</div>
+            <div class="pillar-desc">Width, drift, daily cap (kill-switch), min deployed share, and closed-block TWAP deviation in 128 bits.</div>
+          </div>
+          <div class="pillar">
+            <div class="pillar-num">03 / KEEPERLESS</div>
+            <div class="pillar-title">Unichain 1s Auto-Rebalance</div>
+            <div class="pillar-desc">Bounded round-robin queue inside <code>afterSwap</code> (max 2/swap, <code>500k</code> gas <code>try/catch</code> isolation).</div>
+          </div>
+          <div class="pillar">
+            <div class="pillar-num">04 / 1-UNIT SENTINEL</div>
+            <div class="pillar-title">True Counterfactual Fee</div>
+            <div class="pillar-desc">1-unit sentinel tracks exact holding fees at closed-block TWAP. Underperform or tie: 0 fee.</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ═══════════════════════════════════════════════════════════════ -->
+      <!-- SLIDE 2: THE LP DELEGATION BROKEN TRADE-OFF                     -->
+      <!-- ═══════════════════════════════════════════════════════════════ -->
+      <section class="slide" data-slide="2" aria-label="Slide 2: The LP Delegation Broken Trade-Off">
+        <header class="ledger-top">
+          <div class="kicker">01 / PROBLEM &amp; COMPARISON &nbsp;·&nbsp; WHY EXISTING LP DELEGATION BREAKS</div>
+          <div class="meta-pills">
+            <span class="tag">POOLED VAULTS VS MANUAL LP VS LEASH</span>
+          </div>
+        </header>
+
+        <h2>The LP delegation <span class="serif-italic">broken trade-off.</span></h2>
+        <p class="subtitle">Today, LPs either surrender custody to vaults that swap into MEV and tax gross fees — or rebalance manually and fall out of range.</p>
+
+        <table class="compare-table" role="table">
+          <thead>
+            <tr>
+              <th>Dimension</th>
+              <th>Pooled Vaults<br /><span style="font-weight:400; color:#605C54;">Arrakis · Gamma · Charm</span></th>
+              <th>Manual LP &amp; Keeper Hooks<br /><span style="font-weight:400; color:#605C54;">Self-managed · Bot auctions</span></th>
+              <th class="col-leash">Leash<br /><span style="font-weight:400; color:#E6F1EA;">Uniswap v4 Native Hook</span></th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td class="col-dim">Custody &amp; Swap Risk<span class="dim-sub">Where funds live</span></td>
+              <td class="col-other">Pooled vault custody; swap-based rebalancers expose LPs to sandwich MEV and slippage.</td>
+              <td class="col-other">Self-custody goes out of range during volatility; keeper hooks rely on external triggers.</td>
+              <td class="col-leash"><strong>Per-LP isolated salt</strong> inside <code>PoolManager</code>. <strong>Zero-swap redeploy</strong> bounded by 6 LP-owned guardrails.</td>
+            </tr>
+            <tr>
+              <td class="col-dim">Infrastructure<span class="dim-sub">Execution &amp; pricing</span></td>
+              <td class="col-other">Off-chain keepers, privileged bots, and centralized strategy ops.</td>
+              <td class="col-other">Manual monitoring, external keepers, or external price oracle dependencies.</td>
+              <td class="col-leash"><strong>Keeperless <code>afterSwap</code></strong> queue (gas-bounded) + <strong>oracle-free in-memory TWAP</strong> on Unichain 1s blocks.</td>
+            </tr>
+            <tr>
+              <td class="col-dim">Fee Alignment<span class="dim-sub">When authors get paid</span></td>
+              <td class="col-other">Flat % cut of gross swap fees — charged even when the vault loses to holding.</td>
+              <td class="col-other">Gross yield cuts or keeper auction value leakage.</td>
+              <td class="col-leash"><strong>Exact 1-unit sentinel benchmark</strong> valued at TWAP. Paid only on excess above holding (0 fee on loss/tie).</td>
+            </tr>
+            <tr>
+              <td class="col-dim">Pre-Deposit Trust<span class="dim-sub">How LPs verify claims</span></td>
+              <td class="col-other">Off-chain marketing charts that can't test the LP's own risk bounds.</td>
+              <td class="col-other">Unverifiable historical claims with no shared execution code.</td>
+              <td class="col-leash"><strong>On-chain 512-block <code>Backtester.compare()</code></strong> running identical <code>GuardrailsLib</code> + live W/T/L ledger.</td>
+            </tr>
+          </tbody>
+        </table>
+
+        <div class="safe-bottom-band">
+          <div class="sheet-subtle" style="padding:12px 18px; display:flex; align-items:center; justify-content:space-between; gap:18px;">
+            <span class="mono" style="font-size:13px; font-weight:600; color:var(--spruce);">NO ADMIN KEY · PERMISSIONLESS STRATEGY MIGRATION</span>
+            <span style="font-size:14px; color:var(--ink-secondary);">LPs keep instant control via <code>setGuardrails</code> (<code>maxMovesPerDay = 0</code> kill-switch), <code>migrate</code>, and <code>withdraw</code>.</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- ═══════════════════════════════════════════════════════════════ -->
+      <!-- SLIDE 3: ARCHITECTURE DIAGRAM                                   -->
+      <!-- ═══════════════════════════════════════════════════════════════ -->
+      <section class="slide" data-slide="3" aria-label="Slide 3: Execution Architecture Diagram">
+        <header class="ledger-top">
+          <div class="kicker">02 / ARCHITECTURE &nbsp;·&nbsp; ZERO-SWAP EXECUTION INSIDE UNISWAP V4</div>
+          <div class="meta-pills">
+            <span class="tag tag-spruce">150K STATICCALL</span>
+            <span class="tag tag-slate">128-BIT GUARDRAILS</span>
+            <span class="tag">248-BIT TELEMETRY SLOT</span>
+          </div>
+        </header>
+
+        <h2>Zero-swap delegation inside <span class="serif-italic">PoolManager.</span></h2>
+
+        <div class="diagram-frame">
+          <svg viewBox="0 0 1200 495" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Leash architecture flow">
+            <defs>
+              <marker id="s3-spruce" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+                <path d="M 1 1.5 L 9 5 L 1 8.5 z" fill="#14532D"/>
+              </marker>
+              <marker id="s3-ink" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+                <path d="M 1 1.5 L 9 5 L 1 8.5 z" fill="#857E71"/>
+              </marker>
+              <marker id="s3-slate" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+                <path d="M 1 1.5 L 9 5 L 1 8.5 z" fill="#1E4068"/>
+              </marker>
+            </defs>
+
+            <rect x="0.75" y="0.75" width="1198.5" height="493.5" rx="6" fill="#FFFFFF" stroke="#DCD6C9" stroke-width="1.25"/>
+
+            <!-- Column 1: Swapper + PoolManager + LP -->
+            <rect x="24" y="24" width="204" height="110" rx="6" fill="#FAF9F5" stroke="#DCD6C9" stroke-width="1.25"/>
+            <text x="40" y="48" font-family="IBM Plex Mono, monospace" font-size="10.5" font-weight="600" fill="#605C54" letter-spacing="0.08em">01 / ORGANIC FLOW</text>
+            <text x="40" y="70" font-family="Instrument Sans, sans-serif" font-size="15" font-weight="600" fill="#161614">Swapper &amp; V4Quoter</text>
+            <text x="40" y="94" font-family="IBM Plex Mono, monospace" font-size="11" fill="#161614">swap() / quoteExact()</text>
+            <text x="40" y="116" font-family="Instrument Sans, sans-serif" font-size="11.5" fill="#605C54">Never reverts on strategy error</text>
+
+            <rect x="24" y="164" width="204" height="162" rx="6" fill="#FFFFFF" stroke="#857E71" stroke-width="1.5"/>
+            <rect x="24" y="164" width="204" height="28" rx="6" fill="#EFECE4"/>
+            <line x1="24" y1="192" x2="228" y2="192" stroke="#DCD6C9"/>
+            <text x="40" y="182" font-family="IBM Plex Mono, monospace" font-size="10.5" font-weight="600" fill="#47443E" letter-spacing="0.08em">CANONICAL SINGLETON</text>
+            <text x="40" y="218" font-family="Instrument Sans, sans-serif" font-size="14.5" font-weight="600" fill="#161614">Uniswap v4 PoolManager</text>
+            <text x="40" y="240" font-family="Instrument Sans, sans-serif" font-size="12" fill="#47443E">Already unlocked on swap</text>
+            <rect x="38" y="256" width="176" height="54" rx="4" fill="#E6F1EA" stroke="#A3CBB3"/>
+            <text x="50" y="278" font-family="IBM Plex Mono, monospace" font-size="10.5" font-weight="600" fill="#14532D">Per-LP Isolated Salt</text>
+            <text x="50" y="297" font-family="Instrument Sans, sans-serif" font-size="11.5" fill="#47443E">Active LP + 1-Unit Sentinel</text>
+
+            <rect x="24" y="394" width="204" height="82" rx="6" fill="#EFECE4" stroke="#DCD6C9"/>
+            <text x="40" y="415" font-family="IBM Plex Mono, monospace" font-size="10" font-weight="600" fill="#605C54" letter-spacing="0.08em">LP SOVEREIGNTY</text>
+            <text x="40" y="435" font-family="Instrument Sans, sans-serif" font-size="14.5" font-weight="600" fill="#161614">LP Owner Controls</text>
+            <text x="40" y="454" font-family="IBM Plex Mono, monospace" font-size="10.5" fill="#47443E">deposit · setGuardrails</text>
+            <text x="40" y="469" font-family="IBM Plex Mono, monospace" font-size="10.5" fill="#47443E">migrate · withdraw</text>
+
+            <line x1="126" y1="134" x2="126" y2="161" stroke="#857E71" stroke-width="1.5" marker-end="url(#s3-ink)"/>
+            <line x1="228" y1="224" x2="288" y2="224" stroke="#14532D" stroke-width="1.8" marker-end="url(#s3-spruce)"/>
+            <text x="259" y="213" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="9.5" font-weight="600" fill="#14532D">afterSwap</text>
+
+            <!-- Column 2: LeashHook Core -->
+            <rect x="292" y="24" width="598" height="330" rx="6" fill="#FFFFFF" stroke="#857E71" stroke-width="1.5"/>
+            <rect x="292" y="24" width="598" height="34" rx="6" fill="#14532D"/>
+            <text x="310" y="45" font-family="IBM Plex Mono, monospace" font-size="12" font-weight="600" fill="#FFFFFF" letter-spacing="0.05em">LEASHHOOK.SOL  (22,268 B · NON-CUSTODIAL · ZERO SWAPS)</text>
+
+            <!-- 02 Telemetry -->
+            <rect x="310" y="74" width="268" height="122" rx="4" fill="#E8EEF5" stroke="#B4C5D9"/>
+            <text x="324" y="96" font-family="IBM Plex Mono, monospace" font-size="10.5" font-weight="600" fill="#1E4068" letter-spacing="0.07em">02 / TELEMETRY &amp; 1-BLOCK LAG</text>
+            <text x="324" y="118" font-family="Instrument Sans, sans-serif" font-size="14.5" font-weight="600" fill="#161614">512-Slot Ring + In-Memory TWAP</text>
+            <text x="324" y="140" font-family="IBM Plex Mono, monospace" font-size="10.5" fill="#1E4068">248 bits/slot: ts · tick · fg0 · fg1</text>
+            <text x="324" y="161" font-family="Instrument Sans, sans-serif" font-size="12" fill="#47443E">Ignores same-block swaps (anti-sandwich)</text>
+            <text x="324" y="180" font-family="Instrument Sans, sans-serif" font-size="12" fill="#47443E">Zero external price oracle required</text>
+
+            <!-- 03 Guardrails -->
+            <rect x="310" y="214" width="268" height="122" rx="4" fill="#FBF3E2" stroke="#DFC48F"/>
+            <text x="324" y="236" font-family="IBM Plex Mono, monospace" font-size="10.5" font-weight="600" fill="#92400E" letter-spacing="0.07em">03 / 6 PER-LP GUARDRAILS (128b)</text>
+            <text x="324" y="258" font-family="Instrument Sans, sans-serif" font-size="14.5" font-weight="600" fill="#161614">Single-Slot Hard Constraints</text>
+            <text x="324" y="280" font-family="IBM Plex Mono, monospace" font-size="10.5" fill="#92400E">minWidth · maxWidth · maxDrift</text>
+            <text x="324" y="300" font-family="IBM Plex Mono, monospace" font-size="10.5" fill="#92400E">maxMovesPerDay (0 = kill-switch)</text>
+            <text x="324" y="320" font-family="IBM Plex Mono, monospace" font-size="10.5" fill="#92400E">minDeployedBps · maxTwapDeviation</text>
+
+            <!-- 04 Queue -->
+            <rect x="604" y="74" width="268" height="122" rx="4" fill="#E6F1EA" stroke="#A3CBB3"/>
+            <text x="618" y="96" font-family="IBM Plex Mono, monospace" font-size="10.5" font-weight="600" fill="#14532D" letter-spacing="0.07em">04 / KEEPERLESS AUTO-QUEUE</text>
+            <text x="618" y="118" font-family="Instrument Sans, sans-serif" font-size="14.5" font-weight="600" fill="#161614">Bounded Round-Robin Loop</text>
+            <text x="618" y="140" font-family="IBM Plex Mono, monospace" font-size="10.5" fill="#14532D">try _tryAutoRebalance{500k}(id)</text>
+            <text x="618" y="161" font-family="Instrument Sans, sans-serif" font-size="12" fill="#47443E">Max 2 moves / 4 checks per swap</text>
+            <text x="618" y="180" font-family="Instrument Sans, sans-serif" font-size="12" fill="#47443E">O(1) swap-and-pop · poke() fallback</text>
+
+            <!-- 05 Zero-swap redeploy -->
+            <rect x="604" y="214" width="268" height="122" rx="4" fill="#FAF9F5" stroke="#DCD6C9"/>
+            <text x="618" y="236" font-family="IBM Plex Mono, monospace" font-size="10.5" font-weight="600" fill="#14532D" letter-spacing="0.07em">05 / ZERO-SWAP REDEPLOY</text>
+            <text x="618" y="258" font-family="Instrument Sans, sans-serif" font-size="14.5" font-weight="600" fill="#161614">Redeploy + 1-Unit Sentinel</text>
+            <text x="618" y="280" font-family="Instrument Sans, sans-serif" font-size="12" fill="#47443E">Remove old liquidity → mint max L</text>
+            <text x="618" y="300" font-family="Instrument Sans, sans-serif" font-size="12" fill="#47443E">No token swap; remainder stays idle</text>
+            <text x="618" y="320" font-family="IBM Plex Mono, monospace" font-size="10.5" fill="#14532D">Sentinel tracks exact hold benchmark</text>
+
+            <line x1="578" y1="134" x2="601" y2="134" stroke="#14532D" stroke-width="1.6" marker-end="url(#s3-spruce)"/>
+            <line x1="738" y1="196" x2="738" y2="211" stroke="#14532D" stroke-width="1.6" marker-end="url(#s3-spruce)"/>
+            <line x1="578" y1="274" x2="601" y2="274" stroke="#14532D" stroke-width="1.6" marker-end="url(#s3-spruce)"/>
+
+            <!-- Feedback to PoolManager (routed cleanly between PoolManager and LP Owner Controls) -->
+            <path d="M 738 336 L 738 370 L 184 370 L 184 330" fill="none" stroke="#14532D" stroke-width="1.8" marker-end="url(#s3-spruce)"/>
+            <text x="530" y="388" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="11" font-weight="500" fill="#14532D">Zero-swap modifyLiquidity() + settle() inside already-unlocked PoolManager</text>
+
+            <!-- Column 3: Strategies -->
+            <rect x="932" y="24" width="244" height="330" rx="6" fill="#FAF9F5" stroke="#DCD6C9" stroke-width="1.25"/>
+            <rect x="932" y="24" width="244" height="34" rx="6" fill="#EFECE4"/>
+            <line x1="932" y1="58" x2="1176" y2="58" stroke="#DCD6C9"/>
+            <text x="948" y="45" font-family="IBM Plex Mono, monospace" font-size="11" font-weight="600" fill="#47443E" letter-spacing="0.07em">ISTRATEGY (PURE VIEW)</text>
+            <text x="948" y="82" font-family="IBM Plex Mono, monospace" font-size="11" font-weight="600" fill="#14532D">staticcall { gas: 150k }</text>
+            <text x="948" y="100" font-family="IBM Plex Mono, monospace" font-size="11" fill="#161614">→ (move, tickLo, tickHi)</text>
+            <line x1="948" y1="112" x2="1160" y2="112" stroke="#DCD6C9"/>
+
+            <rect x="948" y="126" width="212" height="62" rx="4" fill="#EFECE4" stroke="#DCD6C9"/>
+            <circle cx="964" cy="148" r="4.5" fill="#6B655B"/>
+            <text x="976" y="152" font-family="Instrument Sans, sans-serif" font-size="13.5" font-weight="600" fill="#161614">HoldStrategy</text>
+            <text x="964" y="174" font-family="Instrument Sans, sans-serif" font-size="11.5" fill="#605C54">0% fee · control benchmark</text>
+
+            <rect x="948" y="200" width="212" height="64" rx="4" fill="#E6F1EA" stroke="#A3CBB3"/>
+            <circle cx="964" cy="222" r="4.5" fill="#14532D"/>
+            <text x="976" y="226" font-family="Instrument Sans, sans-serif" font-size="13.5" font-weight="600" fill="#161614">TrailingRangeStrategy</text>
+            <text x="964" y="248" font-family="Instrument Sans, sans-serif" font-size="11.5" fill="#47443E">Fixed-width zero-swap trail</text>
+
+            <rect x="948" y="276" width="212" height="64" rx="4" fill="#E8EEF5" stroke="#B4C5D9"/>
+            <circle cx="964" cy="298" r="4.5" fill="#1E4068"/>
+            <text x="976" y="302" font-family="Instrument Sans, sans-serif" font-size="13.5" font-weight="600" fill="#161614">VolatilityWidthStrategy</text>
+            <text x="964" y="324" font-family="Instrument Sans, sans-serif" font-size="11.5" fill="#47443E">History-aware width via ticks[]</text>
+
+            <line x1="890" y1="130" x2="929" y2="130" stroke="#14532D" stroke-width="1.6" marker-end="url(#s3-spruce)"/>
+            <line x1="929" y1="158" x2="890" y2="158" stroke="#857E71" stroke-width="1.5" marker-end="url(#s3-ink)"/>
+
+            <!-- 06 Backtester -->
+            <rect x="292" y="408" width="884" height="64" rx="6" fill="#E8EEF5" stroke="#B4C5D9"/>
+            <text x="312" y="432" font-family="IBM Plex Mono, monospace" font-size="11" font-weight="600" fill="#1E4068" letter-spacing="0.07em">06 / ON-CHAIN REPLAY — BACKTESTER.COMPARE()</text>
+            <text x="312" y="454" font-family="Instrument Sans, sans-serif" font-size="13.5" font-weight="500" fill="#161614">Scores up to 8 strategies over 512 recorded blocks through identical GuardrailsLib, StrategyInputLib &amp; TWAP math</text>
+            <text x="1156" y="432" text-anchor="end" font-family="IBM Plex Mono, monospace" font-size="11" font-weight="600" fill="#1E4068">+ Live W / T / L</text>
+            <line x1="228" y1="438" x2="289" y2="438" stroke="#1E4068" stroke-width="1.5" stroke-dasharray="5 3" marker-end="url(#s3-slate)"/>
+          </svg>
+        </div>
+
+        <div class="strip-grid">
+          <div class="strip-card">
+            <div class="strip-label">STRATEGY PRIVILEGE</div>
+            <div class="strip-val">Read-only staticcall</div>
+            <div class="strip-sub">No custody, no token approvals, no swaps</div>
+          </div>
+          <div class="strip-card">
+            <div class="strip-label">GUARDRAIL STORAGE</div>
+            <div class="strip-val">1 slot (128 bits)</div>
+            <div class="strip-sub">Enforced identically live &amp; in Backtester</div>
+          </div>
+          <div class="strip-card">
+            <div class="strip-label">HISTORY-AWARE ADAPTION</div>
+            <div class="strip-val">StrategyInput.ticks[]</div>
+            <div class="strip-sub">Widens in chaos, tightens in calm markets</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ═══════════════════════════════════════════════════════════════ -->
+      <!-- SLIDE 4: 1-UNIT SENTINEL COUNTERFACTUAL FEE & TWAP DEFENSE      -->
+      <!-- ═══════════════════════════════════════════════════════════════ -->
+      <section class="slide" data-slide="4" aria-label="Slide 4: 1-Unit Sentinel Counterfactual Fee and TWAP Defense">
+        <header class="ledger-top">
+          <div class="kicker">03 / FEE ALIGNMENT &amp; ORACLE-FREE SECURITY &nbsp;·&nbsp; EXACT COUNTERFACTUAL BENCHMARK</div>
+          <div class="meta-pills">
+            <span class="tag tag-slate">1-UNIT SENTINEL</span>
+            <span class="tag tag-spruce">0 FEE ON LOSS OR TIE</span>
+            <span class="tag">CLOSED-BLOCK TWAP</span>
+          </div>
+        </header>
+
+        <h2>Paid only above holding — <span class="serif-italic">zero external oracle.</span></h2>
+
+        <div class="diagram-frame">
+          <svg viewBox="0 0 1200 440" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="1-unit sentinel counterfactual benchmark and closed-block TWAP valuation">
+            <defs>
+              <marker id="s4-spruce" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+                <path d="M 1 1.5 L 9 5 L 1 8.5 z" fill="#14532D"/>
+              </marker>
+              <marker id="s4-slate" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+                <path d="M 1 1.5 L 9 5 L 1 8.5 z" fill="#1E4068"/>
+              </marker>
+            </defs>
+
+            <rect x="0.75" y="0.75" width="1198.5" height="438.5" rx="6" fill="#FFFFFF" stroke="#DCD6C9" stroke-width="1.25"/>
+
+            <!-- Deposit Split -->
+            <rect x="28" y="114" width="218" height="202" rx="6" fill="#FAF9F5" stroke="#857E71" stroke-width="1.5"/>
+            <text x="44" y="142" font-family="IBM Plex Mono, monospace" font-size="10.5" font-weight="600" fill="#605C54" letter-spacing="0.08em">ON DEPOSIT / MIGRATE</text>
+            <text x="44" y="168" font-family="Instrument Sans, sans-serif" font-size="16" font-weight="600" fill="#161614">Reserve 1-Unit Sentinel</text>
+            <line x1="44" y1="182" x2="230" y2="182" stroke="#DCD6C9"/>
+            <text x="44" y="208" font-family="IBM Plex Mono, monospace" font-size="12" fill="#161614">L_active = L</text>
+            <text x="44" y="232" font-family="IBM Plex Mono, monospace" font-size="12" font-weight="600" fill="#1E4068">L_sentinel = 1</text>
+            <text x="44" y="256" font-family="IBM Plex Mono, monospace" font-size="11.5" fill="#605C54">benchL = L + 1</text>
+            <text x="44" y="286" font-family="Instrument Sans, sans-serif" font-size="11.5" fill="#605C54">No funding underflow on wide</text>
+            <text x="44" y="302" font-family="Instrument Sans, sans-serif" font-size="11.5" fill="#605C54">or decimal-mismatched pools</text>
+
+            <!-- Connectors -->
+            <path d="M 246 172 L 284 172 L 284 112 L 316 112" fill="none" stroke="#14532D" stroke-width="1.8" marker-end="url(#s4-spruce)"/>
+            <path d="M 246 258 L 284 258 L 284 316 L 316 316" fill="none" stroke="#1E4068" stroke-width="1.8" marker-end="url(#s4-slate)"/>
+
+            <!-- Track A: Active Position -->
+            <rect x="320" y="34" width="444" height="162" rx="6" fill="#E6F1EA" stroke="#A3CBB3" stroke-width="1.25"/>
+            <text x="338" y="60" font-family="IBM Plex Mono, monospace" font-size="11" font-weight="600" fill="#14532D" letter-spacing="0.07em">TRACK A — ACTIVE MANAGED POSITION</text>
+            <text x="338" y="84" font-family="Instrument Sans, sans-serif" font-size="16" font-weight="600" fill="#161614">Zero-Swap Range Progression</text>
+            <rect x="338" y="102" width="116" height="36" rx="4" fill="#FFFFFF" stroke="#A3CBB3"/>
+            <text x="396" y="125" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="11.5" fill="#161614">[-120, +120]</text>
+            <line x1="454" y1="120" x2="480" y2="120" stroke="#14532D" stroke-width="1.6" marker-end="url(#s4-spruce)"/>
+            <rect x="484" y="102" width="116" height="36" rx="4" fill="#FFFFFF" stroke="#14532D" stroke-width="1.5"/>
+            <text x="542" y="125" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="11.5" font-weight="600" fill="#14532D">[+60, +300]</text>
+            <line x1="600" y1="120" x2="626" y2="120" stroke="#14532D" stroke-width="1.6" marker-end="url(#s4-spruce)"/>
+            <rect x="630" y="102" width="116" height="36" rx="4" fill="#FFFFFF" stroke="#A3CBB3"/>
+            <text x="688" y="125" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="11.5" fill="#161614">fees + idle</text>
+            <text x="338" y="170" font-family="Instrument Sans, sans-serif" font-size="13" fill="#47443E">Actual Value = active principal + accrued swap fees + idle balances</text>
+
+            <!-- Track B: Sentinel -->
+            <rect x="320" y="232" width="444" height="170" rx="6" fill="#E8EEF5" stroke="#B4C5D9" stroke-width="1.25"/>
+            <text x="338" y="258" font-family="IBM Plex Mono, monospace" font-size="11" font-weight="600" fill="#1E4068" letter-spacing="0.07em">TRACK B — 1-UNIT SENTINEL ("DID NOTHING")</text>
+            <text x="338" y="282" font-family="Instrument Sans, sans-serif" font-size="16" font-weight="600" fill="#161614">Keeps Starting Boundary Ticks Initialized</text>
+            <rect x="338" y="300" width="408" height="40" rx="4" fill="#FFFFFF" stroke="#B4C5D9"/>
+            <text x="352" y="324" font-family="IBM Plex Mono, monospace" font-size="11.5" font-weight="500" fill="#1E4068">salt = keccak256("leash.bench", id)  ·  [benchLo, benchHi]</text>
+            <text x="338" y="368" font-family="Instrument Sans, sans-serif" font-size="13" fill="#47443E">Exact Uniswap v4 feeGrowthInside scaled to full benchLiquidity</text>
+            <text x="338" y="388" font-family="Instrument Sans, sans-serif" font-size="12.5" fill="#605C54">Zero external oracle · Exact v4 math · Permissionless migration</text>
+
+            <!-- Converge -->
+            <path d="M 764 112 L 796 112 L 796 184 L 820 184" fill="none" stroke="#14532D" stroke-width="1.8" marker-end="url(#s4-spruce)"/>
+            <path d="M 764 316 L 796 316 L 796 248 L 820 248" fill="none" stroke="#1E4068" stroke-width="1.8" marker-end="url(#s4-slate)"/>
+
+            <!-- TWAP Valuation Box -->
+            <rect x="824" y="34" width="348" height="368" rx="6" fill="#FFFFFF" stroke="#857E71" stroke-width="1.5"/>
+            <rect x="824" y="34" width="348" height="36" rx="6" fill="#1E4068"/>
+            <text x="842" y="57" font-family="IBM Plex Mono, monospace" font-size="11.5" font-weight="600" fill="#FFFFFF" letter-spacing="0.06em">CLOSED-BLOCK IN-MEMORY TWAP</text>
+
+            <text x="842" y="96" font-family="IBM Plex Mono, monospace" font-size="11.5" font-weight="600" fill="#1E4068">valuationSqrtPriceX96(closedObs)</text>
+            <text x="842" y="118" font-family="Instrument Sans, sans-serif" font-size="13" fill="#47443E">Values actual &amp; benchmark at closed TWAP,</text>
+            <text x="842" y="136" font-family="Instrument Sans, sans-serif" font-size="13" fill="#47443E">blocking same-block spot fee manipulation.</text>
+            <line x1="842" y1="154" x2="1154" y2="154" stroke="#DCD6C9"/>
+
+            <rect x="842" y="172" width="312" height="64" rx="4" fill="#E6F1EA" stroke="#A3CBB3"/>
+            <text x="856" y="194" font-family="IBM Plex Mono, monospace" font-size="11.5" font-weight="600" fill="#14532D">WIN: actual - bench &gt; dustBand</text>
+            <text x="856" y="216" font-family="Instrument Sans, sans-serif" font-size="12.5" fill="#47443E">Author earns perfFeeBps (≤20%) on excess</text>
+
+            <rect x="842" y="246" width="312" height="62" rx="4" fill="#FBF3E2" stroke="#DFC48F"/>
+            <text x="856" y="268" font-family="IBM Plex Mono, monospace" font-size="11.5" font-weight="600" fill="#92400E">TIE: |Δ| ≤ (3 wei t0 + 4 wei t1)</text>
+            <text x="856" y="290" font-family="Instrument Sans, sans-serif" font-size="12.5" fill="#47443E">0 fee · untouched positions never pollute W/L</text>
+
+            <rect x="842" y="318" width="312" height="64" rx="4" fill="#FCECEE" stroke="#E4B4BE"/>
+            <text x="856" y="340" font-family="IBM Plex Mono, monospace" font-size="11.5" font-weight="600" fill="#9F1239">LOSS: actual &lt; bench</text>
+            <text x="856" y="362" font-family="Instrument Sans, sans-serif" font-size="12.5" fill="#47443E">0 fee · LP keeps 100% · Loss recorded</text>
+          </svg>
+        </div>
+
+        <div class="strip-grid">
+          <div class="strip-card">
+            <div class="strip-label">CHOPPY MARKET PROOF</div>
+            <div class="strip-val" style="color:var(--pos);">Trailing +0.91% · Vol +0.43%</div>
+            <div class="strip-sub">Both beat sentinel (1W / 0L), 10% excess fee</div>
+          </div>
+          <div class="strip-card">
+            <div class="strip-label">SHARP REVERSAL (0 → 310 → -310)</div>
+            <div class="strip-val" style="color:var(--neg);">Trailing -1.79% → 0.00 FEE</div>
+            <div class="strip-sub">Volatility widens defensively (20.624 vs 20.623)</div>
+          </div>
+          <div class="strip-card">
+            <div class="strip-label">SAME-BLOCK +1500 SPOT ATTACK</div>
+            <div class="strip-val" style="color:var(--slate);">0 wei valuation drift</div>
+            <div class="strip-sub">TWAP price &amp; author payout bit-for-bit identical</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ═══════════════════════════════════════════════════════════════ -->
+      <!-- SLIDE 5: KEEPERLESS AUTO-REBALANCE ON UNICHAIN 1S BLOCKS        -->
+      <!-- ═══════════════════════════════════════════════════════════════ -->
+      <section class="slide" data-slide="5" aria-label="Slide 5: Keeperless Auto-Rebalance on Unichain 1-Second Blocks">
+        <header class="ledger-top">
+          <div class="kicker">04 / UNICHAIN SYNERGY &amp; SAFETY &nbsp;·&nbsp; KEEPERLESS BOUNDED AUTO-REBALANCING</div>
+          <div class="meta-pills">
+            <span class="tag tag-spruce">1s UNICHAIN BLOCKS</span>
+            <span class="tag tag-slate">500K GAS TRY/CATCH</span>
+            <span class="tag">V4QUOTER SAFE</span>
+          </div>
+        </header>
+
+        <h2>Keeperless execution built for <span class="serif-italic">Unichain 1s blocks.</span></h2>
+
+        <div class="diagram-frame">
+          <svg viewBox="0 0 1200 440" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Unichain 1-second block closed telemetry lag and bounded afterSwap auto-rebalance">
+            <defs>
+              <marker id="s5-spruce" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+                <path d="M 1 1.5 L 9 5 L 1 8.5 z" fill="#14532D"/>
+              </marker>
+              <marker id="s5-ink" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+                <path d="M 1 1.5 L 9 5 L 1 8.5 z" fill="#857E71"/>
+              </marker>
+            </defs>
+
+            <rect x="0.75" y="0.75" width="1198.5" height="438.5" rx="6" fill="#FFFFFF" stroke="#DCD6C9" stroke-width="1.25"/>
+
+            <!-- Block N -->
+            <rect x="28" y="34" width="326" height="202" rx="6" fill="#FAF9F5" stroke="#DCD6C9" stroke-width="1.25"/>
+            <rect x="28" y="34" width="326" height="32" rx="6" fill="#EFECE4"/>
+            <line x1="28" y1="66" x2="354" y2="66" stroke="#DCD6C9"/>
+            <text x="44" y="54" font-family="IBM Plex Mono, monospace" font-size="11" font-weight="600" fill="#47443E">BLOCK N  (T = 0.0s)</text>
+            <text x="338" y="54" text-anchor="end" font-family="IBM Plex Mono, monospace" font-size="10.5" font-weight="600" fill="#9F1239">ANTI-SANDWICH</text>
+
+            <text x="44" y="96" font-family="Instrument Sans, sans-serif" font-size="16" font-weight="600" fill="#161614">Organic Swap Updates Pool</text>
+            <text x="44" y="120" font-family="Instrument Sans, sans-serif" font-size="13" fill="#47443E">Writes 1 storage slot (248 bits) in ring:</text>
+            <text x="44" y="140" font-family="IBM Plex Mono, monospace" font-size="11.5" fill="#605C54">(timestamp, tick, fg0X64, fg1X64)</text>
+
+            <rect x="44" y="158" width="294" height="60" rx="4" fill="#FCECEE" stroke="#E4B4BE"/>
+            <text x="58" y="180" font-family="IBM Plex Mono, monospace" font-size="11.5" font-weight="600" fill="#9F1239">obs.ts == block.timestamp → skipped</text>
+            <text x="58" y="202" font-family="Instrument Sans, sans-serif" font-size="12" fill="#47443E">Same-block swaps can never steer ranges</text>
+
+            <!-- 1.0s Unichain link -->
+            <line x1="354" y1="135" x2="428" y2="135" stroke="#14532D" stroke-width="2" marker-end="url(#s5-spruce)"/>
+            <rect x="360" y="98" width="62" height="26" rx="3" fill="#14532D"/>
+            <text x="391" y="115" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="12" font-weight="600" fill="#FFFFFF">1.0 s</text>
+            <text x="391" y="158" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="10" fill="#605C54">Unichain</text>
+
+            <!-- Block N+1 -->
+            <rect x="432" y="34" width="398" height="202" rx="6" fill="#E6F1EA" stroke="#A3CBB3" stroke-width="1.25"/>
+            <rect x="432" y="34" width="398" height="32" rx="6" fill="#14532D"/>
+            <text x="448" y="54" font-family="IBM Plex Mono, monospace" font-size="11" font-weight="600" fill="#FFFFFF" letter-spacing="0.05em">BLOCK N + 1  (T = 1.0s — CLOSED BLOCK CONFIRMED)</text>
+
+            <text x="448" y="96" font-family="Instrument Sans, sans-serif" font-size="16" font-weight="600" fill="#161614">Bounded Round-Robin inside _afterSwap</text>
+            <text x="448" y="120" font-family="IBM Plex Mono, monospace" font-size="10.5" font-weight="600" fill="#14532D">try this._tryAutoRebalance{gas: 500k}(id) {} catch {}</text>
+            <text x="448" y="146" font-family="Instrument Sans, sans-serif" font-size="13" fill="#47443E">• Caps overhead at max 2 moves / 4 checks per swap</text>
+            <text x="448" y="168" font-family="Instrument Sans, sans-serif" font-size="13" fill="#47443E">• EIP-150 gas isolation catches OOG, reverts &amp; return-bombs</text>
+            <text x="448" y="190" font-family="Instrument Sans, sans-serif" font-size="13" fill="#47443E">• Prevents eth_estimateGas starvation on live RPCs</text>
+            <text x="448" y="218" font-family="IBM Plex Mono, monospace" font-size="10.5" font-weight="600" fill="#14532D">Proof: 0x7fadeb70...bff0e · 2 moves · 616k gas · 0 poke</text>
+
+            <!-- Connector -->
+            <line x1="830" y1="135" x2="862" y2="135" stroke="#857E71" stroke-width="1.6" marker-end="url(#s5-ink)"/>
+
+            <!-- Liveness Guarantee -->
+            <rect x="866" y="34" width="306" height="202" rx="6" fill="#FFFFFF" stroke="#857E71" stroke-width="1.5"/>
+            <rect x="866" y="34" width="306" height="32" rx="6" fill="#E8EEF5"/>
+            <line x1="866" y1="66" x2="1172" y2="66" stroke="#DCD6C9"/>
+            <text x="882" y="54" font-family="IBM Plex Mono, monospace" font-size="11" font-weight="600" fill="#1E4068">SWAP &amp; V4QUOTER LIVENESS</text>
+
+            <text x="882" y="96" font-family="Instrument Sans, sans-serif" font-size="15.5" font-weight="600" fill="#161614">Hostile Strategy Immunity</text>
+            <text x="882" y="122" font-family="Instrument Sans, sans-serif" font-size="13" fill="#47443E">✓ Reverting strategy → skipped</text>
+            <text x="882" y="144" font-family="Instrument Sans, sans-serif" font-size="13" fill="#47443E">✓ Infinite loop / OOG → 150k cap</text>
+            <text x="882" y="166" font-family="Instrument Sans, sans-serif" font-size="13" fill="#47443E">✓ Return-bomb payload → isolated</text>
+            <line x1="882" y1="184" x2="1156" y2="184" stroke="#DCD6C9"/>
+            <text x="882" y="206" font-family="IBM Plex Mono, monospace" font-size="11.5" font-weight="600" fill="#1E4068">V4Quoter: 5/5 tests pass</text>
+            <text x="882" y="224" font-family="Instrument Sans, sans-serif" font-size="12" fill="#605C54">Exact quotes on idle, due &amp; native ETH</text>
+
+            <!-- Bottom Defense Band inside SVG: TWAP Spike Defense -->
+            <rect x="28" y="264" width="1144" height="148" rx="6" fill="#EFECE4" stroke="#DCD6C9"/>
+            <text x="48" y="290" font-family="IBM Plex Mono, monospace" font-size="11" font-weight="600" fill="#47443E" letter-spacing="0.08em">TWO-LAYER FLASH SPIKE DEFENSE  (1-BLOCK LAG  +  IN-MEMORY TWAP GUARDRAIL)</text>
+            <line x1="48" y1="302" x2="1152" y2="302" stroke="#DCD6C9"/>
+
+            <rect x="48" y="318" width="354" height="76" rx="4" fill="#FFFFFF" stroke="#DCD6C9"/>
+            <text x="64" y="340" font-family="IBM Plex Mono, monospace" font-size="11" font-weight="600" fill="#92400E">1. FLASH SPIKE (+900 TICKS)</text>
+            <text x="64" y="362" font-family="IBM Plex Mono, monospace" font-size="12" fill="#161614">|900 - 450 TWAP| = 450 &gt; 300</text>
+            <text x="64" y="382" font-family="Instrument Sans, sans-serif" font-size="12" fill="#605C54">Blocked by maxTwapDeviation guardrail</text>
+
+            <rect x="424" y="318" width="354" height="76" rx="4" fill="#FFFFFF" stroke="#DCD6C9"/>
+            <text x="440" y="340" font-family="IBM Plex Mono, monospace" font-size="11" font-weight="600" fill="#14532D">2. SUSTAINED MOVE (+36s)</text>
+            <text x="440" y="362" font-family="IBM Plex Mono, monospace" font-size="12" fill="#161614">TWAP converges within ±300 ticks</text>
+            <text x="440" y="382" font-family="Instrument Sans, sans-serif" font-size="12" fill="#605C54">Rebalance executes cleanly with zero keeper</text>
+
+            <rect x="800" y="318" width="352" height="76" rx="4" fill="#FFFFFF" stroke="#DCD6C9"/>
+            <text x="816" y="340" font-family="IBM Plex Mono, monospace" font-size="11" font-weight="600" fill="#1E4068">3. FALLBACK ALWAYS OPEN</text>
+            <text x="816" y="362" font-family="IBM Plex Mono, monospace" font-size="12" fill="#161614">poke(id) + setAutoRebalance(bool)</text>
+            <text x="816" y="382" font-family="Instrument Sans, sans-serif" font-size="12" fill="#605C54">LP opts in/out per position anytime</text>
+          </svg>
+        </div>
+
+        <div class="strip-grid">
+          <div class="strip-card">
+            <div class="strip-label">SWAP (IDLE POOL, 0 QUEUED)</div>
+            <div class="strip-val">185,968 gas</div>
+            <div class="strip-sub">1-slot 248-bit telemetry observation write</div>
+          </div>
+          <div class="strip-card">
+            <div class="strip-label">SWAP + 1 AUTO-REBALANCE</div>
+            <div class="strip-val" style="color:var(--spruce);">463,387 gas</div>
+            <div class="strip-sub">+277,419 overhead vs idle swap</div>
+          </div>
+          <div class="strip-card">
+            <div class="strip-label">SWAP + 2 REBALANCES (CAP)</div>
+            <div class="strip-val" style="color:var(--spruce);">667,710 gas</div>
+            <div class="strip-sub">Hard ceiling (MAX_AUTO_REBALANCES = 2)</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ═══════════════════════════════════════════════════════════════ -->
+      <!-- SLIDE 6: LIVE DEMO TRANSITION CARD                              -->
+      <!-- ═══════════════════════════════════════════════════════════════ -->
+      <section class="slide" data-slide="6" aria-label="Slide 6: Live Demo Transition">
+        <header class="ledger-top">
+          <div class="kicker">05 / LIVE DEMONSTRATION &nbsp;·&nbsp; SWITCH TO PRODUCTION DAPP</div>
+          <div class="meta-pills">
+            <span class="tag tag-spruce">READ-ONLY + WALLET READY</span>
+            <span class="tag">ZERO ETH_GETLOGS</span>
+          </div>
+        </header>
+
+        <div class="demo-divider-wrap">
+          <div class="chapter-tag">CHAPTER 02 — LIVE ON UNICHAIN</div>
+          <h1 style="font-size: 74px;">Live on-chain walkthrough.</h1>
+          <p class="lead" style="margin-top: 16px;">
+            Real pool telemetry, live 512-block <code>Backtester.compare()</code> guardrail sandbox, and keeperless auto-rebalanced positions verified on Uniscan.
+          </p>
+
+          <div class="demo-steps">
+            <div class="demo-step">
+              <span class="demo-step-num">BEAT 01</span>
+              <h3>Pool Telemetry &amp; Dual-Network</h3>
+              <p>Live spot tick, closed-block in-memory TWAP, ring observations (<code>/512</code>), auto-queue count, and verified Uniscan links.</p>
+            </div>
+            <div class="demo-step">
+              <span class="demo-step-num">BEAT 02</span>
+              <h3>512-Block Backtester Sandbox</h3>
+              <p>Compare <code>Hold</code>, <code>TrailingRange</code>, and <code>VolatilityWidth</code> live — then flip <code>maxMovesPerDay = 0</code> to watch the LP kill-switch fire on-chain.</p>
+            </div>
+            <div class="demo-step">
+              <span class="demo-step-num">BEAT 03</span>
+              <h3>Live Positions &amp; Uniscan Proof</h3>
+              <p>Active ranges beating their 1-unit sentinel benchmark — plus the live <code>afterSwap</code> tx emitting <code>Rebalanced</code> with zero <code>poke()</code> calls.</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="safe-bottom-band">
+          <div class="sheet-spruce" style="padding:12px 18px; display:flex; align-items:center; justify-content:space-between;">
+            <span class="mono" style="font-size:13px; font-weight:600; color:var(--spruce);">LIVE DEMO SEQUENCE</span>
+            <span class="mono" style="font-size:13px; color:var(--ink-secondary);">Tab 2: Live Production dApp &nbsp;→&nbsp; Tab 3: Uniscan Proof &nbsp;→&nbsp; Terminal: forge test</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- ═══════════════════════════════════════════════════════════════ -->
+      <!-- SLIDE 7: PROOF & VERIFICATION SUMMARY                           -->
+      <!-- ═══════════════════════════════════════════════════════════════ -->
+      <section class="slide" data-slide="7" aria-label="Slide 7: Proof and Verification Summary">
+        <header class="ledger-top">
+          <div class="kicker">06 / ENGINEERING VERIFICATION &nbsp;·&nbsp; COVERAGE, INVARIANTS &amp; DEPLOYMENTS</div>
+          <div class="meta-pills">
+            <span class="tag tag-spruce">UNISCAN EXACT MATCH</span>
+            <span class="tag tag-slate">SOURCIFY V2 · BLOCKSCOUT</span>
+          </div>
+        </header>
+
+        <h2>Verified end-to-end — <span class="serif-italic">tests, invariants &amp; live state.</span></h2>
+
+        <div class="stat-grid">
+          <div class="stat-card">
+            <div class="stat-num accent">94</div>
+            <div class="stat-title">Foundry Tests (12 Suites)</div>
+            <div class="stat-detail">88 offline + 6 live Unichain fork tests against canonical <code>V4Quoter</code></div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-num">99.07%</div>
+            <div class="stat-title">Line Coverage (src/)</div>
+            <div class="stat-detail">90.24% branch · 97.88% statement · 98.65% function coverage</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-num">256</div>
+            <div class="stat-title">Stateful Invariant Runs</div>
+            <div class="stat-detail">128,000 calls proving token solvency, guardrail sovereignty &amp; zero-swap spot</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-num">22,268 B</div>
+            <div class="stat-title">LeashHook Runtime Size</div>
+            <div class="stat-detail">2,308 B below EIP-170 cap (<code>24,576 B</code>); Backtester <code>9,128 B</code></div>
+          </div>
+        </div>
+
+        <div class="deploy-grid">
+          <!-- Unichain Sepolia 1301 -->
+          <div class="deploy-card">
+            <div class="deploy-head">
+              <h3>Unichain Sepolia (Chain ID 1301)</h3>
+              <span class="tag tag-spruce">EXACT MATCH · LIVE</span>
+            </div>
+            <div class="kv-list">
+              <div class="kv-row">
+                <span class="kv-k">LeashHook</span>
+                <span class="kv-v">0xEA3ef1025c43d025d7A151F09a17d563fb025040</span>
+              </div>
+              <div class="kv-row">
+                <span class="kv-k">Backtester</span>
+                <span class="kv-v">0xFC9B8817101fbb681138fC2441076195d9078Ac8</span>
+              </div>
+              <div class="kv-row">
+                <span class="kv-k">3 Strategies</span>
+                <span class="kv-v">Hold · TrailingRange · VolatilityWidth (all Exact Match)</span>
+              </div>
+              <div class="kv-row">
+                <span class="kv-k">Auto-Rebal Tx</span>
+                <span class="kv-v">0x7fadeb70...bff0e (Block 68982911 · 616k gas · 0 poke)</span>
+              </div>
+              <div class="kv-row">
+                <span class="kv-k">PoolManager</span>
+                <span class="kv-v">0x00B036B58a818B1BC34d502D3fE730Db729e62AC</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Unichain Mainnet 130 (Slots ready for live Mainnet broadcast confirmation) -->
+          <div class="deploy-card">
+            <div class="deploy-head">
+              <h3>Unichain Mainnet (Chain ID 130)</h3>
+              <span class="tag tag-warn" data-slot="mainnet-status">DRY-RUN READY</span>
+            </div>
+            <div class="kv-list">
+              <div class="kv-row">
+                <span class="kv-k">LeashHook</span>
+                <span class="kv-v" data-slot="mainnet-hook"><span class="slot-pending">CREATE2 0xdA75B0...25040 (awaiting tx)</span></span>
+              </div>
+              <div class="kv-row">
+                <span class="kv-k">Backtester</span>
+                <span class="kv-v" data-slot="mainnet-backtester"><span class="slot-pending">0xFC9B88...78Ac8 (awaiting tx)</span></span>
+              </div>
+              <div class="kv-row">
+                <span class="kv-k">Auto-Rebal Tx</span>
+                <span class="kv-v" data-slot="mainnet-tx"><span class="slot-pending">Awaiting 130 seed broadcast</span></span>
+              </div>
+              <div class="kv-row">
+                <span class="kv-k">PoolManager</span>
+                <span class="kv-v">0x1F98400000000000000000000000000000000004</span>
+              </div>
+              <div class="kv-row">
+                <span class="kv-k">Fork Suite</span>
+                <span class="kv-v"><code>UnichainMainnetLive.t.sol</code> + <code>SepoliaLive</code></span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ═══════════════════════════════════════════════════════════════ -->
+      <!-- SLIDE 8: CLOSING / IMPACT / LINKS                               -->
+      <!-- ═══════════════════════════════════════════════════════════════ -->
+      <section class="slide" data-slide="8" aria-label="Slide 8: Closing, Impact, and Links">
+        <header class="ledger-top">
+          <div class="kicker">07 / SUMMARY &amp; LINKS &nbsp;·&nbsp; UHI11 HOOKATHON SUBMISSION</div>
+          <div class="meta-pills">
+            <span class="tag tag-spruce">HK-UHI11-1286</span>
+            <span class="tag">UNICHAIN PARTNER TRACK</span>
+          </div>
+        </header>
+
+        <div class="closing-wrap">
+          <div>
+            <h1 style="font-size: 70px;">Leash <span class="serif-italic" style="font-size: 52px;">— Lease range selection, never custody.</span></h1>
+            <p class="lead" style="margin-top: 14px;">
+              Zero-swap, keeperless, oracle-free LP curation built natively for Uniswap v4 and Unichain's 1-second blocks.
+            </p>
+
+            <div class="links-ledger">
+              <div class="link-row">
+                <span class="link-label">GitHub Repository</span>
+                <a class="link-val" href="https://github.com/markeljan/leash-hook" target="_blank" rel="noopener noreferrer">https://github.com/markeljan/leash-hook</a>
+              </div>
+              <div class="link-row">
+                <span class="link-label">Live Production dApp</span>
+                <span class="link-val" data-slot="vercel-url">https://leash.fi</span>
+              </div>
+              <div class="link-row">
+                <span class="link-label">Unichain Sepolia (1301)</span>
+                <a class="link-val" href="https://sepolia.uniscan.xyz/address/0xEA3ef1025c43d025d7A151F09a17d563fb025040#code" target="_blank" rel="noopener noreferrer">sepolia.uniscan.xyz/address/0xEA3ef1...25040#code</a>
+              </div>
+              <div class="link-row">
+                <span class="link-label">Unichain Mainnet (130)</span>
+                <span class="link-val" data-slot="mainnet-uniscan" style="color:var(--ink-secondary);">Pending Mainnet broadcast (deployments/130.json)</span>
+              </div>
+              <div class="link-row">
+                <span class="link-label">Track &amp; Partner</span>
+                <span class="mono" style="font-size:14.5px; color:var(--ink);">Active Management &amp; Curation · Unichain Partner Track · MIT License</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="closing-foot">
+            <span><strong>Thank you for watching.</strong> Open-source, reproducible via <code>forge test</code>, and live on Unichain.</span>
+            <span class="mono" style="font-size:13px; color:var(--ink-muted);">Markeljan · HK-UHI11-1286</span>
+          </div>
+        </div>
+      </section>
+
+    </div>
+  </main>
+
+  <!-- Subtle bottom-left navigation bar (never touches bottom-right 260x180 webcam safe-zone) -->
+  <nav class="deck-hud" aria-label="Slide navigation">
+    <button type="button" class="hud-btn" id="btnPrev" aria-label="Previous slide">←</button>
+    <span class="hud-counter" id="slideCounter">01 / 08</span>
+    <button type="button" class="hud-btn" id="btnNext" aria-label="Next slide">→</button>
+    <span class="hud-sep">·</span>
+    <span>← → Space</span>
+    <span class="hud-sep">·</span>
+    <button type="button" class="hud-btn" id="btnFs" title="Toggle Fullscreen (F)">F Fullscreen</button>
+    <button type="button" class="hud-btn" id="btnGuide" title="Toggle 260x180 Webcam Safe-Zone Guide (G)">G Cam Guide</button>
+  </nav>
+
+  <!-- Optional Rehearsal Webcam PiP Safe-Zone Guide (260x180px, hidden by default) -->
+  <div class="pip-guide" id="pipGuide" aria-hidden="true">
+    <span>CAMTASIA WEBCAM SAFE-ZONE<br />260 × 180 px<br />(Press G to hide)</span>
+  </div>
+
+  <script>
+    (function () {
+      const stage = document.getElementById('stage');
+      const slides = Array.from(document.querySelectorAll('.slide'));
+      const progressFill = document.getElementById('progressFill');
+      const counter = document.getElementById('slideCounter');
+      const pipGuide = document.getElementById('pipGuide');
+      const btnPrev = document.getElementById('btnPrev');
+      const btnNext = document.getElementById('btnNext');
+      const btnFs = document.getElementById('btnFs');
+      const btnGuide = document.getElementById('btnGuide');
+      const total = slides.length;
+      let current = 0;
+
+      function fitStage() {
+        const scaleX = window.innerWidth / 1600;
+        const scaleY = window.innerHeight / 900;
+        const scale = Math.min(scaleX, scaleY);
+        stage.style.transform = 'scale(' + scale.toFixed(5) + ')';
+      }
+
+      function render(index, pushHash) {
+        const clamped = Math.max(0, Math.min(total - 1, index));
+        current = clamped;
+        slides.forEach((el, i) => {
+          el.classList.toggle('is-active', i === current);
+        });
+        const num = current + 1;
+        progressFill.style.width = ((num / total) * 100).toFixed(2) + '%';
+        counter.textContent = String(num).padStart(2, '0') + ' / ' + String(total).padStart(2, '0');
+        btnPrev.disabled = current === 0;
+        btnNext.disabled = current === total - 1;
+        if (pushHash) {
+          history.replaceState(null, '', '#' + num);
+        }
+      }
+
+      function parseHash() {
+        const raw = window.location.hash.replace('#', '');
+        const parsed = parseInt(raw, 10);
+        if (!Number.isNaN(parsed) && parsed >= 1 && parsed <= total) {
+          return parsed - 1;
+        }
+        return 0;
+      }
+
+      function toggleFullscreen() {
+        if (!document.fullscreenElement) {
+          document.documentElement.requestFullscreen?.().catch(() => {});
+        } else {
+          document.exitFullscreen?.().catch(() => {});
+        }
+      }
+
+      function toggleGuide() {
+        pipGuide.classList.toggle('is-visible');
+      }
+
+      btnPrev.addEventListener('click', () => render(current - 1, true));
+      btnNext.addEventListener('click', () => render(current + 1, true));
+      btnFs.addEventListener('click', toggleFullscreen);
+      btnGuide.addEventListener('click', toggleGuide);
+
+      window.addEventListener('keydown', (e) => {
+        if (e.metaKey || e.ctrlKey || e.altKey) return;
+        const key = e.key;
+        if (key === 'ArrowRight' || key === ' ' || key === 'PageDown' || key === 'Enter') {
+          e.preventDefault();
+          render(current + 1, true);
+        } else if (key === 'ArrowLeft' || key === 'PageUp' || key === 'Backspace') {
+          e.preventDefault();
+          render(current - 1, true);
+        } else if (key === 'Home') {
+          e.preventDefault();
+          render(0, true);
+        } else if (key === 'End') {
+          e.preventDefault();
+          render(total - 1, true);
+        } else if (key === 'f' || key === 'F') {
+          e.preventDefault();
+          toggleFullscreen();
+        } else if (key === 'g' || key === 'G') {
+          e.preventDefault();
+          toggleGuide();
+        } else if (/^[1-9]$/.test(key)) {
+          const target = parseInt(key, 10) - 1;
+          if (target < total) {
+            e.preventDefault();
+            render(target, true);
+          }
+        }
+      });
+
+      window.addEventListener('hashchange', () => render(parseHash(), false));
+      window.addEventListener('resize', fitStage);
+
+      fitStage();
+      render(parseHash(), false);
+    })();
+  </script>
+</body>
+</html>
