@@ -703,7 +703,7 @@ describe('Testnet tools: loading, empty, error', () => {
 
 describe('Testnet tools: networks without the tools', () => {
   test('no contracts: the not-deployed state, and no controls', async () => {
-    await show(createTestNetwork({ chainId: 130 }));
+    await show(createTestNetwork({ chainId: 130, isReady: false }));
     expect(screen.getByText('Unichain Mainnet is not live yet.')).toBeTruthy();
     expect(screen.queryByRole('heading', { name: 'Move the price' })).toBeNull();
     expect(screen.queryByRole('heading', { name: 'Get demo tokens' })).toBeNull();

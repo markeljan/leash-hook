@@ -39,27 +39,27 @@ export const DEPLOYMENTS: Record<SupportedChainId, DeploymentManifest> = {
   "130": {
     "chainId": 130,
     "network": "unichain",
-    "deployed": false,
+    "deployed": true,
     "rpcUrl": "https://mainnet.unichain.org",
     "explorerUrl": "https://uniscan.xyz",
     "poolManager": "0x1F98400000000000000000000000000000000004",
-    "swapRouter": "0x0000000000000000000000000000000000000000",
-    "leashHook": "0x0000000000000000000000000000000000000000",
-    "backtester": "0x0000000000000000000000000000000000000000",
+    "swapRouter": "0x5CbfA1d4bCCE347aB37D5f33D76F5857e093914c",
+    "leashHook": "0xdA75B0244cF195B62fAdcce2391b65c6Ba425040",
+    "backtester": "0xFC9B8817101fbb681138fC2441076195d9078Ac8",
     "strategies": {
-      "hold": "0x0000000000000000000000000000000000000000",
-      "trailing": "0x0000000000000000000000000000000000000000",
-      "volatility": "0x0000000000000000000000000000000000000000"
+      "hold": "0xA58649669F6cD27ba7c61e77d2Fcf799388eee51",
+      "trailing": "0x1F5F020AB5ac2DE55e568cc992d0Cd356607ed54",
+      "volatility": "0x437C175A9165f305e9302E9c9Aa79D22e6D8b21A"
     },
     "demoPool": {
-      "poolId": "0x0000000000000000000000000000000000000000000000000000000000000000",
-      "currency0": "0x0000000000000000000000000000000000000000",
-      "currency1": "0x0000000000000000000000000000000000000000",
+      "poolId": "0x9ce006b5db49d6ecc9c783a6f1a4b334588a236d34910f914c6bed8326a68952",
+      "currency0": "0x167290182755a50Df9CB018b478E65E05834aBbf",
+      "currency1": "0xAd771d3ad31F23e296FD4f90D6079f6fCb9C2929",
       "token0Symbol": "LUSD",
       "token1Symbol": "LETH",
       "fee": 3000,
       "tickSpacing": 60,
-      "hooks": "0x0000000000000000000000000000000000000000"
+      "hooks": "0xdA75B0244cF195B62fAdcce2391b65c6Ba425040"
     }
   },
   "1301": {

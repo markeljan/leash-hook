@@ -14,8 +14,8 @@ vi.mock('../wallet', async (importOriginal) => ({
 
 const ADDRESS = '0x00000000000000000000000000000000000000A1';
 const SHORT = '0x0000…00A1';
-/** The app starts on Unichain Sepolia. */
-const APP_CHAIN = 1301;
+/** The app starts on Unichain Mainnet. */
+const APP_CHAIN = 130;
 
 function setWallet(overrides: Partial<Wallet>): Wallet {
   const wallet: Wallet = {
@@ -196,11 +196,11 @@ describe('WalletChip', () => {
     expect(menuLabels()).toEqual([
       'Copy address',
       'View on explorer (opens in a new tab)',
-      'Switch wallet to Unichain Sepolia',
+      'Switch wallet to Unichain Mainnet',
       'Disconnect',
     ]);
     expect(screen.getByText(/Your wallet is on chain 1\./)).toBeDefined();
-    fireEvent.click(screen.getByRole('menuitem', { name: 'Switch wallet to Unichain Sepolia' }));
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Switch wallet to Unichain Mainnet' }));
     expect(wallet.clearError).toHaveBeenCalledTimes(1);
     expect(wallet.switchChain).toHaveBeenCalledWith(APP_CHAIN);
     expect(screen.queryByRole('menu')).toBeNull();

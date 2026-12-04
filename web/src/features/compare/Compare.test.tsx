@@ -199,7 +199,7 @@ describe('results: states', () => {
 
   test('not deployed: the shared state with the way to a network that is live', async () => {
     setCompare({ view: 'not-ready', candidates: [], maxSafeWindow: 512 });
-    await show(createTestNetwork({ chainId: 130 }));
+    await show(createTestNetwork({ chainId: 130, isReady: false }));
     expect(screen.getByText('Unichain Mainnet is not live yet.')).toBeTruthy();
     expect(screen.getByRole('link', { name: 'Network settings' })).toBeTruthy();
     expect(screen.queryByText('Result of your replay')).toBeNull();

@@ -17,7 +17,7 @@ Keep **3 browser tabs** (bookmarks bar hidden, 100% zoom) + **1 clean terminal**
    - Matching standalone diagrams are in `web/public/graphics/` (`architecture.svg`, `sentinel-fee.svg`, `guardrails-flow.svg`).
 2. **Tab 2 (`Cmd+2`) — Live Production dApp:** Open the live production dApp (`https://leash.fi/` or local `http://localhost:5173/`).
    - Supports **dual-network switching** between **Unichain Mainnet (`130`)** and **Unichain Sepolia (`1301`)** in both read-only and wallet-connected modes, with zero `eth_getLogs` calls.
-3. **Tab 3 (`Cmd+3`) — Verified Uniscan Proof:** Open the live keeperless auto-rebalance transaction ([Sepolia `0x7fadeb70...bff0e`](https://sepolia.uniscan.xyz/tx/0x7fadeb70fd4237f8b3d42ef827e75e7a25cb51abce2c91e51bf733ca8adbff0e) — or the Unichain Mainnet `130` equivalent once broadcast) with the `Rebalanced` event logs visible.
+3. **Tab 3 (`Cmd+3`) — Verified Uniscan Proof:** Open the live keeperless auto-rebalance transaction ([Mainnet `0x8b582cae...94daef`](https://uniscan.xyz/tx/0x8b582cae3e521217d382149715a81387773b8e7a3fbb8f07d97878ebd594daef) or [Sepolia `0x7fadeb70...bff0e`](https://sepolia.uniscan.xyz/tx/0x7fadeb70fd4237f8b3d42ef827e75e7a25cb51abce2c91e51bf733ca8adbff0e)) with the `Rebalanced` event logs visible.
 4. **Terminal (`Cmd+Tab`):** In repo root, warm the Foundry cache once, `clear`, and pre-type (do not execute yet):
    ```bash
    forge test --match-contract StrategyComparisonDemo -vv

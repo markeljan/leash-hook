@@ -49,13 +49,18 @@ afterEach(() => {
   cleanup();
 });
 
-/** Stands in for Network settings: selects Unichain Mainnet as the app's network. */
-function SelectMainnet() {
+/** Stands in for Network settings: switches between Unichain Mainnet and Sepolia. */
+function NetworkTestControls() {
   const { setChainId } = useNetwork();
   return (
-    <button type="button" onClick={() => setChainId(130)}>
-      Select mainnet
-    </button>
+    <>
+      <button type="button" onClick={() => setChainId(1301)}>
+        Select sepolia
+      </button>
+      <button type="button" onClick={() => setChainId(130)}>
+        Select mainnet
+      </button>
+    </>
   );
 }
 
@@ -65,7 +70,7 @@ function renderAt(path: string) {
     <QueryClientProvider client={new QueryClient()}>
       <NetworkProvider>
         <RouterProvider router={router} />
-        <SelectMainnet />
+        <NetworkTestControls />
       </NetworkProvider>
     </QueryClientProvider>,
   );
@@ -143,7 +148,7 @@ describe('routes', () => {
   test('the network pill links to Network settings and is the current item there', async () => {
     renderAt('/settings');
     await screen.findByRole('heading', { level: 1, name: 'Network settings' });
-    const pill = screen.getByRole('link', { name: /Unichain Sepolia/ });
+    const pill = screen.getByRole('link', { name: /Unichain Mainnet/ });
     expect(pill.getAttribute('href')).toBe('/settings');
     expect(pill.getAttribute('aria-current')).toBe('page');
     expect(pill.textContent).toContain('Live on-chain');
@@ -154,6 +159,7 @@ describe('routes', () => {
   test('on a test network the strip links to Testnet tools; the footer links to the deck', async () => {
     renderAt('/compare');
     await screen.findByRole('heading', { level: 1, name: 'Compare strategies' });
+    fireEvent.click(screen.getByRole('button', { name: 'Select sepolia' }));
     expect(
       screen.getByText('Testnet preview on Unichain Sepolia. Demo tokens only, no real funds.'),
     ).toBeDefined();
@@ -168,6 +174,7 @@ describe('routes', () => {
   test('off a test network the strip is gone and the pill names the new network', async () => {
     renderAt('/compare');
     await screen.findByRole('heading', { level: 1, name: 'Compare strategies' });
+    fireEvent.click(screen.getByRole('button', { name: 'Select sepolia' }));
     expect(screen.getByRole('link', { name: 'Get demo tokens' })).toBeDefined();
 
     fireEvent.click(screen.getByRole('button', { name: 'Select mainnet' }));

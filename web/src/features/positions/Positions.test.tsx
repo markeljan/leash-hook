@@ -219,7 +219,7 @@ describe('list states', () => {
 
   test('a network without contracts: the not-deployed state, and nothing to claim', async () => {
     setPositions(undefined);
-    await show(createTestNetwork({ chainId: 130 }));
+    await show(createTestNetwork({ chainId: 130, isReady: false }));
     expect(screen.getByText('Unichain Mainnet is not live yet.')).toBeTruthy();
     expect(screen.queryByText('Reading positions from the chain…')).toBeNull();
     expect(screen.queryByText('No wallet connected.')).toBeNull();

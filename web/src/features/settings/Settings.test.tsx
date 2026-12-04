@@ -19,6 +19,7 @@ import { type NetworkContextValue, NetworkProvider } from '../../hooks/useNetwor
 import { SettingsPage } from '../../pages/Settings';
 import type { Wallet } from '../../wallet';
 
+const mainnetDeployment = DEPLOYMENTS[130];
 const sepolia = DEPLOYMENTS[1301];
 const STORAGE_KEY = 'leash.overrides.v1';
 const LOWER_ADDRESS = `0x${'ab'.repeat(20)}`;
@@ -210,12 +211,8 @@ describe('Network settings: what is on the page', () => {
     ]);
     const mainnet = networkButton('Unichain');
     expect(within(mainnet).getByText('130')).toBeTruthy();
-    expect(
-      within(mainnet).getByText(
-        'Mainnet. Scripts and fork tests are verified and ready to deploy.',
-      ),
-    ).toBeTruthy();
-    expect(within(mainnet).getByText('Not deployed yet')).toBeTruthy();
+    expect(within(mainnet).getByText('Mainnet.')).toBeTruthy();
+    expect(within(mainnet).getByText('Live')).toBeTruthy();
 
     const testnet = networkButton('Unichain Sepolia');
     expect(within(testnet).getByText('1301')).toBeTruthy();
@@ -355,7 +352,14 @@ describe('Network settings: the states of “In effect now”', () => {
   test('not deployed: the shared not-live state with the way back to the testnet', async () => {
     setChain('not-deployed');
     const setChainId = vi.fn();
-    await show(createTestNetwork({ chainId: 130, setChainId }));
+    await show(
+      createTestNetwork({
+        chainId: 130,
+        isReady: false,
+        isChainDeployed: (id) => id === 1301,
+        setChainId,
+      }),
+    );
     const card = within(effectCard());
     expect(card.getByText('Unichain Mainnet is not live yet.')).toBeTruthy();
     // No link to the page it is on.
@@ -416,7 +420,6 @@ describe('Network settings: choosing a network', () => {
   test('a connected wallet is not asked to follow to a network without contracts', async () => {
     connectOn(1301);
     await showLive();
-    fireEvent.click(networkButton('Unichain'));
     fireEvent.click(networkButton('Local Anvil'));
     expect(switchChain).not.toHaveBeenCalled();
   });
@@ -438,7 +441,7 @@ describe('Network settings: choosing a network', () => {
   test('no switch notice on a network without contracts', async () => {
     connectOn(1301);
     setChain('not-deployed');
-    await show(createTestNetwork({ chainId: 130 }));
+    await show(createTestNetwork({ chainId: 130, isReady: false }));
     expect(screen.queryByText(/Your wallet is on chain/)).toBeNull();
   });
 });
@@ -556,23 +559,23 @@ describe('Network settings: storage, end to end', () => {
     fireEvent.change(field('Backtester'), { target: { value: '   ' } });
     fireEvent.submit(overrideForm());
 
-    expect(window.localStorage.getItem(STORAGE_KEY)).toBe(`{"1301":{"rpcUrl":"${LOCAL_NODE}"}}`);
+    expect(window.localStorage.getItem(STORAGE_KEY)).toBe(`{"130":{"rpcUrl":"${LOCAL_NODE}"}}`);
     const card = within(effectCard());
     expect(card.getByText('Custom values in use')).toBeTruthy();
     expect(
       card.getByText(
-        '1 saved value replaces the built-in deployment for Unichain Sepolia: Node address (RPC URL). Everything else is built in.',
+        '1 saved value replaces the built-in deployment for Unichain Mainnet: Node address (RPC URL). Everything else is built in.',
       ),
     ).toBeTruthy();
     // The node in effect is the saved one; the placeholder is still the built-in one.
     expect(card.getByText(LOCAL_NODE)).toBeTruthy();
-    expect(field('Node address (RPC URL)').placeholder).toBe(sepolia.rpcUrl);
+    expect(field('Node address (RPC URL)').placeholder).toBe(mainnetDeployment.rpcUrl);
   });
 
   test('reset removes the network’s entry and goes back to the built-in deployment', async () => {
     window.localStorage.setItem(
       STORAGE_KEY,
-      JSON.stringify({ 1301: { rpcUrl: LOCAL_NODE }, 31337: { leashHook: LOWER_ADDRESS } }),
+      JSON.stringify({ 130: { rpcUrl: LOCAL_NODE }, 31337: { leashHook: LOWER_ADDRESS } }),
     );
     await showLive();
     expect(field('Node address (RPC URL)').value).toBe(LOCAL_NODE);
@@ -584,7 +587,7 @@ describe('Network settings: storage, end to end', () => {
     );
     expect(field('Node address (RPC URL)').value).toBe('');
     expect(within(effectCard()).getByText('Built-in deployment')).toBeTruthy();
-    expect(within(effectCard()).getByText(sepolia.rpcUrl)).toBeTruthy();
+    expect(within(effectCard()).getByText(mainnetDeployment.rpcUrl)).toBeTruthy();
   });
 
   test('the form shows what is saved for the selected network only', async () => {

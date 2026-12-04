@@ -238,7 +238,7 @@ describe('pool card', () => {
     setTelemetry(undefined);
     setPositions(undefined);
     mocks.status = { kind: 'not-deployed', tone: 'warning', label: 'Not deployed yet' };
-    await show(createTestNetwork({ chainId: 130 }));
+    await show(createTestNetwork({ chainId: 130, isReady: false }));
     const pool = poolRegion();
     expect(within(pool).getByText('Unichain Mainnet is not live yet.')).toBeTruthy();
     expect(within(pool).getByText('Not deployed yet')).toBeTruthy();
@@ -558,7 +558,7 @@ describe('positions summary', () => {
   test('a network without contracts says so in one line', async () => {
     setTelemetry(undefined);
     setPositions(undefined);
-    await show(createTestNetwork({ chainId: 130 }));
+    await show(createTestNetwork({ chainId: 130, isReady: false }));
     const card = region('Positions in this pool');
     expect(
       within(card).getByText(
@@ -664,7 +664,21 @@ describe('contracts', () => {
   test('a contract that is not deployed says so instead of linking to nothing', async () => {
     setTelemetry(undefined);
     setPositions(undefined);
-    await show(createTestNetwork({ chainId: 130 }));
+    const zero = `0x${'00'.repeat(20)}` as const;
+    await show(
+      createTestNetwork({
+        chainId: 130,
+        isReady: false,
+        manifest: {
+          ...DEPLOYMENTS[130],
+          deployed: false,
+          swapRouter: zero,
+          leashHook: zero,
+          backtester: zero,
+          strategies: { hold: zero, trailing: zero, volatility: zero },
+        },
+      }),
+    );
     const card = region('Verified contracts');
     expect(within(card).getByText('Source code is public on Uniscan (Mainnet).')).toBeTruthy();
     expect(within(card).getAllByText('Not deployed')).toHaveLength(6);

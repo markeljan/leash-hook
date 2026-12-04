@@ -299,7 +299,7 @@ describe('NotDeployed', () => {
     const setChainId = vi.fn();
     await show(
       <NotDeployed settingsLink={false} />,
-      createTestNetwork({ chainId: 130, setChainId }),
+      createTestNetwork({ chainId: 130, isReady: false, setChainId }),
     );
     expect(screen.getByText('Unichain Mainnet is not live yet.')).toBeTruthy();
     expect(screen.queryByRole('link')).toBeNull();
@@ -310,7 +310,7 @@ describe('NotDeployed', () => {
   test('settingsLink={false} with no other network: the notice alone, no empty action row', async () => {
     await show(
       <NotDeployed settingsLink={false} />,
-      createTestNetwork({ chainId: 130, isChainDeployed: () => false }),
+      createTestNetwork({ chainId: 130, isReady: false, isChainDeployed: () => false }),
     );
     const lead = screen.getByText('Unichain Mainnet is not live yet.');
     expect(screen.queryByRole('link')).toBeNull();

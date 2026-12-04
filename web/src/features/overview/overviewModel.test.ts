@@ -203,14 +203,16 @@ describe('contractRows', () => {
   });
 
   test('a zero address is "not deployed" and has no link', () => {
-    const rows = contractRows(DEPLOYMENTS[130]);
+    const zero = `0x${'00'.repeat(20)}` as const;
+    const partialMainnet = { ...DEPLOYMENTS[130], deployed: false, leashHook: zero };
+    const rows = contractRows(partialMainnet);
     const hook = rows.find((row) => row.key === 'leashHook');
     expect(hook).toMatchObject({ deployed: false, href: null });
     // The pool manager exists on mainnet already, so the card still links to the explorer.
     const manager = rows.find((row) => row.key === 'poolManager');
     expect(manager?.deployed).toBe(true);
     expect(manager?.href).toBe(
-      `${DEPLOYMENTS[130].explorerUrl}/address/${DEPLOYMENTS[130].poolManager}`,
+      `${partialMainnet.explorerUrl}/address/${partialMainnet.poolManager}`,
     );
   });
 

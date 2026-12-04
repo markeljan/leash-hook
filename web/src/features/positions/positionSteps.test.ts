@@ -134,8 +134,8 @@ describe('position write builders (legacy W9 to W14)', () => {
   });
 
   test('W12 switch strategy: nothing is built when the network has no such strategy', () => {
-    // Unichain Mainnet has no contracts yet: every strategy address is zero.
-    expect(migrateRun(DEPLOYMENTS[130], ID, 'trailing')).toBeNull();
+    // Local Anvil has no deployed contracts by default: every strategy address is zero.
+    expect(migrateRun(DEPLOYMENTS[31337], ID, 'trailing')).toBeNull();
   });
 
   test('W13 withdraw: withdraw(id)', () => {

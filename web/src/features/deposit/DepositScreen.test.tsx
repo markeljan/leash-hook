@@ -465,7 +465,7 @@ describe('Open a position: states of its reads', () => {
   });
 
   test('not deployed: the shared state instead of the form', async () => {
-    await show(createTestNetwork({ chainId: 130 }));
+    await show(createTestNetwork({ chainId: 130, isReady: false }));
     expect(screen.getByText('Unichain Mainnet is not live yet.')).toBeTruthy();
     expect(screen.queryByRole('heading', { name: 'Pick a strategy' })).toBeNull();
     expect(screen.queryByRole('button', { name: /^Deposit with/ })).toBeNull();
