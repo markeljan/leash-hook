@@ -3,17 +3,17 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta name="color-scheme" content="light dark" />
+  <meta name="color-scheme" content="light" />
   <link rel="icon" type="image/svg+xml" href="/logo.svg" />
   <title>Leash: Uniswap v4 Hookathon (UHI11, HK-UHI11-1286)</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
   <script>
-    // Theme follows the system. Optional override for QA and recording: ?theme=light or ?theme=dark.
+    // Default to light mode. Optional override for QA and recording: ?theme=dark or ?theme=light.
     (function () {
       var t = new URLSearchParams(location.search).get('theme');
-      if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t;
+      document.documentElement.dataset.theme = t === 'dark' ? 'dark' : 'light';
     })();
   </script>
   <style>
@@ -72,44 +72,7 @@
       --ease: cubic-bezier(0.22, 1, 0.36, 1);
     }
 
-    /* Dark tokens: system theme first, then the ?theme=dark override. Keep the two blocks identical. */
-    @media (prefers-color-scheme: dark) {
-      :root:not([data-theme='light']) {
-        color-scheme: dark;
-        --canvas: #0B0D12;
-        --surface: #151922;
-        --surface-raised: #191E28;
-        --surface-subtle: #1E232D;
-        --border: #272D39;
-        --border-secondary: #333A47;
-        --border-strong: #3B4351;
-        --ink: #EEF1F5;
-        --ink-secondary: #B9C1CD;
-        --ink-muted: #8C96A6;
-        --lime-soft: #26300C;
-        --lime-band: #34420F;
-        --lime-edge: #C8F03C;
-        --spruce: #8A98FF;
-        --spruce-soft: #1A1F45;
-        --spruce-border: #3A4499;
-        --pos: #3FD394;
-        --pos-soft: #0E271C;
-        --pos-border: #1D5A40;
-        --neg: #FF6F8E;
-        --neg-soft: #331420;
-        --neg-border: #6B2537;
-        --warn: #F2B544;
-        --warn-soft: #2E230B;
-        --warn-border: #6B5214;
-        --panel: #05070A;
-        --hud-bg: rgba(21, 25, 34, 0.94);
-        --band-neg-op: 0.36;
-        --logo-ring: #8C96A6;
-      
-      }
-      :root:not([data-theme='light']) .lg-light { display: none; }
-      :root:not([data-theme='light']) .lg-dark { display: inline-block; }
-    }
+    /* Dark tokens: active only via explicit ?theme=dark override. */
     :root[data-theme='dark'] {
       color-scheme: dark;
       --canvas: #0B0D12;
@@ -429,8 +392,10 @@
     a.link-val:hover { text-decoration: underline; }
     .built-on { display: flex; align-items: center; gap: 18px; margin-top: 22px; font-size: 18px; font-weight: 600; color: var(--ink); }
     .built-on > span:first-child { font-family: var(--font-mono); font-size: 14px; font-weight: 500; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-muted); }
-    .thanks { margin-top: 20px; font-size: 20px; color: var(--ink-secondary); }
+    .thanks { margin-top: 18px; font-size: 20px; line-height: 1.4; color: var(--ink-secondary); }
     .thanks b { color: var(--ink); font-weight: 600; }
+    .roadmap { margin-top: 6px; font-size: 16.5px; line-height: 1.4; color: var(--ink-muted); }
+    .roadmap b { color: var(--ink-secondary); font-weight: 600; }
     .close-art { border-radius: 30px; background: var(--panel); padding: 30px; }
 
     /* ── Slide counter ──────────────────────────────────────────── */
@@ -933,7 +898,8 @@
               </div>
             </div>
             <div class="built-on rise" style="--d:660ms"><span>Built on</span><img class="lg" style="height:26px" width="1010" height="244" src="/logos/unichain-wordmark.svg" alt="Unichain" /><span class="brand"><img class="lg" style="height:28px" width="400" height="434" src="/logos/uniswap.svg" alt="" />Uniswap v4</span></div>
-            <p class="thanks rise" style="--d:780ms"><b>Thanks for watching.</b> &nbsp;Markeljan · Active Management &amp; Curation</p>
+            <p class="thanks rise" style="--d:780ms"><b>Thank you — happy to take questions.</b></p>
+            <p class="roadmap rise" style="--d:840ms"><b>Next:</b> Security audit remediation &amp; Unichain Mainnet · partial exits · strategy marketplace · Markeljan</p>
           </div>
           <div class="close-art rise" style="--d:200ms; align-self:start; margin-top:40px" data-hero></div>
         </div>
