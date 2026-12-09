@@ -10,7 +10,7 @@
 | Gate | Requirement | Status | Evidence |
 |---|---|---|---|
 | **Public GitHub Repo** | Public repo with clear `README.md`, runnable tests, zero secrets/PII | **PASS** | `https://github.com/markeljan/leash-hook` (`HOOKATHON_BRIEF.md` removed, `.env` / `.vercel/` / `broadcast/` / `deployments/31337.json` ignored) |
-| **Demo Video** | `≤ 5:00` (target `4:15–4:25`), **HUMAN VOICE ONLY** (no AI voices), publicly viewable in incognito | **READY TO RECORD** | [`docs/DEMO_SCRIPT.md`](DEMO_SCRIPT.md) (`~4:18` storyboard) + live slide deck [`https://leash.fi/slides.html`](https://leash.fi/slides.html) |
+| **Demo Video** | `≤ 5:00` (target `4:15–4:25`), **HUMAN VOICE ONLY** (no AI voices), publicly viewable in incognito | **READY TO RECORD** | [`docs/DEMO_SCRIPT.md`](DEMO_SCRIPT.md) (`4:23` script, 24 beats) + live slide deck [`https://leash.fi/slides.html`](https://leash.fi/slides.html) |
 | **Working Contracts & Tests** | Reproducible Foundry build, tests, invariants, `V4Quoter` compatibility | **PASS** | **94 tests across 12 suites** (88 offline + 6 opt-in Unichain fork tests); **99.07% line / 90.24% branch** coverage across `src/`; `LeashHook` `22,268 B / 24,576 B`; 256 invariant runs (128k calls) |
 | **Live Production Frontend & Deck** | Publicly reachable, zero console/network errors | **PASS** | Live dApp [`https://leash.fi`](https://leash.fi) & slide deck [`https://leash.fi/slides.html`](https://leash.fi/slides.html) (`200 OK`, zero `eth_getLogs`, zero console/RPC errors) |
 | **Partner Integrations** | Only claim live, actually integrated partners (no speculative/unshipped tracks) | **PASS** | **Unichain** ONLY — live Exact-Match verified on Unichain Sepolia (`1301`), Mainnet (`130`) scripts/fork suite dry-run verified & ready to broadcast |
@@ -38,7 +38,7 @@
   - **Optional 2-minute sync after broadcasting Mainnet `130`:**
     1. Run `Deploy.s.sol` and `SeedDemoPool.s.sol --slow` on `https://mainnet.unichain.org` (writes `deployments/130.json`).
     2. Run `RUN_UNICHAIN_MAINNET_FORK=true forge test --match-contract UnichainMainnetLive -vv` and verify all 5 core contracts on Sourcify / Blockscout / Uniscan.
-    3. Run `cd web && pnpm sync && pnpm typecheck && pnpm build` (automatically sets `DEFAULT_CHAIN_ID = 130`), redeploy Vercel, and sync live `130` addresses/txs into `README.md`, `web/public/slides.html`, and `docs/DEMO_SCRIPT.md`.
+    3. Run `cd web && pnpm sync && pnpm typecheck && pnpm build` (automatically sets `DEFAULT_CHAIN_ID = 130`), redeploy Vercel, and sync live `130` addresses/txs into `README.md` and `docs/DEMO_SCRIPT.md` (the slide deck no longer carries mainnet address slots).
 
 ---
 

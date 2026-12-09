@@ -1,3 +1,4 @@
+import { ExternalLink } from 'lucide-react';
 import { useNetwork } from '../../hooks/useNetwork';
 import { shortAddress } from '../../lib/format';
 import { Card, CardHeader, Mono } from '../../ui';
@@ -36,8 +37,9 @@ function ContractLine({ row }: { row: ContractRow }) {
     <li>
       <a href={row.href} target="_blank" rel="noopener noreferrer" className={ROW_CLASS}>
         {name}
-        <span>
+        <span className="inline-flex items-center gap-1.5">
           {address}
+          <ExternalLink size={13} strokeWidth={2.2} aria-hidden="true" className="text-ink-3" />
           <span className="sr-only"> (opens the block explorer in a new tab)</span>
         </span>
       </a>
@@ -58,9 +60,7 @@ export function ContractsCard() {
         size="sm"
         title={linked ? 'Verified contracts' : 'Contracts'}
         description={
-          linked
-            ? `Source code is public on ${explorerLabel(chainId)}.`
-            : `Addresses on ${chainName}. This network has no block explorer to link to.`
+          linked ? `Source on ${explorerLabel(chainId)}` : `No block explorer on ${chainName}.`
         }
       />
       <ul className="flex flex-col text-sm">

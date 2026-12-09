@@ -9,14 +9,14 @@ export function ComparePage() {
     <Page>
       <PageHeader
         title="Compare strategies"
-        intro="Replay this pool's real price history under your rules and see how each strategy would have done against leaving your range alone."
+        intro="Replay real pool history under your rules."
         aside={
           <Chip
             tone="info"
             size="lg"
             icon={<Shield size={16} strokeWidth={2} aria-hidden="true" />}
           >
-            Free and read-only. No wallet needed.
+            No wallet needed
           </Chip>
         }
       />

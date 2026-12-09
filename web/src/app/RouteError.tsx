@@ -17,14 +17,14 @@ export function RouteError({ reset }: ErrorComponentProps) {
       <PageHeader title="This page did not load" />
       <Notice
         tone="error"
-        title="Something went wrong while opening this page."
+        title="Could not open this page."
         actions={
           <Button variant="plain" size="sm" onClick={retry}>
             Try again
           </Button>
         }
       >
-        Nothing was sent from your wallet. Try again, or reload the page.
+        Nothing was sent from your wallet.
       </Notice>
     </Page>
   );

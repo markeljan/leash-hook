@@ -42,6 +42,12 @@ vi.mock('../../wallet', async (importOriginal) => ({
   useWallet: () => mocks.wallet,
 }));
 
+// useTokenPrices (behind <Usd>) reads the pool tick through this module directly, so the same
+// telemetry mock prices LETH there too.
+vi.mock('../../data/useTelemetry', () => ({
+  useTelemetry: () => mocks.telemetry,
+}));
+
 vi.mock('../../data', async (importOriginal) => ({
   ...(await importOriginal<typeof import('../../data')>()),
   usePositions: () => mocks.positions,
@@ -121,7 +127,10 @@ function listOf(...positions: ReturnType<typeof makePosition>[]): PositionsData 
 }
 
 /** The page inside the providers and a router that knows the app's paths (for `Link`). */
-async function show(network: NetworkContextValue = createTestNetwork()) {
+async function show(
+  network: NetworkContextValue = createTestNetwork(),
+  ethUsd: number | null = 2000,
+) {
   const rootRoute = createRootRoute({
     component: () => (
       <>
@@ -140,7 +149,7 @@ async function show(network: NetworkContextValue = createTestNetwork()) {
     history: createMemoryHistory({ initialEntries: ['/'] }),
   });
   render(
-    <TestProviders network={network}>
+    <TestProviders network={network} ethUsd={ethUsd ?? undefined}>
       <RouterProvider router={router as never} />
     </TestProviders>,
   );
@@ -189,9 +198,7 @@ describe('list states', () => {
     await show();
     expect(screen.getByRole('heading', { level: 1, name: 'My positions' })).toBeTruthy();
     expect(screen.getByLabelText('Find a position by number')).toBeTruthy();
-    expect(
-      screen.getByRole('heading', { level: 2, name: 'Fees you earned as a strategy author' }),
-    ).toBeTruthy();
+    expect(screen.getByRole('heading', { level: 2, name: 'Strategy author fees' })).toBeTruthy();
   });
 
   test('loading: skeletons with a spoken label; plain quick picks meanwhile', async () => {
@@ -301,7 +308,7 @@ describe('your own position', () => {
       'Shift up to 300',
       '5 moves a day',
       'At least 35% working',
-      '±250 from average price',
+      'Within 250 of average price',
     ]);
     expect(
       own.getByRole('img', {
@@ -365,7 +372,7 @@ describe('your own position', () => {
     await show();
     const own = within(card(7n));
     expect(own.getByText('Blocked by your rules: −60 to +300')).toBeTruthy();
-    expect(own.getByText(/your guardrails do not allow that move right now/)).toBeTruthy();
+    expect(own.queryByText(/do not allow that move/)).toBeNull();
     expect(own.getByRole('button', { name: /Rebalance now/ }).className).not.toContain('bg-lime');
   });
 
@@ -375,9 +382,7 @@ describe('your own position', () => {
     await show();
     const own = within(card(7n));
     expect(own.getByText('Waiting for a closed block')).toBeTruthy();
-    expect(
-      own.getByText('No closed block to read yet. Swap once more, then try again.'),
-    ).toBeTruthy();
+    expect(own.getByText('Swap once more, then retry.')).toBeTruthy();
   });
 
   test('Pause autopilot and Turn on autopilot send the opposite of the current state', async () => {
@@ -491,11 +496,6 @@ describe("somebody else's position", () => {
     expect(
       other.getByText('Range −180 to +180 · worth 5.0000 vs 5.0000 LETH · no move needed'),
     ).toBeTruthy();
-    expect(
-      other.getByText(
-        'Only the owner can change or withdraw this position. Anyone can rebalance it.',
-      ),
-    ).toBeTruthy();
     expect(other.getByRole('button', { name: /Rebalance now/ })).toBeTruthy();
     for (const name of [/autopilot/, /Edit guardrails/, /Switch strategy/, /^Withdraw/]) {
       expect(other.queryByRole('button', { name })).toBeNull();
@@ -517,8 +517,9 @@ describe("somebody else's position", () => {
   test('the read-only list: says whose these are, details on show', async () => {
     setPositions({ ...listOf(makePosition()), showingDemoFallback: true });
     await show();
-    expect(screen.getByText(/None of these are yours\./)).toBeTruthy();
-    expect(screen.getByText(/These are the first live positions in the pool/)).toBeTruthy();
+    expect(screen.getByText('Read-only')).toBeTruthy();
+    expect(screen.getByText(/None are yours\./)).toBeTruthy();
+    expect(screen.getByText(/best against the benchmark first/)).toBeTruthy();
     expect(within(card(7n)).getByRole('group').hasAttribute('open')).toBe(true);
   });
 
@@ -526,7 +527,7 @@ describe("somebody else's position", () => {
     connectAs(STRANGER);
     setPositions({ ...listOf(makePosition()), showingDemoFallback: true });
     await show();
-    expect(screen.getByText(/Your wallet has no position in this pool yet\./)).toBeTruthy();
+    expect(screen.getByText(/No position of yours yet\./)).toBeTruthy();
     expect(screen.getByRole('link', { name: 'Open a position' })).toBeTruthy();
   });
 });
@@ -599,11 +600,7 @@ describe('dialogs', () => {
     fireEvent.click(within(card(7n)).getByRole('button', { name: /Edit guardrails/ }));
     const dialog = within(screen.getByRole('dialog', { name: 'Edit guardrails' }));
     expect(dialog.getByText(/Position #7/)).toBeTruthy();
-    expect(
-      dialog.getByText(
-        'Your range is −180 to +180 right now, 360 ticks wide. It has to fit between the narrowest and widest values.',
-      ),
-    ).toBeTruthy();
+    expect(dialog.getByText('Your range is −180 to +180 right now, 360 ticks wide.')).toBeTruthy();
     const field = (label: string) => dialog.getByLabelText(label) as HTMLInputElement;
     expect(field('Narrowest range').value).toBe('180');
     expect(field('Widest range').value).toBe('900');
@@ -725,12 +722,97 @@ describe('dialogs', () => {
   });
 });
 
+/**
+ * A pool tick that puts LETH near $2,000: LUSD is token 0 at $1, so LETH (token 1) is worth
+ * 1 / 1.0001^tick = $1,999.84.
+ */
+const DEMO_TICK = -76_012;
+const LETH_USD = 1 / 1.0001 ** DEMO_TICK;
+
+function setPoolTick(tick: number) {
+  mocks.telemetry = { data: { latestTick: tick, nextId: 9n }, isError: false, isFetching: false };
+}
+
+describe('USD', () => {
+  test('LETH is priced from the pool tick (sanity check of the fixture)', () => {
+    expect(LETH_USD).toBeCloseTo(1999.835, 2);
+  });
+
+  test('a card shows its worth and its gain in USD next to the token amounts', async () => {
+    connectAs(OWNER);
+    setPoolTick(DEMO_TICK);
+    setPositions(listOf(makePosition({ actualValue: 5n * ONE + ONE / 50n })));
+    await show();
+    const own = within(card(7n));
+    // 5.02 LETH x $1,999.84 = $10,039.17; the 0.02 LETH gain = $40.00.
+    expect(own.getByText('$10,039')).toBeTruthy();
+    expect(own.getByText('+$40.00')).toBeTruthy();
+    expect(own.getByText('+0.02000 LETH')).toBeTruthy();
+  });
+
+  test('LETH follows the pool price, not the ETH/USD feed', async () => {
+    connectAs(OWNER);
+    setPoolTick(DEMO_TICK);
+    setPositions(listOf(makePosition({ actualValue: 5n * ONE + ONE / 50n })));
+    await show(undefined, 3000);
+    const own = within(card(7n));
+    expect(own.getByText('$10,039')).toBeTruthy();
+    expect(own.queryByText('$15,060')).toBeNull();
+  });
+
+  test('no pool price: the token figures stay and no USD is shown', async () => {
+    connectAs(OWNER);
+    mocks.telemetry = { data: undefined, isError: false, isFetching: true };
+    setPositions(listOf(makePosition({ actualValue: 5n * ONE + ONE / 50n })));
+    await show();
+    const own = within(card(7n));
+    expect(own.getByText('+0.02000 LETH')).toBeTruthy();
+    expect(own.queryByText(/\$/)).toBeNull();
+  });
+
+  test('two or more of your positions get a total, in tokens and USD', async () => {
+    connectAs(OWNER);
+    setPoolTick(DEMO_TICK);
+    setPositions(
+      listOf(
+        makePosition({ id: 7n, actualValue: 5n * ONE + ONE / 50n }),
+        makePosition({ id: 8n, actualValue: 5n * ONE, benchValue: 5n * ONE }),
+      ),
+    );
+    await show();
+    const total = screen.getByText('Your 2 positions together').closest('div');
+    const text = (total?.textContent ?? '').replace(/\s+/g, ' ');
+    expect(text).toContain('10.0200 LETH');
+    // 10.02 LETH x $1,999.84 = $20,038.35.
+    expect(text).toContain('$20,038');
+    expect(text).toContain('+0.20% vs doing nothing');
+    expect(text).toContain('+$40.00');
+  });
+
+  test('a pinned position of another wallet is not counted in your total', async () => {
+    connectAs(OWNER);
+    setPositions(
+      listOf(
+        makePosition({ id: 7n, actualValue: 5n * ONE }),
+        makePosition({ id: 8n, owner: STRANGER, actualValue: 5n * ONE }),
+      ),
+    );
+    await show();
+    expect(screen.queryByText(/positions together/)).toBeNull();
+  });
+
+  test("one position, or somebody else's list: no total", async () => {
+    connectAs(OWNER);
+    setPositions(listOf(makePosition()));
+    await show();
+    expect(screen.queryByText(/positions together/)).toBeNull();
+  });
+});
+
 describe('fee vault', () => {
   test('no wallet: no amount, and the button says what is missing', async () => {
     await show();
-    const vault = within(
-      screen.getByRole('region', { name: 'Fees you earned as a strategy author' }),
-    );
+    const vault = within(screen.getByRole('region', { name: 'Strategy author fees' }));
     expect(vault.getByText('Claimable LUSD')).toBeTruthy();
     expect(vault.getByText('Claimable LETH')).toBeTruthy();
     const buttons = vault.getAllByRole('button', { name: 'Connect a wallet' });
@@ -742,9 +824,7 @@ describe('fee vault', () => {
     connectAs(STRANGER);
     mocks.fees = { data: { owed0: 0n, owed1: 0n }, isError: false };
     await show();
-    const vault = within(
-      screen.getByRole('region', { name: 'Fees you earned as a strategy author' }),
-    );
+    const vault = within(screen.getByRole('region', { name: 'Strategy author fees' }));
     expect(vault.getAllByText('0.000000')).toHaveLength(2);
     expect(vault.getAllByRole('button', { name: 'Nothing to claim' })).toHaveLength(2);
   });
@@ -752,11 +832,12 @@ describe('fee vault', () => {
   test('something owed: Claim sends claim(currency) for that token only', async () => {
     connectAs(STRANGER);
     mocks.fees = { data: { owed0: 0n, owed1: ONE / 8_000n }, isError: false };
+    setPoolTick(DEMO_TICK);
     await show();
-    const vault = within(
-      screen.getByRole('region', { name: 'Fees you earned as a strategy author' }),
-    );
+    const vault = within(screen.getByRole('region', { name: 'Strategy author fees' }));
     expect(vault.getByText('0.000125')).toBeTruthy();
+    // 0.000125 LETH x $1,999.84 (pool price) = $0.25.
+    expect(vault.getByText('$0.25')).toBeTruthy();
     expect(vault.getByRole('button', { name: 'Nothing to claim' })).toBeTruthy();
     fireEvent.click(vault.getByRole('button', { name: 'Claim LETH' }));
     const { key, call } = lastCall();

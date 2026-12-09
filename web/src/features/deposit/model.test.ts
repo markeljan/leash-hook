@@ -233,7 +233,7 @@ describe('sentences', () => {
     expect(guardrailLines(DEFAULT_GUARDRAILS)).toEqual([
       '120 to 600 wide · shift up to 600',
       '4 moves a day · 50% working',
-      '±400 from average',
+      'Within 400 of average',
     ]);
     expect(
       guardrailLines({

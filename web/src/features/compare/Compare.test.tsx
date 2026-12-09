@@ -53,6 +53,9 @@ vi.mock('../../data', async (importOriginal) => ({
     };
   },
 }));
+// The USD figures price LETH through the pool (useTokenPrices reads this module directly), so
+// they follow the same mocked tick as the rest of the page.
+vi.mock('../../data/useTelemetry', () => ({ useTelemetry: () => mocks.telemetry }));
 
 const MANIFEST = DEPLOYMENTS[1301];
 const S1 = MANIFEST.demoPool.token1Symbol;
@@ -127,7 +130,10 @@ function replayRows() {
 }
 
 /** The page inside the providers and a router that knows the paths its links point at. */
-async function show(network: NetworkContextValue = createTestNetwork()) {
+async function show(
+  network: NetworkContextValue = createTestNetwork(),
+  ethUsd: number | null = 2000,
+) {
   const rootRoute = createRootRoute({ component: () => <Outlet /> });
   const routeTree = rootRoute.addChildren([
     createRoute({ getParentRoute: () => rootRoute, path: '/compare', component: ComparePage }),
@@ -140,7 +146,7 @@ async function show(network: NetworkContextValue = createTestNetwork()) {
     history: createMemoryHistory({ initialEntries: ['/compare'] }),
   });
   render(
-    <TestProviders network={network}>
+    <TestProviders network={network} ethUsd={ethUsd ?? undefined}>
       <RouterProvider router={router as never} />
     </TestProviders>,
   );
@@ -174,12 +180,8 @@ afterEach(() => {
 describe('page frame', () => {
   test('title, intro and the read-only chip; nothing about a wallet', async () => {
     await show();
-    expect(
-      screen.getByText(
-        "Replay this pool's real price history under your rules and see how each strategy would have done against leaving your range alone.",
-      ),
-    ).toBeTruthy();
-    expect(screen.getByText('Free and read-only. No wallet needed.')).toBeTruthy();
+    expect(screen.getByText('Replay real pool history under your rules.')).toBeTruthy();
+    expect(screen.getByText('No wallet needed')).toBeTruthy();
     expect(screen.queryByText(/No wallet connected/)).toBeNull();
     expect(screen.queryByRole('button', { name: /Connect wallet/ })).toBeNull();
   });
@@ -189,7 +191,7 @@ describe('results: states', () => {
   test('loading: one skeleton card per strategy and the status line', async () => {
     await show();
     expect(screen.getByRole('status').textContent).toBe('Reading prices from the chain…');
-    expect(screen.queryByText('Result of your replay')).toBeNull();
+    expect(screen.queryByText('Replay result')).toBeNull();
     expect(screen.queryByRole('table')).toBeNull();
     // Valid rules can go to Open a position without waiting for a result, as in the old app.
     expect(screen.getByRole('link', { name: 'Use these settings' }).getAttribute('href')).toBe(
@@ -202,10 +204,10 @@ describe('results: states', () => {
     await show(createTestNetwork({ chainId: 130 }));
     expect(screen.getByText('Unichain Mainnet is not live yet.')).toBeTruthy();
     expect(screen.getByRole('link', { name: 'Network settings' })).toBeTruthy();
-    expect(screen.queryByText('Result of your replay')).toBeNull();
+    expect(screen.queryByText('Replay result')).toBeNull();
     // The rules stay usable: they are local until a network can replay them.
     expect(rules().getByRole('button', { name: /Demo balanced/ })).toBeTruthy();
-    expect(rules().getByText('Up to 512 prices.')).toBeTruthy();
+    expect(rules().getByText('Max 512.')).toBeTruthy();
   });
 
   test('unreachable: the node did not answer and nothing is cached', async () => {
@@ -259,7 +261,6 @@ describe('results: states', () => {
     expect(alert.textContent).toContain('That replay is too long.');
     expect(alert.textContent).toContain('Shorten the history window, then try again.');
     expect(alert.textContent).toContain('ComparisonTooLarge');
-    expect(screen.getByText('Backtester.compare')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
     expect(compare.refetch).toHaveBeenCalledTimes(1);
   });
@@ -308,10 +309,7 @@ describe('results: states', () => {
     );
 
     // In place of the results.
-    const notice = screen.getByText(/Adjust the starting range or guardrails/).closest('div');
-    expect(notice?.textContent).toContain(
-      'Adjust the starting range or guardrails in Your rules to satisfy GuardrailsLib constraints.',
-    );
+    const notice = screen.getByText('Fix the rules below to run the replay.').closest('div');
     const lines = within(notice?.parentElement as HTMLElement)
       .getAllByRole('listitem')
       .map((item) => item.textContent);
@@ -345,10 +343,8 @@ describe('results: loaded', () => {
     const banner = within(
       screen.getByRole('region', { name: 'TrailingRange beat doing nothing by 0.50%' }),
     );
-    expect(banner.getByText('Result of your replay')).toBeTruthy();
-    expect(
-      banner.getByText('Across 7 price steps of real pool history, before its fee.'),
-    ).toBeTruthy();
+    expect(banner.getByText('Replay result')).toBeTruthy();
+    expect(banner.getByText('7 price steps of pool history · before fees')).toBeTruthy();
     expect(banner.getByRole('link', { name: 'Use these settings' }).getAttribute('href')).toBe(
       '/deposit',
     );
@@ -366,7 +362,7 @@ describe('results: loaded', () => {
     expect(trailingCard?.getByText('20.1000')).toBeTruthy();
     expect(trailingCard?.getByText(S1)).toBeTruthy();
     expect(trailingCard?.getByText('+0.50% vs doing nothing')).toBeTruthy();
-    expect(trailingCard?.getByText('2, plus 1 blocked by your rules')).toBeTruthy();
+    expect(trailingCard?.getByText('2 · 1 blocked by your rules')).toBeTruthy();
     expect(trailingCard?.getByText('10%')).toBeTruthy();
     expect(trailingCard?.getByText('+180 to +420')).toBeTruthy();
     expect(trailingCard?.getByText('2 wins · 0 ties · 1 loss')).toBeTruthy();
@@ -378,12 +374,14 @@ describe('results: loaded', () => {
     expect(volatilityCard?.getByText('Adapts to volatility')).toBeTruthy();
     expect(volatilityCard?.getByText('19.9600')).toBeTruthy();
     expect(volatilityCard?.getByText('−0.20% vs doing nothing')).toBeTruthy();
-    expect(volatilityCard?.getByText('4, none blocked')).toBeTruthy();
+    expect(volatilityCard?.getByText('4')).toBeTruthy();
     expect(volatilityCard?.getByText('−240 to +240')).toBeTruthy();
-    expect(volatilityCard?.getByText('Nothing settled yet')).toBeTruthy();
+    expect(volatilityCard?.getByText('None yet')).toBeTruthy();
 
     expect(holdCard?.getByText('The control group')).toBeTruthy();
     expect(holdCard?.getByText('20.0000')).toBeTruthy();
+    // The replay is a small notional: the cards compare in tokens and percent, not USD.
+    for (const card of cards) expect(card.querySelector('[data-usd]')).toBeNull();
     expect(holdCard?.getByText('0.00%, same as doing nothing')).toBeTruthy();
     expect(holdCard?.getByText('None, by design')).toBeTruthy();
     expect(holdCard?.getByText('0%')).toBeTruthy();
@@ -443,12 +441,13 @@ describe('results: loaded', () => {
     expect(screen.getByRole('heading', { level: 2, name: 'Side by side' })).toBeTruthy();
   });
 
-  test('the note explains the figures with the pool token', async () => {
+  test('the note says what "Did nothing" means, with the replay rules behind an ⓘ', async () => {
     await show();
     expect(
-      screen.getByText(
-        `“Did nothing” is your starting range left untouched. Values are in ${S1} at the latest recorded price, before the strategy's fee. The replay runs on-chain with the same no-swap, average-price and move-limit rules the live hook enforces, so what you see here is what a real position would have been allowed to do. Past results do not predict future ones.`,
-      ),
+      screen.getByText(/^“Did nothing” keeps your starting range\. Past results/),
+    ).toBeTruthy();
+    expect(
+      screen.getByRole('button', { name: 'How the replay works' }).getAttribute('aria-describedby'),
     ).toBeTruthy();
   });
 
@@ -461,9 +460,7 @@ describe('results: loaded', () => {
     expect(
       screen.getByRole('heading', { level: 2, name: 'No strategy beat doing nothing' }),
     ).toBeTruthy();
-    expect(
-      screen.getByText('Across 7 price steps of real pool history, before fees.'),
-    ).toBeTruthy();
+    expect(screen.getByText('7 price steps of pool history · before fees')).toBeTruthy();
     expect(screen.queryByText('Leader')).toBeNull();
     expect(screen.getByText('Follows the price')).toBeTruthy();
     expect(screen.getByText('The control group')).toBeTruthy();
@@ -502,7 +499,7 @@ describe('results: loaded', () => {
     });
     expect(preset).not.toHaveProperty('window');
     expect(info).toHaveBeenCalledWith(
-      'Your rules and starting range were copied to Open a position.',
+      'Rules copied to Open a position.',
       expect.objectContaining({ duration: 2200 }),
     );
     await waitFor(() => expect(router.state.location.pathname).toBe('/deposit'));
@@ -522,7 +519,7 @@ describe('your rules', () => {
       );
     expect(pressed()).toEqual([true, false, false, false]);
     expect(rules().getByRole('button', { name: /Demo balanced/ }).textContent).toContain(
-      'Matches the demo pool: ±120 start, 4 moves a day.',
+      '120 ticks each side · 4 moves/day',
     );
 
     fireEvent.click(rules().getByRole('button', { name: /Volatility adaptive/ }));
@@ -556,7 +553,7 @@ describe('your rules', () => {
     ]);
     expect(rules().getByText(`Price ${displayTickPrice(-120)}`)).toBeTruthy();
     expect(rules().getByText(`Price ${displayTickPrice(120)}`)).toBeTruthy();
-    expect(rules().getByText('Ticks move in steps of 60 in this pool.')).toBeTruthy();
+    expect(rules().getByText('Ticks move in steps of 60.')).toBeTruthy();
 
     fireEvent.change(lower, { target: { value: '-180' } });
     fireEvent.change(upper, { target: { value: '240' } });
@@ -574,9 +571,7 @@ describe('your rules', () => {
   test('centre on the current price keeps the width and names the tick', async () => {
     updateSandbox({ tickLower: -60, tickUpper: 120 });
     await show();
-    fireEvent.click(
-      rules().getByRole('button', { name: 'Center on the current price (tick +310)' }),
-    );
+    fireEvent.click(rules().getByRole('button', { name: 'Center on price (tick +310)' }));
     const expected = clampCenteredRange(310, 180, 60, 120, 600);
     expect(expected).toEqual({ tickLower: 240, tickUpper: 420 });
     expect(sandbox()).toMatchObject(expected);
@@ -585,7 +580,7 @@ describe('your rules', () => {
   test('no centre button until a price is known', async () => {
     setTelemetry(null);
     await show();
-    expect(rules().queryByRole('button', { name: /Center on the current price/ })).toBeNull();
+    expect(rules().queryByRole('button', { name: /Center on price/ })).toBeNull();
   });
 
   test('the six guardrails: bounds, readouts and the contract term', async () => {
@@ -602,29 +597,15 @@ describe('your rules', () => {
         note?.textContent,
       ];
     };
-    expect(facts('Narrowest range')).toEqual([
-      '60',
-      '1200',
-      '60',
-      '120',
-      '120 ticks',
-      'minWidth · how tight the strategy may squeeze',
-    ]);
-    expect(facts('Widest range')).toEqual([
-      '60',
-      '2400',
-      '60',
-      '600',
-      '600 ticks',
-      'maxWidth · how far it may spread out',
-    ]);
+    expect(facts('Narrowest range')).toEqual(['60', '1200', '60', '120', '120 ticks', 'minWidth']);
+    expect(facts('Widest range')).toEqual(['60', '2400', '60', '600', '600 ticks', 'maxWidth']);
     expect(facts('Biggest shift per move')).toEqual([
       '0',
       '1800',
       '60',
       '600',
       '600 ticks',
-      'maxDrift · how far the center may travel at once',
+      'maxDrift',
     ]);
     expect(facts('Moves per day')).toEqual([
       '0',
@@ -632,7 +613,7 @@ describe('your rules', () => {
       '1',
       '4',
       '4 per UTC day',
-      'maxMovesPerDay · set to 0 to pause all moves',
+      'maxMovesPerDay',
     ]);
     expect(facts('Keep at least this much working')).toEqual([
       '0',
@@ -640,15 +621,15 @@ describe('your rules', () => {
       '250',
       '5000',
       '50%',
-      'minDeployedBps 5000 · share that must stay in the pool after a move',
+      'minDeployedBps 5000Share that must stay in the pool after a move.',
     ]);
     expect(facts('Stay near the average price')).toEqual([
       '0',
       '1200',
       '20',
       '400',
-      '±400 ticks',
-      'maxTwapDeviation · blocks moves during sudden spikes, 0 turns it off',
+      'Within 400 ticks',
+      'maxTwapDeviationBlocks moves during sudden price spikes.',
     ]);
   });
 
@@ -672,6 +653,7 @@ describe('your rules', () => {
       maxTwapDeviation: 0,
     });
     expect(slider('Stay near the average price').getAttribute('aria-valuetext')).toBe('Off');
+    expect(slider('Moves per day').getAttribute('aria-valuetext')).toBe('0 per UTC day');
     expect(slider('Keep at least this much working').getAttribute('aria-valuetext')).toBe('72.50%');
   });
 
@@ -687,7 +669,7 @@ describe('your rules', () => {
       '171',
     ]);
     expect(history.getAttribute('aria-valuetext')).toBe('171 prices');
-    expect(rules().getByText('Up to 171 when comparing three strategies.')).toBeTruthy();
+    expect(rules().getByText('Max 171 for 3 strategies.')).toBeTruthy();
     expect(sandbox().window).toBe(400);
 
     fireEvent.change(history, { target: { value: '90' } });

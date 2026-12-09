@@ -14,7 +14,7 @@ export function SettingsPage() {
       <PageHeader
         title="Network settings"
         maxWidth={720}
-        intro="Choose which network the app reads from. Most people never need anything below the first card."
+        intro="Pick the network the app reads from."
       />
       <NetworkCard />
       <OverrideCard />

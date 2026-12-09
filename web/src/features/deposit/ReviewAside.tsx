@@ -1,4 +1,5 @@
 import { Link } from '@tanstack/react-router';
+import { Lock } from 'lucide-react';
 import {
   successLinkClass,
   TxError,
@@ -12,24 +13,28 @@ import {
   type TransactionHandle,
   useCompare,
   useStrategyFee,
+  useTelemetry,
   useTokenBalances,
+  useTokenPrices,
 } from '../../data';
 import { useNetwork } from '../../hooks/useNetwork';
 import { displayTokenAmount } from '../../lib/display';
 import { STRATEGY_META } from '../../lib/strategies';
+import { formatUsd } from '../../lib/usd';
 import { Button, Card, KeyValue, KeyValueList, Notice, StepItem, StepList } from '../../ui';
 import { useWallet } from '../../wallet';
 import { depositWalletLabels } from './depositSteps';
 import type { DepositDraft } from './draft';
 import {
   approvalHint,
+  depositUsd,
   feeCopy,
-  guardrailLines,
   type ParsedAmounts,
   reviewRange,
   successCopy,
   walletAsks,
 } from './model';
+import { RailsIcons, RangeMini } from './viz/ReviewSummary';
 
 /** What the form's own checks said on the last press of the button. */
 export interface FormProblem {
@@ -60,13 +65,16 @@ export function ReviewAside({
   const { manifest, isReady } = useNetwork();
   const compare = useCompare();
   const balances = useTokenBalances();
+  const telemetry = useTelemetry();
+  const prices = useTokenPrices();
   const { form } = draft;
   const { state } = tx;
   const { token0Symbol, token1Symbol } = manifest.demoPool;
 
   const strategyName = STRATEGY_META[form.strategyKey].shortName;
   const range = reviewRange(form.tickLower, form.tickUpper);
-  const rules = guardrailLines(form.rails);
+  const usd = depositUsd(form, token0Symbol, token1Symbol, prices);
+  const total = parsed.amount0 === undefined ? null : usd.total;
 
   const strategy = manifest.strategies[form.strategyKey];
   const strategyAddress = strategy.toLowerCase();
@@ -105,20 +113,32 @@ export function ReviewAside({
     <Card as="aside" variant="selected" aria-label="Review" className="flex flex-col gap-5">
       <h2 className="font-display text-title">Review</h2>
 
+      <div className="flex flex-col gap-0.5" data-review-total="">
+        <span className="text-caption text-ink-3">Deposit, up to</span>
+        {total === null ? null : (
+          <span className="font-display text-figure tabular-nums">{formatUsd(total)}</span>
+        )}
+        <span className={total === null ? 'font-semibold' : 'text-ink-2 text-sm tabular-nums'}>
+          {depositText}
+        </span>
+      </div>
+
       <KeyValueList closed>
         <KeyValue label="Strategy">{strategyName}</KeyValue>
         <KeyValue label="Starting range" sub={range.prices}>
-          {range.ticks}
+          <span className="ml-auto flex w-36 flex-col items-end gap-1.5">
+            <RangeMini
+              tickLower={form.tickLower}
+              tickUpper={form.tickUpper}
+              price={telemetry.data?.latestTick ?? null}
+            />
+            {range.ticks}
+          </span>
         </KeyValue>
-        <KeyValue label="Deposit, up to">{depositText}</KeyValue>
         <KeyValue label="Guardrails" weight="medium">
-          {rules[0]}
-          <br />
-          {rules[1]}
-          <br />
-          {rules[2]}
+          <RailsIcons rails={form.rails} tickLower={form.tickLower} tickUpper={form.tickUpper} />
         </KeyValue>
-        <KeyValue label="Automatic moves">{form.autoRebalance ? 'On' : 'Off'}</KeyValue>
+        <KeyValue label="Autopilot">{form.autoRebalance ? 'On' : 'Off'}</KeyValue>
         <KeyValue label="Strategy fee" sub={fee.sub}>
           {fee.value}
         </KeyValue>
@@ -151,7 +171,7 @@ export function ReviewAside({
 
       {/* Nothing, "No wallet connected", or "Wallet on the wrong network". */}
       <WalletReadinessNotice>
-        You can fill in every step first. You only need a wallet to send the deposit.
+        Fill in every step first; a wallet is only needed to send.
       </WalletReadinessNotice>
 
       {/* Enabled with no wallet and on a wrong chain: the runner answers both. */}
@@ -165,9 +185,9 @@ export function ReviewAside({
       >
         Deposit with {strategyName}
       </Button>
-      <p className="text-pretty text-caption text-ink-3 leading-4.75">
-        Only you can change guardrails, switch strategy or withdraw, and you can do any of them at
-        any time.
+      <p className="flex items-center gap-1.5 text-caption text-ink-3">
+        <Lock size={12} strokeWidth={2.2} aria-hidden="true" />
+        Only you can change or withdraw it, any time.
       </p>
 
       {problem ? (

@@ -7,11 +7,11 @@ import {
   txBusyLabel,
   WalletReadinessNotice,
 } from '../../app/states';
-import { useTelemetry, useTransaction } from '../../data';
+import { useTelemetry, useTokenPrices, useTransaction } from '../../data';
 import { useNetwork } from '../../hooks/useNetwork';
 import { displayTick, displayTickPrice } from '../../lib/display';
-import { shortAddress } from '../../lib/format';
 import { MAX_TICK, MIN_TICK } from '../../lib/guardrails';
+import { amountUsd, formatUsd, type TokenPrices } from '../../lib/usd';
 import {
   Button,
   Card,
@@ -22,6 +22,7 @@ import {
   Mono,
   Notice,
   StepBadge,
+  Tooltip,
   TrendIcon,
 } from '../../ui';
 import { useWallet } from '../../wallet';
@@ -60,6 +61,19 @@ function presetName(direction: PresetDirection, tick: number): string {
   return `Push the price ${direction} to tick ${displayTick(tick)}, price ${displayTickPrice(tick)}`;
 }
 
+/** "Up to $1,551.11" for the typed spend ceiling, or nothing while it cannot be priced. */
+export function spendUsdText(
+  text: string,
+  symbol: string,
+  prices: TokenPrices | null,
+): string | undefined {
+  const amount = Number(text.trim());
+  if (text.trim() === '' || !Number.isFinite(amount) || amount <= 0) return undefined;
+  const value = amountUsd(amount, symbol, prices);
+  // The ceiling is a safety cap, usually far above the real spend: past $1M the USD figure is noise.
+  return value === null || value >= 1_000_000 ? undefined : `Up to ${formatUsd(value)}`;
+}
+
 /**
  * The swap simulator: quick targets that send on one tap, a typed target with a spend ceiling,
  * and the run's progress. The demo tokens are topped up and approved first when needed.
@@ -76,6 +90,7 @@ export function MovePriceCard() {
   const [form, setForm] = useState<SwapFormState>(DEFAULT_SWAP_FORM);
   const [refused, setRefused] = useState<Refusal | null>(null);
 
+  const prices = useTokenPrices();
   const { token0Symbol, token1Symbol } = manifest.demoPool;
   const routerAvailable = isRouterAvailable(isReady, manifest);
   const priceNow = priceNowOf(telemetry);
@@ -133,14 +148,13 @@ export function MovePriceCard() {
             </Link>
           }
         >
-          No <Mono size={13}>DemoPoolRouter</Mono> address is configured for this deployment. Add
-          one in Network settings to simulate swaps here.
+          Add a <Mono size={13}>DemoPoolRouter</Mono> address in Network settings.
         </Notice>
       ) : (
         <>
           <div className="flex flex-col gap-2.5">
             <span id={quickId} className="font-semibold">
-              Pick a target. One tap swaps straight to it.
+              Tap a target to swap
             </span>
             {/* biome-ignore lint/a11y/useSemanticElements: a fieldset would restyle the grid; the group only names the five buttons */}
             <div role="group" aria-labelledby={quickId} className="grid-fit-[120px] gap-2">
@@ -193,7 +207,7 @@ export function MovePriceCard() {
                 helper={
                   targetIsValid
                     ? `Price ${displayTickPrice(targetTick)} ${token1Symbol} per ${token0Symbol}`
-                    : 'A whole number of ticks.'
+                    : 'Whole ticks only.'
                 }
                 helperSize="caption"
                 error={refusal?.field === 'target' ? refusal.message : undefined}
@@ -209,20 +223,24 @@ export function MovePriceCard() {
                 spellCheck={false}
                 value={form.maxInText}
                 onChange={(event) => edit({ maxInText: event.target.value })}
+                labelAside={
+                  <Tooltip
+                    label="About spend at most"
+                    content="A ceiling. The swap stops at the target."
+                  />
+                }
                 unit={spend.symbol}
                 unitTone="strong"
-                helper="A ceiling. The swap stops once the target is reached."
+                helper={spendUsdText(form.maxInText, spend.symbol, prices)}
                 helperSize="caption"
                 error={refusal?.field === 'maxIn' ? refusal.message : undefined}
               />
             </div>
 
-            <Notice tone="neutral" padding="roomy" announce="off">
-              Pushing the price {spend.pushDown ? 'down' : 'up'} spends {spend.symbol}{' '}
-              <Mono size={13}>({shortAddress(spend.token)})</Mono>. Pushing it{' '}
-              {spend.pushDown ? 'up' : 'down'} spends {spend.otherSymbol}. If you are short, the
-              demo tokens are minted for you first.
-            </Notice>
+            <SpendLine
+              downSymbol={spend.pushDown ? spend.symbol : spend.otherSymbol}
+              upSymbol={spend.pushDown ? spend.otherSymbol : spend.symbol}
+            />
 
             {/* Nothing, "No wallet connected", or "Wallet on the wrong network". */}
             <WalletReadinessNotice />
@@ -238,9 +256,7 @@ export function MovePriceCard() {
               >
                 {targetIsValid ? `Swap to tick ${displayTick(targetTick)}` : 'Swap to target tick'}
               </Button>
-              <span className="text-ink-3 text-sm">
-                Up to 3 wallet confirmations the first time.
-              </span>
+              <span className="text-ink-3 text-sm">Up to 3 wallet confirmations.</span>
             </div>
           </form>
 
@@ -273,9 +289,7 @@ export function MovePriceCard() {
               hash={state.hash}
               explorerUrl={manifest.explorerUrl}
               onDismiss={tx.reset}
-            >
-              Prices, the comparison and positions are up to date.
-            </TxSuccess>
+            />
           ) : null}
 
           {/* While a run's own steps are on screen they take this list's place. */}
@@ -285,22 +299,39 @@ export function MovePriceCard() {
               className="grid-fit-[170px] gap-3 border-line border-t pt-5 text-sm"
             >
               <SwapStage n={1} title="Top up">
-                Mints demo {spend.symbol} if your balance is short.
+                Mints {spend.symbol} if short.
               </SwapStage>
               <SwapStage n={2} title="Approve">
-                Lets the demo router spend it. Once only.
+                Once only.
               </SwapStage>
               <SwapStage n={3} title="Swap">
-                Pushes the pool to your target tick.
+                To your target tick.
               </SwapStage>
               <SwapStage n={4} title="The hook runs" final>
-                Records the price and moves queued positions.
+                Records the price, moves positions.
               </SwapStage>
             </ol>
           ) : null}
         </>
       )}
     </Card>
+  );
+}
+
+/** Which token each direction spends, with the same arrows as the quick targets. */
+function SpendLine({ downSymbol, upSymbol }: { downSymbol: string; upSymbol: string }) {
+  return (
+    <p className="flex flex-wrap items-center gap-x-4 gap-y-1 text-ink-2 text-sm">
+      <span className="inline-flex items-center gap-1.5">
+        <TrendIcon direction="up" className={ARROW_TONE.up} />
+        <span className="sr-only">Price up</span> spends <strong>{upSymbol}</strong>
+      </span>
+      <span className="inline-flex items-center gap-1.5">
+        <TrendIcon direction="down" className={ARROW_TONE.down} />
+        <span className="sr-only">Price down</span> spends <strong>{downSymbol}</strong>
+      </span>
+      <Tooltip label="About top-ups" content="Mints tokens first if you are short." />
+    </p>
   );
 }
 

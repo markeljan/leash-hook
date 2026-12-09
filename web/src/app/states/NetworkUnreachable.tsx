@@ -51,7 +51,7 @@ export function NetworkUnreachableView({
         </>
       }
     >
-      The node did not answer, so prices may be out of date. Your positions are safe on-chain.
+      The node did not answer. Your positions are safe on-chain.
     </EmptyState>
   );
 }

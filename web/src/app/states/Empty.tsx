@@ -64,7 +64,7 @@ export function NoPositions({ level, className }: NoPositionsProps) {
         </>
       }
     >
-      See how each strategy would have done, then open your first position.
+      Backtest a strategy, then open your first position.
     </EmptyState>
   );
 }

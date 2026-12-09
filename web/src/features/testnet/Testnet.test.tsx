@@ -21,7 +21,7 @@ import { createTestNetwork, TestProviders } from '../../data/testing/testNetwork
 import { DEPLOYMENTS, type DeploymentManifest } from '../../generated/deployments';
 import type { NetworkContextValue } from '../../hooks/useNetwork';
 import { displayTick, displayTickPrice, displayTokenAmount } from '../../lib/display';
-import { shortAddress } from '../../lib/format';
+import { formatUsd } from '../../lib/usd';
 import { TestnetPage } from '../../pages/Testnet';
 import { resetLeashStore } from '../../state';
 import type { Wallet } from '../../wallet';
@@ -40,6 +40,11 @@ vi.mock('../../wallet', async (importOriginal) => ({
   useWallet: () => mocks.wallet,
 }));
 
+// useTokenPrices reads the pool tick through the module itself, not the '../../data' barrel.
+vi.mock('../../data/useTelemetry', () => ({
+  useTelemetry: () => mocks.telemetry,
+}));
+
 vi.mock('../../data', async (importOriginal) => ({
   ...(await importOriginal<typeof import('../../data')>()),
   useTelemetry: () => mocks.telemetry,
@@ -54,7 +59,19 @@ const ADDRESS = '0x00000000000000000000000000000000000000A1';
 const HASH = `0x${'1'.repeat(64)}` as const;
 const wei = (text: string) => parseUnits(text, 18);
 const ZERO = 0n;
-const QUICK_LABEL = 'Pick a target. One tap swaps straight to it.';
+const QUICK_LABEL = 'Tap a target to swap';
+/** The tick every test starts at (see beforeEach). */
+const POOL_TICK = 60;
+/** USD per LETH (token 1) from the pool: LUSD (token 0) is $1 and 1.0001^tick is token 1 per token 0. */
+const lethUsdAt = (tick: number) => 1 / 1.0001 ** tick;
+
+/** The line under the form saying which token a push in one direction spends. */
+function spendLine(direction: 'up' | 'down', symbol: string) {
+  const text = `Price ${direction} spends ${symbol}`;
+  return screen.getByText(
+    (_, element) => element?.tagName === 'SPAN' && element.textContent === text,
+  );
+}
 
 function setWallet(overrides: Partial<Wallet> = {}): Wallet {
   const wallet: Wallet = {
@@ -152,7 +169,10 @@ function setBalances(data: unknown, extra: Record<string, unknown> = {}) {
 }
 
 /** The page inside the providers and a router that knows the paths its links point at. */
-async function show(network: NetworkContextValue = createTestNetwork()) {
+async function show(
+  network: NetworkContextValue = createTestNetwork(),
+  ethUsd: number | null = 2000,
+) {
   const rootRoute = createRootRoute({ component: () => <Outlet /> });
   const routeTree = rootRoute.addChildren([
     createRoute({ getParentRoute: () => rootRoute, path: '/testnet', component: TestnetPage }),
@@ -165,7 +185,7 @@ async function show(network: NetworkContextValue = createTestNetwork()) {
     history: createMemoryHistory({ initialEntries: ['/testnet'] }),
   });
   render(
-    <TestProviders network={network}>
+    <TestProviders network={network} ethUsd={ethUsd ?? undefined}>
       <RouterProvider router={router as never} />
     </TestProviders>,
   );
@@ -186,7 +206,7 @@ beforeEach(() => {
   connected();
   setTx('swap');
   setTx('faucet');
-  setTelemetry(60);
+  setTelemetry(POOL_TICK);
   setBalances({ bal0: wei('750'), bal1: wei('12.5'), allow0: ZERO, allow1: ZERO });
 });
 
@@ -259,25 +279,51 @@ describe('Testnet tools: loaded', () => {
     expect(ceilingInput().value).toBe('500000');
     expect(ceilingInput().inputMode).toBe('decimal');
     expect(screen.getByText(`Price ${displayTickPrice(310)} ${S1} per ${S0}`)).toBeTruthy();
-    expect(screen.getByText('A ceiling. The swap stops once the target is reached.')).toBeTruthy();
-    // Up: token 1 is spent, with its address from the manifest.
-    const note = screen.getByText(/If you are short, the demo tokens are minted for you first\./);
-    expect(note.textContent).toBe(
-      `Pushing the price up spends ${S1} (${shortAddress(MANIFEST.demoPool.currency1)}). Pushing it down spends ${S0}. If you are short, the demo tokens are minted for you first.`,
-    );
-    expect(screen.getByText(`Mints demo ${S1} if your balance is short.`)).toBeTruthy();
+    expect(screen.getByText('A ceiling. The swap stops at the target.')).toBeTruthy();
+    // Up: token 1 is spent.
+    expect(spendLine('up', S1)).toBeTruthy();
+    expect(spendLine('down', S0)).toBeTruthy();
+    expect(screen.getByText('Mints tokens first if you are short.')).toBeTruthy();
+    expect(screen.getByText(`Mints ${S1} if short.`)).toBeTruthy();
     expect(screen.getByRole('button', { name: `Swap to tick ${displayTick(310)}` })).toBeTruthy();
-    expect(screen.getByText('Up to 3 wallet confirmations the first time.')).toBeTruthy();
+    expect(screen.getByText('Up to 3 wallet confirmations.')).toBeTruthy();
+    // The ceiling in USD at the pool price of LETH (not the ETH price, seeded at $2,000 here).
+    expect(screen.getByText(`Up to ${formatUsd(500_000 * lethUsdAt(POOL_TICK))}`)).toBeTruthy();
+    expect(screen.getByText('Up to $497,009')).toBeTruthy();
+    fireEvent.change(ceilingInput(), { target: { value: '1000' } });
+    const expected = formatUsd(1000 * lethUsdAt(POOL_TICK));
+    expect(expected).toBe('$994.02');
+    expect(screen.getByText(`Up to ${expected}`)).toBeTruthy();
+    expect(screen.queryByText('Up to $2,000,000')).toBeNull();
+    fireEvent.change(ceilingInput(), { target: { value: 'abc' } });
+    expect(screen.queryByText(/^Up to \$/)).toBeNull();
+  });
+
+  test('the ceiling in USD follows the pool price, and LUSD stays at $1', async () => {
+    setTelemetry(-6932); // 1.0001^-6932 is about 0.5 LETH per LUSD: LETH at about $2.
+    await show();
+    fireEvent.change(ceilingInput(), { target: { value: '100' } });
+    expect(screen.getByText(`Up to ${formatUsd(100 * lethUsdAt(-6932))}`)).toBeTruthy();
+    expect(screen.getByText('Up to $200.00')).toBeTruthy();
+    // Down spends LUSD: one dollar each, whatever the pool says.
+    fireEvent.change(targetInput(), { target: { value: '-7000' } });
+    expect(spendLine('down', S0)).toBeTruthy();
+    expect(screen.getByText('Up to $100.00')).toBeTruthy();
+  });
+
+  test('no pool price: the ceiling in LETH has no USD figure, even with an ETH price', async () => {
+    setTelemetry(null);
+    await show(undefined, 2000);
+    fireEvent.change(ceilingInput(), { target: { value: '0.5' } });
+    expect(screen.queryByText(/^Up to \$/)).toBeNull();
   });
 
   test('a target below the price now spends token 0', async () => {
     await show();
     fireEvent.change(targetInput(), { target: { value: '-130' } });
-    const note = screen.getByText(/If you are short, the demo tokens are minted for you first\./);
-    expect(note.textContent).toBe(
-      `Pushing the price down spends ${S0} (${shortAddress(MANIFEST.demoPool.currency0)}). Pushing it up spends ${S1}. If you are short, the demo tokens are minted for you first.`,
-    );
-    expect(screen.getByText(`Mints demo ${S0} if your balance is short.`)).toBeTruthy();
+    expect(spendLine('down', S0)).toBeTruthy();
+    expect(spendLine('up', S1)).toBeTruthy();
+    expect(screen.getByText(`Mints ${S0} if short.`)).toBeTruthy();
     expect(screen.getByText(`Price ${displayTickPrice(-130)} ${S1} per ${S0}`)).toBeTruthy();
     expect(screen.getByRole('button', { name: `Swap to tick ${displayTick(-130)}` })).toBeTruthy();
     // The quick target that equals the typed one is the selected one.
@@ -288,10 +334,10 @@ describe('Testnet tools: loaded', () => {
     await show();
     const list = within(screen.getByRole('list', { name: 'What one swap does' }));
     expect(list.getAllByRole('listitem').map((item) => item.textContent)).toEqual([
-      `1Top upMints demo ${S1} if your balance is short.`,
-      '2ApproveLets the demo router spend it. Once only.',
-      '3SwapPushes the pool to your target tick.',
-      '4The hook runsRecords the price and moves queued positions.',
+      `1Top upMints ${S1} if short.`,
+      '2ApproveOnce only.',
+      '3SwapTo your target tick.',
+      '4The hook runsRecords the price, moves positions.',
     ]);
   });
 
@@ -299,13 +345,11 @@ describe('Testnet tools: loaded', () => {
     await show();
     const tip = within(screen.getByRole('region', { name: 'See a rebalance happen' }));
     expect(tip.getByText('Block 1')).toBeTruthy();
-    expect(tip.getByText('Swap once. The price is recorded when the block closes.')).toBeTruthy();
+    expect(tip.getByText('Swap. The price is recorded.')).toBeTruthy();
     expect(tip.getByText('Block 2')).toBeTruthy();
-    expect(tip.getByText('Swap again. Positions on autopilot move inside this swap.')).toBeTruthy();
+    expect(tip.getByText('Swap again. Autopilot positions move.')).toBeTruthy();
     expect(
-      tip.getByText(
-        'Strategies only read closed blocks, so it always takes two swaps in two blocks. Then check the new range.',
-      ),
+      tip.getByText('Strategies only read closed blocks, so it takes two swaps in two blocks.'),
     ).toBeTruthy();
     expect(tip.getByRole('link', { name: 'Open My positions' }).getAttribute('href')).toBe(
       '/positions',
@@ -429,7 +473,7 @@ describe('Testnet tools: the form refuses with the old sentences', () => {
     await show();
     fireEvent.change(ceilingInput(), { target: { value: '0' } });
     fireEvent.click(screen.getByRole('button', { name: `Swap to tick ${displayTick(310)}` }));
-    expect(screen.getByText('Enter a valid positive Max Input Amount.')).toBeTruthy();
+    expect(screen.getByText('Enter a positive amount to spend.')).toBeTruthy();
     expect(ceilingInput().getAttribute('aria-invalid')).toBe('true');
     expect(tx.run).not.toHaveBeenCalled();
   });
@@ -501,9 +545,6 @@ describe('Testnet tools: a swap in progress, done, failed', () => {
       swapCard().getByText('Swap confirmed. The pool was pushed toward tick +310.'),
     ).toBeTruthy();
     expect(
-      swapCard().getByText('Prices, the comparison and positions are up to date.'),
-    ).toBeTruthy();
-    expect(
       swapCard()
         .getByRole('link', { name: /View transaction/ })
         .getAttribute('href'),
@@ -543,10 +584,42 @@ describe('Testnet tools: get demo tokens', () => {
     expect(faucetCard().getByText(`Your ${S1}`)).toBeTruthy();
     expect(faucetCard().getByText(displayTokenAmount(wei('750'), { digits: 2 }))).toBeTruthy();
     expect(faucetCard().getByText(displayTokenAmount(wei('12.5'), { digits: 2 }))).toBeTruthy();
-    expect(
-      faucetCard().getByText('Free, unlimited and worth nothing. Perfect for trying things.'),
-    ).toBeTruthy();
-    expect(faucetCard().getByText('Two wallet confirmations, one per token.')).toBeTruthy();
+    expect(faucetCard().getByText('Free')).toBeTruthy();
+    expect(faucetCard().getByText('Two wallet confirmations.')).toBeTruthy();
+    // LUSD at $1 and LETH at the pool price: 750 LUSD, 12.5 LETH, and 1,000 of each minted.
+    // The seeded $2,000 ETH price does not price LETH.
+    expect(faucetCard().getByText('$750.00')).toBeTruthy();
+    const leth = formatUsd(12.5 * lethUsdAt(POOL_TICK));
+    expect(leth).toBe('$12.43');
+    expect(faucetCard().getByText(leth)).toBeTruthy();
+    expect(faucetCard().queryByText('$25,000')).toBeNull();
+    const mint = formatUsd(1000 + 1000 * lethUsdAt(POOL_TICK));
+    expect(mint).toBe('$1,994.02');
+    expect(faucetCard().getByText(new RegExp(`Worth \\${mint}`))).toBeTruthy();
+  });
+
+  test('at tick 0 the two tokens are worth the same', async () => {
+    setTelemetry(0);
+    await show();
+    expect(faucetCard().getByText('$750.00')).toBeTruthy();
+    expect(faucetCard().getByText('$12.50')).toBeTruthy();
+    expect(faucetCard().getByText(/Worth \$2,000.00/)).toBeTruthy();
+  });
+
+  test('no pool price: only the dollar token keeps a USD figure', async () => {
+    setTelemetry(null);
+    await show(undefined, 2000);
+    expect(faucetCard().getByText('Two wallet confirmations.')).toBeTruthy();
+    expect(faucetCard().getByText('$750.00')).toBeTruthy();
+    expect(faucetCard().queryByText('$25,000')).toBeNull();
+    expect(faucetCard().queryByText(/Worth/)).toBeNull();
+  });
+
+  test('no ETH price: LETH is still priced by the pool', async () => {
+    await show(undefined, null);
+    expect(faucetCard().getByText('$750.00')).toBeTruthy();
+    expect(faucetCard().getByText(formatUsd(12.5 * lethUsdAt(POOL_TICK)))).toBeTruthy();
+    expect(faucetCard().getByText(/Worth \$1,994.02/)).toBeTruthy();
   });
 
   test('mints both tokens and only asks for balances again', async () => {
@@ -572,9 +645,7 @@ describe('Testnet tools: get demo tokens', () => {
     await show();
     expect(faucetCard().getAllByText('—')).toHaveLength(2);
     expect(faucetCard().getByText('No wallet connected.')).toBeTruthy();
-    expect(
-      faucetCard().getByText('Connect a wallet to see your balances and mint demo tokens.'),
-    ).toBeTruthy();
+    expect(faucetCard().getByText('Connect a wallet to mint.')).toBeTruthy();
     const button = faucetCard().getByRole('button', { name: 'Mint 1,000 of each' });
     expect((button as HTMLButtonElement).disabled).toBe(false);
     fireEvent.click(button);

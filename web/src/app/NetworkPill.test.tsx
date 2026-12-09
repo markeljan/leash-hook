@@ -73,6 +73,25 @@ afterEach(() => {
   cleanup();
 });
 
+describe('NetworkPill: the network mark', () => {
+  test('Unichain Sepolia shows the testnet tile, as decoration', async () => {
+    const { pill } = await showPill(undefined);
+    const img = pill.querySelector('img');
+    expect(img?.getAttribute('src')).toBe('/logos/unichain-sepolia.svg');
+    expect(img?.getAttribute('alt')).toBe('');
+    expect(img?.getAttribute('width')).toBe('16');
+    expect(img?.getAttribute('height')).toBe('16');
+  });
+
+  test('Unichain shows the Unichain mark; Local Anvil has none', async () => {
+    const mainnet = await showPill(undefined, { chainId: 130 });
+    expect(mainnet.pill.querySelector('img')?.getAttribute('src')).toBe('/logos/unichain.svg');
+    cleanup();
+    const local = await showPill(undefined, { chainId: 31337 });
+    expect(local.pill.querySelector('img')).toBeNull();
+  });
+});
+
 describe('NetworkPill: the marker for saved values in use', () => {
   test('nothing saved: no marker, and the name does not mention custom values', async () => {
     const { pill, marker } = await showPill(undefined);

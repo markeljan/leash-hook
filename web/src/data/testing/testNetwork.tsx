@@ -11,6 +11,7 @@ import { NetworkContext, type NetworkContextValue } from '../../hooks/useNetwork
 import { CHAIN_FULL_LABELS, CHAIN_SHORT_LABELS, isTestnetChain } from '../../lib/chains';
 import { isNonZeroAddress, isNonZeroBytes32 } from '../../lib/format';
 import { buildStrategyLookup } from '../../lib/strategies';
+import { ETH_USD_QUERY_KEY } from '../useEthUsd';
 
 /**
  * A hand-made network and read client for tests. Imported by tests only; it is in no bundle.
@@ -114,21 +115,29 @@ export function createTestNetwork(options: TestNetworkOptions = {}): NetworkCont
   };
 }
 
-/** A fresh react-query client for one test: same options as the app's. */
-export function createTestQueryClient(): QueryClient {
-  return new QueryClient({ defaultOptions: { queries: { refetchOnWindowFocus: false } } });
+/**
+ * A fresh react-query client for one test: same options as the app's. Pass `ethUsd` to seed
+ * the live ETH price (the read itself is off in tests). It prices real ETH/WETH only: LETH is
+ * priced by the demo pool's tick, so seed telemetry to give LETH a USD figure.
+ */
+export function createTestQueryClient(options: { ethUsd?: number } = {}): QueryClient {
+  const client = new QueryClient({ defaultOptions: { queries: { refetchOnWindowFocus: false } } });
+  if (options.ethUsd !== undefined) client.setQueryData(ETH_USD_QUERY_KEY, options.ethUsd);
+  return client;
 }
 
 export interface TestProvidersProps {
   network: NetworkContextValue;
   /** Default: a new client per mount. Pass one to inspect or share the cache. */
   queryClient?: QueryClient;
+  /** Seeds the ETH/USD price of the client this mount makes (ignored with `queryClient`). */
+  ethUsd?: number;
   children: ReactNode;
 }
 
 /** The two providers every data hook needs: react-query and the network. */
-export function TestProviders({ network, queryClient, children }: TestProvidersProps) {
-  const [ownClient] = useState(createTestQueryClient);
+export function TestProviders({ network, queryClient, ethUsd, children }: TestProvidersProps) {
+  const [ownClient] = useState(() => createTestQueryClient({ ethUsd }));
   return (
     <QueryClientProvider client={queryClient ?? ownClient}>
       <NetworkContext value={network}>{children}</NetworkContext>

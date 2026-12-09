@@ -3,8 +3,7 @@ import { Button, LoadingState, Notice, Skeleton } from '../../ui';
 import { useWallet, type WalletStatus, type WalletUnavailableCode } from '../../wallet';
 
 /** The design's sentence for what a wallet is for. Reading never needs one. */
-export const CONNECT_EXPLANATION =
-  'You can still explore prices, comparisons and positions. You only need a wallet to deposit or change a position.';
+export const CONNECT_EXPLANATION = 'Browsing works without one. Needed only to deposit or manage.';
 
 export interface ConnectPromptViewProps {
   status: WalletStatus;

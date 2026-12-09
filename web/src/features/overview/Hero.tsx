@@ -1,7 +1,7 @@
 import { Link } from '@tanstack/react-router';
-import { ArrowRight } from 'lucide-react';
+import { ArrowRight, Eye } from 'lucide-react';
 import { HeroArt } from '../../art';
-import { buttonClass, Card, Chip } from '../../ui';
+import { BrandLogo, buttonClass, Card, Chip } from '../../ui';
 
 /** The ink hero: what Leash is, in one breath, and the two ways in. Its heading is the page's h1. */
 export function Hero() {
@@ -12,7 +12,11 @@ export function Hero() {
       aria-labelledby="overview-title"
     >
       <div className="flex min-w-0 flex-[1_1_420px] flex-col items-start gap-5">
-        <Chip tone="on-ink">Uniswap v4 hook on Unichain</Chip>
+        <Chip tone="on-ink">
+          <BrandLogo name="uniswap" size={14} />
+          Uniswap v4 hook on Unichain
+          <BrandLogo name="unichain" size={14} />
+        </Chip>
         <h1
           id="overview-title"
           className="text-balance font-display text-page text-white md:text-display"
@@ -20,9 +24,8 @@ export function Hero() {
           Your liquidity, on a leash.
         </h1>
         <p className="max-w-hero-copy text-pretty text-lead-lg text-on-ink-2">
-          Let a strategy keep your Uniswap v4 range where the trading is. You set limits it cannot
-          cross. It never swaps your tokens, and it only earns a fee when it beats leaving your
-          position alone.
+          A strategy moves your range within your limits. It never swaps, and earns only by beating
+          hold.
         </p>
         <div className="mt-1 flex flex-wrap gap-3">
           <Link to="/compare" className={buttonClass({ variant: 'on-ink' })}>
@@ -33,8 +36,9 @@ export function Hero() {
             Open a position
           </Link>
         </div>
-        <p className="text-on-ink-3 text-sm">
-          No wallet needed to look around. Everything on this page is read straight from the chain.
+        <p className="inline-flex items-center gap-2 text-on-ink-3 text-sm">
+          <Eye size={16} strokeWidth={2.2} aria-hidden="true" />
+          No wallet needed to look around.
         </p>
       </div>
       <div className="min-w-0 flex-[1_1_400px]">

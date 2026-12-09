@@ -100,9 +100,7 @@ describe('WalletChip', () => {
     fireEvent.click(chip);
     expect(chip.getAttribute('aria-expanded')).toBe('true');
     expect(screen.getByText('No browser wallet found.')).toBeDefined();
-    expect(
-      screen.getByText(/You only need a wallet to deposit or change a position\./),
-    ).toBeDefined();
+    expect(screen.getByText(/Needed only to deposit or manage\./)).toBeDefined();
     fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
     expect(wallet.retry).toHaveBeenCalledTimes(1);
 
@@ -199,7 +197,7 @@ describe('WalletChip', () => {
       'Switch wallet to Unichain Sepolia',
       'Disconnect',
     ]);
-    expect(screen.getByText(/Your wallet is on chain 1\./)).toBeDefined();
+    expect(screen.getByText(/Wallet on chain 1, app on Unichain Sepolia\./)).toBeDefined();
     fireEvent.click(screen.getByRole('menuitem', { name: 'Switch wallet to Unichain Sepolia' }));
     expect(wallet.clearError).toHaveBeenCalledTimes(1);
     expect(wallet.switchChain).toHaveBeenCalledWith(APP_CHAIN);

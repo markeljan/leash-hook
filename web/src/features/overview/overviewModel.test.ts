@@ -122,6 +122,7 @@ describe('positionSummaryRow', () => {
       delta: '+1.00%',
       sign: 'pos',
       isYours: true,
+      value: 1_010n * ONE,
     });
   });
 

@@ -10,6 +10,7 @@ import {
   validateGuardrailsAndRange,
 } from '../../lib/guardrails';
 import type { StrategyKey } from '../../lib/strategies';
+import { amountUsd, type TokenPrices } from '../../lib/usd';
 
 /**
  * Pure logic of the "Open a position" screen: the form, its checks and the sentences drawn from
@@ -49,7 +50,7 @@ export const QUICK_AMOUNTS = [10, 50, 100] as const;
 export const PRESET_COPY: Record<string, { label: string; description: string }> = {
   'demo-default': {
     label: 'Demo balanced',
-    description: 'Matches the demo pool: ±120 start, 4 moves a day.',
+    description: 'Matches the demo pool: 120 each side, 4 moves a day.',
   },
   'tight-scalp': {
     label: 'Tight concentration',
@@ -259,6 +260,40 @@ export function selectedQuickAmount(parsed: ParsedAmounts): number | null {
 }
 
 // ---------------------------------------------------------------------------------------------
+// USD
+// ---------------------------------------------------------------------------------------------
+
+/** The amount typed as a number of tokens, or null when it is not one ("1,000", "abc", "-1"). */
+export function amountTextValue(text: string): number | null {
+  const trimmed = text.trim();
+  if (trimmed === '') return 0;
+  if (!/^\d*\.?\d*$/.test(trimmed) || trimmed === '.') return null;
+  const value = Number(trimmed);
+  return Number.isFinite(value) ? value : null;
+}
+
+export interface DepositUsd {
+  usd0: number | null;
+  usd1: number | null;
+  /** Null when either side has no price or no valid amount. */
+  total: number | null;
+}
+
+/** Each amount typed in USD (LUSD at $1, LETH at the pool price) and their sum. */
+export function depositUsd(
+  form: Pick<DepositFormState, 'amount0' | 'amount1'>,
+  token0Symbol: string,
+  token1Symbol: string,
+  prices: TokenPrices | null,
+): DepositUsd {
+  const amount0 = amountTextValue(form.amount0);
+  const amount1 = amountTextValue(form.amount1);
+  const usd0 = amount0 === null ? null : amountUsd(amount0, token0Symbol, prices);
+  const usd1 = amount1 === null ? null : amountUsd(amount1, token1Symbol, prices);
+  return { usd0, usd1, total: usd0 === null || usd1 === null ? null : usd0 + usd1 };
+}
+
+// ---------------------------------------------------------------------------------------------
 // Sentences
 // ---------------------------------------------------------------------------------------------
 
@@ -301,7 +336,7 @@ export function guardrailLines(rails: GuardrailsConfig): [string, string, string
     `${moves} · ${formatBpsPercent(rails.minDeployedBps)} working`,
     rails.maxTwapDeviation === 0
       ? 'Average price check off'
-      : `±${grouped(rails.maxTwapDeviation)} from average`,
+      : `Within ${grouped(rails.maxTwapDeviation)} of average`,
   ];
 }
 

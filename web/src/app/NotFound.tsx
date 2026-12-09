@@ -7,10 +7,7 @@ import { Page } from './Page';
 export function NotFound() {
   return (
     <Page>
-      <PageHeader
-        title={NOT_FOUND_TITLE}
-        intro="There is nothing at this address. Go back to the overview, or pick a page from the menu above."
-      />
+      <PageHeader title={NOT_FOUND_TITLE} intro="Nothing at this address." />
       <div>
         <Link to="/" className={buttonClass({ variant: 'strong' })}>
           Go to Overview

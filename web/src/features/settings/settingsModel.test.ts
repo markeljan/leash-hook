@@ -155,17 +155,13 @@ describe('effectSentences', () => {
   test('built-in', () => {
     expect(
       effectSentences({ source: 'built-in', applied: [], ignored: [] }, 'Local Anvil'),
-    ).toEqual([
-      'The app is using the built-in deployment for Local Anvil. Nothing is saved for it in this browser.',
-    ]);
+    ).toEqual(['Built-in deployment for Local Anvil.']);
   });
 
   test('one and several saved values', () => {
     expect(
       effectSentences({ source: 'overridden', applied: ['LeashHook'], ignored: [] }, 'Local Anvil'),
-    ).toEqual([
-      '1 saved value replaces the built-in deployment for Local Anvil: LeashHook. Everything else is built in.',
-    ]);
+    ).toEqual(['1 custom value on Local Anvil: LeashHook.']);
     expect(
       effectSentences(
         {
@@ -175,18 +171,13 @@ describe('effectSentences', () => {
         },
         'Local Anvil',
       ),
-    ).toEqual([
-      '3 saved values replace the built-in deployment for Local Anvil: LeashHook, Backtester and Hold strategy. Everything else is built in.',
-    ]);
+    ).toEqual(['3 custom values on Local Anvil: LeashHook, Backtester and Hold strategy.']);
   });
 
   test('says which saved values are not used', () => {
     expect(
       effectSentences({ source: 'built-in', applied: [], ignored: ['LeashHook'] }, 'Local Anvil'),
-    ).toEqual([
-      'The app is using the built-in deployment for Local Anvil.',
-      'Saved but not valid, so the built-in value is used: LeashHook.',
-    ]);
+    ).toEqual(['Built-in deployment for Local Anvil.', 'Invalid, built-in used: LeashHook.']);
   });
 
   test('joinLabels', () => {
@@ -242,16 +233,12 @@ describe('network cards', () => {
   });
 
   test('descriptions', () => {
-    expect(networkCardDescription(mainnet, false)).toBe(
-      'Mainnet. Scripts and fork tests are verified and ready to deploy.',
-    );
-    expect(networkCardDescription(mainnet, true)).toBe('Mainnet.');
+    expect(networkCardDescription(mainnet, false)).toBe('Mainnet · ready to deploy');
+    expect(networkCardDescription(mainnet, true)).toBe('Mainnet');
     expect(networkCardDescription(sepolia, true)).toBe(
-      `Testnet with a seeded ${sepolia.demoPool.token0Symbol} / ${sepolia.demoPool.token1Symbol} demo pool.`,
+      `Testnet · ${sepolia.demoPool.token0Symbol} / ${sepolia.demoPool.token1Symbol} demo pool`,
     );
-    expect(networkCardDescription(anvil, false)).toBe(
-      'A node on your own machine, for developers.',
-    );
+    expect(networkCardDescription(anvil, false)).toBe('Local node.');
   });
 });
 

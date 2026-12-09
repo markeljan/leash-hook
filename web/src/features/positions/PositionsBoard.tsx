@@ -1,4 +1,5 @@
 import { Link } from '@tanstack/react-router';
+import { Eye } from 'lucide-react';
 import { useState } from 'react';
 import {
   EmptyView,
@@ -9,21 +10,68 @@ import {
   TxSuccess,
   WalletReadinessNotice,
 } from '../../app/states';
+import { Usd } from '../../app/Usd';
 import {
   getTransactionState,
   type HydratedPosition,
+  isPositionOwner,
   usePositions,
   useTelemetry,
   useTransaction,
 } from '../../data';
 import { useNetwork } from '../../hooks/useNetwork';
+import { displaySignedTokenAmount, displayTokenAmount, typographicMinus } from '../../lib/display';
+import { computeValueDelta } from '../../lib/format';
 import { clearPinnedPositions } from '../../state';
-import { Button, Card } from '../../ui';
+import { Button, Card, Chip, StatTile, Trend } from '../../ui';
 import { useWallet } from '../../wallet';
 import { PositionCard, type PositionDialogKind } from './PositionCard';
 import { EditGuardrailsDialog, SwitchStrategyDialog, WithdrawDialog } from './PositionDialogs';
 import { PositionsFilter } from './PositionsFilter';
 import { parsePositionActionKey, positionActionKey } from './positionSteps';
+import { positionsTotal } from './positionView';
+
+/**
+ * Your positions summed, when there are two or more to sum: worth now and against doing nothing.
+ * Positions pinned by number that another wallet owns are left out.
+ */
+function PositionsTotalTile({
+  positions,
+  address,
+}: {
+  positions: readonly HydratedPosition[];
+  address: string | undefined;
+}) {
+  const { manifest } = useNetwork();
+  const symbol = manifest.demoPool.token1Symbol;
+  const total = positionsTotal(positions.filter((position) => isPositionOwner(position, address)));
+  if (total.counted < 2) return null;
+  const delta = computeValueDelta(total.actual, total.bench);
+  const diff = total.actual - total.bench;
+  return (
+    <StatTile
+      size="md"
+      label={`Your ${total.counted} positions together`}
+      value={`${displayTokenAmount(total.actual, { digits: 4 })} ${symbol}`}
+      unit={<Usd amount={total.actual} symbol={symbol} />}
+      sub={
+        <span className="flex flex-wrap items-center gap-x-2">
+          <Trend
+            direction={delta.sign === 'pos' ? 'up' : delta.sign === 'neg' ? 'down' : 'flat'}
+            size="sm"
+            icon={delta.sign !== 'flat'}
+          >
+            {typographicMinus(delta.pctText)} vs doing nothing
+          </Trend>
+          <span className="text-ink-3 tabular-nums">
+            {typographicMinus(displaySignedTokenAmount(diff))} {symbol}
+          </span>
+          <Usd amount={diff} symbol={symbol} signed />
+        </span>
+      }
+    />
+  );
+}
 
 export interface PositionsBoardProps {
   /** `pinScopeOf(manifest)`. The page keys this component by it, so a change starts it fresh. */
@@ -102,8 +150,7 @@ export function PositionsBoard({ scope }: PositionsBoardProps) {
               </Button>
             }
           >
-            Nothing is open under the number you looked up. It may have been withdrawn, or never
-            opened.
+            It was withdrawn, or never opened.
           </EmptyView>
         </Card>
       ) : (
@@ -115,15 +162,19 @@ export function PositionsBoard({ scope }: PositionsBoardProps) {
     list = (
       <>
         {data.showingDemoFallback ? (
-          <p className="text-ink-2 text-sm">
-            {isConnected
-              ? 'Your wallet has no position in this pool yet. '
-              : 'None of these are yours. '}
-            These are the first live positions in the pool, shown read-only: anyone can rebalance
-            them, only their owners can change them.{' '}
+          <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-ink-2 text-sm">
+            <Chip tone="neutral" icon={<Eye size={14} strokeWidth={2.2} aria-hidden="true" />}>
+              Read-only
+            </Chip>
+            <span>
+              {isConnected ? 'No position of yours yet. ' : 'None are yours. '}
+              Live positions, best against the benchmark first.
+            </span>
             {isConnected ? <Link to="/deposit">Open a position</Link> : null}
           </p>
-        ) : null}
+        ) : (
+          <PositionsTotalTile positions={data.positions} address={wallet.address} />
+        )}
         {data.positions.map((position) => (
           <PositionCard
             key={position.id.toString()}
@@ -142,10 +193,7 @@ export function PositionsBoard({ scope }: PositionsBoardProps) {
       <PositionsFilter scope={scope} />
 
       {isReady ? (
-        <WalletReadinessNotice>
-          You can look at every position and compare strategies without one. Connect a wallet to see
-          your own positions, and to rebalance, change or withdraw.
-        </WalletReadinessNotice>
+        <WalletReadinessNotice>Connect to manage your positions.</WalletReadinessNotice>
       ) : null}
 
       {withdrawn ? (

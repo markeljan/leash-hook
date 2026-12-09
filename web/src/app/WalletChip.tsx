@@ -8,13 +8,12 @@ import { usePopoverDismiss } from './usePopover';
 
 /** Design wording for "this browser has no wallet" (the wallet layer keeps the old sentence). */
 const NO_WALLET_TITLE = 'No browser wallet found.';
-const NO_WALLET_BODY =
-  'You can still explore prices, comparisons and positions. You only need a wallet to deposit or change a position.';
+const NO_WALLET_BODY = 'Browsing works without one. Needed only to deposit or manage.';
 
 const PILL =
   'inline-flex min-h-11 items-center gap-2 rounded-full bg-surface px-3.5 text-ink text-sm';
 const PANEL =
-  'absolute inset-x-0 top-full z-40 mt-2 rounded-tile border-edge border-ink bg-surface sm:left-auto sm:w-88';
+  'absolute inset-x-0 top-full z-40 mt-2 rounded-tile border-edge border-frame bg-surface sm:left-auto sm:w-88';
 /** A row of the wallet menu: a full-width, left-aligned ghost button (44px, 14px label). */
 const MENU_ROW = {
   variant: 'ghost',
@@ -229,7 +228,7 @@ function WalletConnected({ wallet, address }: { wallet: Wallet; address: string 
               <p className="flex items-start gap-2 pt-1 text-sm text-warning">
                 <TriangleAlert {...ICON} className="mt-0.5 flex-none" />
                 <span>
-                  Your wallet is on chain {wallet.chainId}. The app is on {chainName}.
+                  Wallet on chain {wallet.chainId}, app on {chainName}.
                 </span>
               </p>
             ) : null}

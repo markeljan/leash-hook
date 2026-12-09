@@ -327,10 +327,10 @@ export function describePriceChart(chart: PriceChartGeometry, input: ChartSummar
   return sentences.join(' ');
 }
 
-/** "Showing the latest 20 of 48 prices, oldest to newest." */
+/** "Latest 20 of 48 prices." */
 export function chartCountSentence(drawn: number, total: number): string {
   if (drawn <= 0) return 'No prices recorded yet.';
-  if (drawn === 1 && total <= 1) return 'Showing the only price recorded so far.';
-  if (drawn >= total) return `Showing all ${drawn} recorded prices, oldest to newest.`;
-  return `Showing the latest ${drawn} of ${total} prices, oldest to newest.`;
+  if (drawn === 1 && total <= 1) return 'The only price so far.';
+  if (drawn >= total) return `All ${drawn} prices.`;
+  return `Latest ${drawn} of ${total} prices.`;
 }

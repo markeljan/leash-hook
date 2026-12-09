@@ -8,7 +8,7 @@ export function DepositPage() {
     <Page>
       <PageHeader
         title="Open a position"
-        intro="Five short steps. Your tokens stay in your own position, the strategy can only move the range, and you can change your mind at any time."
+        intro="Your tokens stay yours. The strategy only moves the range."
       />
       <DepositScreen />
     </Page>

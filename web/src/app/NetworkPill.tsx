@@ -3,7 +3,7 @@ import { TriangleAlert } from 'lucide-react';
 import { useNetworkStatus } from '../data';
 import { useNetwork } from '../hooks/useNetwork';
 import { isChainOverrideApplied } from '../lib/overrides';
-import { cn, StatusDot } from '../ui';
+import { BrandLogo, chainBrand, cn, StatusDot } from '../ui';
 
 /** What the marker on the pill means, for the tooltip and for screen readers. */
 export const CUSTOM_VALUES_LABEL = 'Custom values in use';
@@ -49,7 +49,7 @@ function SlidersIcon({ className }: { className?: string }) {
  * network, is not in use and shows no marker.
  */
 export function NetworkPill() {
-  const { chainName, activeOverride } = useNetwork();
+  const { chainId, chainName, activeOverride } = useNetwork();
   const status = useNetworkStatus();
   const live = status.kind === 'live';
   const custom = isChainOverrideApplied(activeOverride);
@@ -80,6 +80,7 @@ export function NetworkPill() {
               )}
             />
           )}
+          <BrandLogo name={chainBrand(chainId)} />
           <span className="whitespace-nowrap" title={custom ? CUSTOM_VALUES_LABEL : undefined}>
             <span className="sr-only">Network: </span>
             {chainName}
@@ -89,7 +90,10 @@ export function NetworkPill() {
             </span>
           </span>
           <SlidersIcon
-            className={cn('hidden flex-none sm:block', isActive ? 'text-white' : 'text-ink-3')}
+            className={cn(
+              'hidden flex-none sm:block xl:hidden 2xl:block',
+              isActive ? 'text-white' : 'text-ink-3',
+            )}
           />
           {custom ? (
             // On the pill's outline, clear of the name and the sliders icon. The white ring

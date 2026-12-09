@@ -1,11 +1,13 @@
 import { Link } from '@tanstack/react-router';
 import { RefreshCw } from 'lucide-react';
 import { LoadingView, NetworkUnreachable, NotDeployed } from '../../app/states';
-import { refreshAll, useNetworkStatus, useTelemetry } from '../../data';
+import { TOKEN_USD_SOURCE_TEXT } from '../../app/Usd';
+import { refreshAll, useNetworkStatus, useTelemetry, useTokenPrices } from '../../data';
 import { useNetwork } from '../../hooks/useNetwork';
 import { isUnichainChain } from '../../lib/chains';
+import { formatUsd, unitUsd } from '../../lib/usd';
 import { useSandboxRange } from '../../state';
-import { Button, buttonClass, Card, Chip, StatTile, TokenPair } from '../../ui';
+import { Button, buttonClass, Card, Chip, StatTile, TokenPair, Tooltip } from '../../ui';
 import { PriceChart } from '../chart/PriceChart';
 import { poolFeeLabel, poolStats } from './overviewModel';
 
@@ -18,7 +20,9 @@ export function PoolCard() {
   const telemetry = useTelemetry();
   const status = useNetworkStatus();
   const range = useSandboxRange();
+  const prices = useTokenPrices();
   const { token0Symbol, token1Symbol, fee } = manifest.demoPool;
+  const token1Usd = unitUsd(token1Symbol, prices);
   const data = telemetry.data;
 
   return (
@@ -69,7 +73,7 @@ export function PoolCard() {
         )
       ) : (
         <>
-          <div className="grid-fit-[170px] gap-3">
+          <div className="grid-fit-[150px] gap-3">
             {poolStats(data, { token0Symbol, token1Symbol }).map((stat) => (
               <StatTile
                 key={stat.key}
@@ -77,12 +81,19 @@ export function PoolCard() {
                 value={stat.value}
                 unit={stat.unit}
                 sub={stat.sub}
-                // "positions in the auto queue" is a few pixels wider than the tile's text column
-                // at 1440: kept on one line so the row keeps its drawn height.
-                subNoWrap={stat.key === 'auto'}
                 tone={stat.tone}
               />
             ))}
+            <StatTile
+              label={
+                <span className="inline-flex items-center">
+                  {token1Symbol} price
+                  <Tooltip content={TOKEN_USD_SOURCE_TEXT} label={`${token1Symbol} price source`} />
+                </span>
+              }
+              value={formatUsd(token1Usd)}
+              sub={`${token0Symbol} = $1`}
+            />
           </div>
           <PriceChart
             observations={data.observations}

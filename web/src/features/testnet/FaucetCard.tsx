@@ -8,12 +8,14 @@ import {
   txBusyLabel,
   WalletReadinessNotice,
 } from '../../app/states';
-import { type TokenBalances, useTokenBalances, useTransaction } from '../../data';
+import { sumUsd, Usd } from '../../app/Usd';
+import { type TokenBalances, useTokenBalances, useTokenPrices, useTransaction } from '../../data';
 import { useNetwork } from '../../hooks/useNetwork';
 import { displayTokenAmount } from '../../lib/display';
-import { Button, Card, CardHeader, Skeleton, StatTile } from '../../ui';
+import { formatUsd } from '../../lib/usd';
+import { Button, Card, CardHeader, Chip, Skeleton, StatTile } from '../../ui';
 import { useWallet } from '../../wallet';
-import { faucetCopyOf, faucetTokensOf } from './model';
+import { FAUCET_AMOUNT, faucetCopyOf, faucetTokensOf } from './model';
 import { planFaucet } from './testnetSteps';
 
 /** Shown where a balance would be while there is none to show (no wallet, or the read failed). */
@@ -30,6 +32,7 @@ export function FaucetCard() {
   const tx = useTransaction('faucet');
   const { state } = tx;
   const headingId = useId();
+  const prices = useTokenPrices();
 
   const { token0Symbol, token1Symbol } = manifest.demoPool;
   const tokens = faucetTokensOf(manifest);
@@ -38,6 +41,14 @@ export function FaucetCard() {
   const data = balances.data ?? undefined;
   const reading = data === undefined && balances.isLoading;
   const failed = data === undefined && balances.isError;
+  // Every faucet run mints FAUCET_AMOUNT of each token: what that is worth, when it can be priced.
+  const mintUsd =
+    tokens.length === 0
+      ? null
+      : sumUsd(
+          tokens.map((token) => ({ amount: FAUCET_AMOUNT, symbol: token.symbol })),
+          prices,
+        );
 
   function mint() {
     // Never rejects; the outcome is in `tx.state`. Only the balances are asked again.
@@ -54,7 +65,11 @@ export function FaucetCard() {
       <CardHeader
         id={headingId}
         title="Get demo tokens"
-        description="Free, unlimited and worth nothing. Perfect for trying things."
+        aside={
+          <Chip tone="lime" size="sm">
+            Free
+          </Chip>
+        }
       />
 
       <div className="grid grid-cols-2 gap-3">
@@ -78,9 +93,7 @@ export function FaucetCard() {
       ) : null}
 
       {/* Nothing, "No wallet connected", or "Wallet on the wrong network". */}
-      <WalletReadinessNotice>
-        Connect a wallet to see your balances and mint demo tokens.
-      </WalletReadinessNotice>
+      <WalletReadinessNotice>Connect a wallet to mint.</WalletReadinessNotice>
 
       {/* Enabled with no wallet and on a wrong chain: the runner answers both. */}
       <Button
@@ -100,7 +113,14 @@ export function FaucetCard() {
       >
         {copy.action}
       </Button>
-      <span className="text-caption text-ink-3">{copy.confirmations}</span>
+      <span className="text-caption text-ink-3">
+        {mintUsd === null ? null : (
+          <span className="tabular-nums" data-usd="">
+            Worth {formatUsd(mintUsd)} ·{' '}
+          </span>
+        )}
+        {copy.confirmations}
+      </span>
 
       {state.phase === 'success' ? null : (
         <TxProgress
@@ -157,6 +177,7 @@ function BalanceTile({
           NO_VALUE
         )
       }
+      sub={data !== undefined ? <Usd amount={data[side]} symbol={symbol} /> : undefined}
     />
   );
 }

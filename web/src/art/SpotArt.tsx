@@ -30,15 +30,22 @@ export function SpotNoWallet({ title, className, ...rest }: SpotArtProps) {
       {...rest}
     >
       <circle cx="62" cy="76" r="46" fill="#C8F03C" />
-      <circle cx="62" cy="76" r="20" fill="none" stroke="#10131A" strokeWidth="5" />
+      <circle cx="62" cy="76" r="20" fill="none" stroke="var(--color-ink)" strokeWidth="5" />
       <path
         d="M82 76C104 44 116 112 140 84S166 62 170 82"
         fill="none"
-        stroke="#10131A"
+        stroke="var(--color-ink)"
         strokeWidth="4"
         strokeLinecap="round"
       />
-      <circle cx="174" cy="92" r="7" fill="#FFFFFF" stroke="#10131A" strokeWidth="3" />
+      <circle
+        cx="174"
+        cy="92"
+        r="7"
+        fill="var(--color-surface)"
+        stroke="var(--color-ink)"
+        strokeWidth="3"
+      />
     </svg>
   );
 }
@@ -66,13 +73,18 @@ export function SpotNoPositions({
           width="152"
           height="58"
           rx="14"
-          fill="#F0FBC9"
-          stroke="#10131A"
+          fill="var(--color-lime-soft)"
+          stroke="var(--color-ink)"
           strokeWidth="3"
           strokeDasharray="7 7"
         />
-        <circle cx="100" cy="55" r="17" fill="#C8F03C" stroke="#10131A" strokeWidth="3" />
-        <path d="M100 47v16M92 55h16" stroke="#10131A" strokeWidth="3" strokeLinecap="round" />
+        <circle cx="100" cy="55" r="17" fill="#C8F03C" stroke="var(--color-ink)" strokeWidth="3" />
+        <path
+          d="M100 47v16M92 55h16"
+          stroke="var(--color-ink)"
+          strokeWidth="3"
+          strokeLinecap="round"
+        />
       </svg>
     );
   }
@@ -91,13 +103,18 @@ export function SpotNoPositions({
         width="152"
         height="58"
         rx="14"
-        fill="#F0FBC9"
-        stroke="#10131A"
+        fill="var(--color-lime-soft)"
+        stroke="var(--color-ink)"
         strokeWidth="3"
         strokeDasharray="7 7"
       />
-      <circle cx="100" cy="75" r="17" fill="#C8F03C" stroke="#10131A" strokeWidth="3" />
-      <path d="M100 67v16M92 75h16" stroke="#10131A" strokeWidth="3" strokeLinecap="round" />
+      <circle cx="100" cy="75" r="17" fill="#C8F03C" stroke="var(--color-ink)" strokeWidth="3" />
+      <path
+        d="M100 67v16M92 75h16"
+        stroke="var(--color-ink)"
+        strokeWidth="3"
+        strokeLinecap="round"
+      />
     </svg>
   );
 }
@@ -114,24 +131,24 @@ export function SpotOffline({ cropped = false, title, className, ...rest }: Crop
         className={className ?? BLOCK}
         {...rest}
       >
-        <circle cx="100" cy="55" r="34" fill="#FFF2D4" />
+        <circle cx="100" cy="55" r="34" fill="var(--color-warning-soft)" />
         <path
           d="M18 60C44 26 66 88 88 58"
           fill="none"
-          stroke="#10131A"
+          stroke="var(--color-ink)"
           strokeWidth="4"
           strokeLinecap="round"
         />
         <path
           d="M114 50C134 24 158 84 182 52"
           fill="none"
-          stroke="#10131A"
+          stroke="var(--color-ink)"
           strokeWidth="4"
           strokeLinecap="round"
         />
         <path
           d="M97 38l-3-9M105 40l5-8M100 74l1 9"
-          stroke="#9A5B00"
+          stroke="var(--color-warning)"
           strokeWidth="3"
           strokeLinecap="round"
         />
@@ -147,24 +164,24 @@ export function SpotOffline({ cropped = false, title, className, ...rest }: Crop
       className={className ?? BLOCK}
       {...rest}
     >
-      <circle cx="100" cy="75" r="34" fill="#FFF2D4" />
+      <circle cx="100" cy="75" r="34" fill="var(--color-warning-soft)" />
       <path
         d="M18 80C44 46 66 108 88 78"
         fill="none"
-        stroke="#10131A"
+        stroke="var(--color-ink)"
         strokeWidth="4"
         strokeLinecap="round"
       />
       <path
         d="M114 70C134 44 158 104 182 72"
         fill="none"
-        stroke="#10131A"
+        stroke="var(--color-ink)"
         strokeWidth="4"
         strokeLinecap="round"
       />
       <path
         d="M97 58l-3-9M105 60l5-8M100 94l1 9"
-        stroke="#9A5B00"
+        stroke="var(--color-warning)"
         strokeWidth="3"
         strokeLinecap="round"
       />

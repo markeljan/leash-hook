@@ -196,11 +196,7 @@ describe('Network settings: what is on the page', () => {
   test('header, the three networks and the current one', async () => {
     await show();
     expect(screen.getByRole('heading', { level: 1, name: 'Network settings' })).toBeTruthy();
-    expect(
-      screen.getByText(
-        'Choose which network the app reads from. Most people never need anything below the first card.',
-      ),
-    ).toBeTruthy();
+    expect(screen.getByText('Pick the network the app reads from.')).toBeTruthy();
 
     const buttons = within(screen.getByRole('group', { name: 'Network' })).getAllByRole('button');
     expect(buttons.map((button) => button.getAttribute('aria-pressed'))).toEqual([
@@ -210,42 +206,40 @@ describe('Network settings: what is on the page', () => {
     ]);
     const mainnet = networkButton('Unichain');
     expect(within(mainnet).getByText('130')).toBeTruthy();
-    expect(
-      within(mainnet).getByText(
-        'Mainnet. Scripts and fork tests are verified and ready to deploy.',
-      ),
-    ).toBeTruthy();
+    expect(mainnet.querySelector('img')?.getAttribute('src')).toBe('/logos/unichain.svg');
+    expect(within(mainnet).getByText('Mainnet · ready to deploy')).toBeTruthy();
     expect(within(mainnet).getByText('Not deployed yet')).toBeTruthy();
 
     const testnet = networkButton('Unichain Sepolia');
     expect(within(testnet).getByText('1301')).toBeTruthy();
     expect(
       within(testnet).getByText(
-        `Testnet with a seeded ${sepolia.demoPool.token0Symbol} / ${sepolia.demoPool.token1Symbol} demo pool.`,
+        `Testnet · ${sepolia.demoPool.token0Symbol} / ${sepolia.demoPool.token1Symbol} demo pool`,
       ),
     ).toBeTruthy();
     expect(within(testnet).getByText('Live · selected')).toBeTruthy();
 
     const anvil = networkButton('Local Anvil');
     expect(within(anvil).getByText('31337')).toBeTruthy();
-    expect(within(anvil).getByText('A node on your own machine, for developers.')).toBeTruthy();
+    expect(within(anvil).getByText('Local node.')).toBeTruthy();
     expect(within(anvil).getByText('Needs your own addresses')).toBeTruthy();
 
     // True for every card: the wallet is only asked when the chosen network has contracts.
     expect(
-      screen.getByText(
-        'If your wallet is connected, switching here asks it to switch too, when that network is live.',
-      ),
+      screen
+        .getByRole('button', { name: 'About switching networks' })
+        .getAttribute('aria-describedby'),
+    ).toBeTruthy();
+    expect(
+      screen.getByText('A connected wallet switches too, when the network is live.'),
     ).toBeTruthy();
   });
 
   test('the form: ten blank fields with the built-in deployment as placeholders', async () => {
     await show();
-    expect(screen.getByText('Applies to Unichain Sepolia (1301)')).toBeTruthy();
+    expect(screen.getByText('Unichain Sepolia · 1301')).toBeTruthy();
     expect(
-      screen.getByText(
-        'For developers. Leave a field blank to use the built-in deployment shown in grey. Saved in this browser only.',
-      ),
+      screen.getByText('Blank fields use the built-in value (grey). Saved in this browser only.'),
     ).toBeTruthy();
     const inputs = within(overrideForm()).getAllByRole('textbox') as HTMLInputElement[];
     expect(inputs.map((input) => input.value)).toEqual(Array.from({ length: 10 }, () => ''));
@@ -277,7 +271,7 @@ describe('Network settings: what is on the page', () => {
     setChain('not-deployed');
     await show(createTestNetwork({ chainId: 31337 }));
     const anvil = DEPLOYMENTS[31337];
-    expect(screen.getByText('Applies to Local Anvil (31337)')).toBeTruthy();
+    expect(screen.getByText('Local Anvil · 31337')).toBeTruthy();
     expect(field('LeashHook').placeholder).toBe(anvil.leashHook);
     expect(field('Node address (RPC URL)').placeholder).toBe(anvil.rpcUrl);
   });
@@ -288,11 +282,7 @@ describe('Network settings: the states of “In effect now”', () => {
     await show();
     const card = within(effectCard());
     expect(card.getByText('Built-in deployment')).toBeTruthy();
-    expect(
-      card.getByText(
-        'The app is using the built-in deployment for Unichain Sepolia. Nothing is saved for it in this browser.',
-      ),
-    ).toBeTruthy();
+    expect(card.getByText('Built-in deployment for Unichain Sepolia.')).toBeTruthy();
     expect(card.getByText('Live on-chain')).toBeTruthy();
     expect(card.getByText(sepolia.rpcUrl)).toBeTruthy();
     expect(card.getByText('Price readings in the pool')).toBeTruthy();
@@ -368,7 +358,7 @@ describe('Network settings: the states of “In effect now”', () => {
     expect(within(mainnet).getByText('Selected')).toBeTruthy();
     expect(within(mainnet).getByText('Not deployed yet')).toBeTruthy();
     expect(within(networkButton('Unichain Sepolia')).getByText('Live')).toBeTruthy();
-    expect(screen.getByText('Applies to Unichain Mainnet (130)')).toBeTruthy();
+    expect(screen.getByText('Unichain Mainnet · 130')).toBeTruthy();
   });
 });
 
@@ -388,13 +378,13 @@ describe('Network settings: choosing a network', () => {
     await showLive();
     fireEvent.click(networkButton('Unichain'));
     expect(networkButton('Unichain').getAttribute('aria-pressed')).toBe('true');
-    expect(screen.getByText('Applies to Unichain Mainnet (130)')).toBeTruthy();
+    expect(screen.getByText('Unichain Mainnet · 130')).toBeTruthy();
     expect(field('LeashHook').placeholder).toBe(DEPLOYMENTS[130].leashHook);
     expect(screen.getByText('The app now reads from Unichain Mainnet.')).toBeTruthy();
 
     fireEvent.click(networkButton('Local Anvil'));
     expect(networkButton('Local Anvil').getAttribute('aria-pressed')).toBe('true');
-    expect(screen.getByText('Applies to Local Anvil (31337)')).toBeTruthy();
+    expect(screen.getByText('Local Anvil · 31337')).toBeTruthy();
     expect(field('Node address (RPC URL)').placeholder).toBe(DEPLOYMENTS[31337].rpcUrl);
   });
 
@@ -516,7 +506,7 @@ describe('Network settings: save and reset', () => {
     });
     expect(field('LeashHook').value).toBe(LOWER_ADDRESS);
     expect(screen.getByText('Saved for this browser.')).toBeTruthy();
-    expect(screen.getByText('The app now uses your values on Unichain Sepolia.')).toBeTruthy();
+    expect(screen.getByText('Using your values on Unichain Sepolia.')).toBeTruthy();
   });
 
   test('saving an all-blank form clears the entry and says so', async () => {
@@ -560,9 +550,7 @@ describe('Network settings: storage, end to end', () => {
     const card = within(effectCard());
     expect(card.getByText('Custom values in use')).toBeTruthy();
     expect(
-      card.getByText(
-        '1 saved value replaces the built-in deployment for Unichain Sepolia: Node address (RPC URL). Everything else is built in.',
-      ),
+      card.getByText('1 custom value on Unichain Sepolia: Node address (RPC URL).'),
     ).toBeTruthy();
     // The node in effect is the saved one; the placeholder is still the built-in one.
     expect(card.getByText(LOCAL_NODE)).toBeTruthy();

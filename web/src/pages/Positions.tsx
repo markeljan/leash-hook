@@ -20,7 +20,7 @@ export function PositionsPage() {
       <PageHeader
         title="My positions"
         maxWidth={640}
-        intro="Yours come first. You can also look up any position by its number and rebalance it, even if it is not yours."
+        intro="Yours first. Anyone can rebalance; only the owner can edit."
         aside={<LookupForm key={scope} scope={scope} />}
       />
       <PositionsBoard key={scope} scope={scope} />

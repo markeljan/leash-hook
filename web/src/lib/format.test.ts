@@ -204,7 +204,7 @@ describe('decodeContractError', () => {
       'Current closed-block tick deviates beyond maxTwapDeviation from telemetry TWAP.',
     ],
     ['RateLimited', 'Daily rebalance move cap (maxMovesPerDay) reached for this position.'],
-    ['NothingToDo', 'Strategy declined to move — position is already at its target range.'],
+    ['NothingToDo', 'Strategy declined to move. Position is already at its target range.'],
     ['ZeroLiquidity', 'Available token balances cannot fund non-zero liquidity in that range.'],
     ['Underdeployed', 'Move rejected because deployed liquidity fell below minDeployedBps.'],
     [
@@ -276,7 +276,7 @@ describe('decodeContractError', () => {
 
   test('unreachable RPC', () => {
     const unreachable =
-      'RPC endpoint unreachable — verify your Anvil node is running or check RPC / Addresses.';
+      'RPC endpoint unreachable. Check that your Anvil node is running, or check RPC / Addresses.';
     expect(
       decodeContractError(
         new HttpRequestError({ url: 'http://127.0.0.1:8545', details: 'fetch failed' }),
@@ -300,13 +300,13 @@ describe('decodeContractError', () => {
       data: encodeErrorResult({ abi: leashHookAbi, errorName: 'NothingToDo' }),
     });
     expect(decodeContractError(new BaseError('execution reverted', { cause }))).toBe(
-      'NothingToDo: Strategy declined to move — position is already at its target range.',
+      'NothingToDo: Strategy declined to move. Position is already at its target range.',
     );
   });
 
   test('recognises a known name inside the message text', () => {
     expect(decodeContractError(new BaseError('execution reverted: TRANSFER_FROM_FAILED'))).toBe(
-      'TRANSFER_FROM_FAILED: Token transfer failed — check your token balance and allowance, or mint demo tokens first.',
+      'TRANSFER_FROM_FAILED: Token transfer failed. Check your token balance and allowance, or mint demo tokens first.',
     );
     expect(decodeContractError(new Error('reverted with PriceLimitAlreadyExceeded(1,2)'))).toBe(
       'PriceLimitAlreadyExceeded: Target tick is on the wrong side of the current pool price.',

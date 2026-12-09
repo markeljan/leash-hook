@@ -39,7 +39,7 @@ export function LookupForm({ scope }: LookupFormProps) {
           pattern="\d+"
           enterKeyHint="search"
           autoComplete="off"
-          placeholder="For example 1"
+          placeholder="e.g. 1"
           value={input}
           error={error ?? undefined}
           onChange={(event) => {

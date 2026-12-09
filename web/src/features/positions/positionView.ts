@@ -239,7 +239,7 @@ export function guardrailChips(rails: GuardrailsConfig): string[] {
     `At least ${formatBpsPercent(rails.minDeployedBps)} working`,
     rails.maxTwapDeviation === 0
       ? 'Average-price check off'
-      : `±${grouped(rails.maxTwapDeviation)} from average price`,
+      : `Within ${grouped(rails.maxTwapDeviation)} of average price`,
   ];
 }
 
@@ -436,4 +436,31 @@ export function withdrawEstimate(position: HydratedPosition): WithdrawEstimate {
     feeText: feeAmountText(gain.estAuthorFee),
     backText: known ? displayTokenAmount(back, { digits: 4 }) : EM_DASH,
   };
+}
+
+/* -------------------------------------------------------------------------- */
+/* List total                                                                  */
+/* -------------------------------------------------------------------------- */
+
+export interface PositionsTotal {
+  /** Positions whose value could be read, and so are in the sums. */
+  counted: number;
+  /** Sum of what they are worth now, in token1 wei. */
+  actual: bigint;
+  /** Sum of what their benchmarks are worth, in token1 wei. */
+  bench: bigint;
+}
+
+/** What a list of positions is worth together, against doing nothing. Unreadable ones are left out. */
+export function positionsTotal(positions: readonly HydratedPosition[]): PositionsTotal {
+  let counted = 0;
+  let actual = ZERO;
+  let bench = ZERO;
+  for (const position of positions) {
+    if (position.actualValue === null || position.benchValue === null) continue;
+    counted += 1;
+    actual += position.actualValue;
+    bench += position.benchValue;
+  }
+  return { counted, actual, bench };
 }

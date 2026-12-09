@@ -126,8 +126,7 @@ function ConnectionCheck() {
             ) : undefined
           }
         >
-          The node and the contracts answered, but the pool has not recorded a price. The first swap
-          starts the history.
+          The first swap starts it.
         </EmptyView>
       ) : null}
     </>

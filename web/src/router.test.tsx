@@ -154,9 +154,7 @@ describe('routes', () => {
   test('on a test network the strip links to Testnet tools; the footer links to the deck', async () => {
     renderAt('/compare');
     await screen.findByRole('heading', { level: 1, name: 'Compare strategies' });
-    expect(
-      screen.getByText('Testnet preview on Unichain Sepolia. Demo tokens only, no real funds.'),
-    ).toBeDefined();
+    expect(screen.getByText('Testnet on Unichain Sepolia. Demo tokens only.')).toBeDefined();
     expect(screen.getByRole('link', { name: 'Get demo tokens' }).getAttribute('href')).toBe(
       '/testnet',
     );
@@ -171,7 +169,7 @@ describe('routes', () => {
     expect(screen.getByRole('link', { name: 'Get demo tokens' })).toBeDefined();
 
     fireEvent.click(screen.getByRole('button', { name: 'Select mainnet' }));
-    expect(screen.queryByText(/Testnet preview on/)).toBeNull();
+    expect(screen.queryByText(/Testnet on /)).toBeNull();
     expect(screen.queryByRole('link', { name: 'Get demo tokens' })).toBeNull();
     expect(screen.getByRole('link', { name: /Unichain Mainnet/ }).getAttribute('href')).toBe(
       '/settings',

@@ -52,7 +52,7 @@ export function NotDeployedView({
         ) : undefined
       }
     >
-      The contracts are tested and ready to deploy. Until then, everything works on the testnet.
+      Everything works on the testnet for now.
     </Notice>
   );
 }

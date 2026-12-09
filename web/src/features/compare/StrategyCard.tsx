@@ -1,9 +1,20 @@
+import { Trophy } from 'lucide-react';
 import { useId } from 'react';
 import type { ScoredCompareRow } from '../../data';
 import { useNetwork } from '../../hooks/useNetwork';
 import { displayTickRange } from '../../lib/display';
 import { explorerAddressUrl, formatBpsPercent } from '../../lib/format';
-import { AddressText, Card, Chip, cn, Figure, KeyValue, KeyValueList, Trend } from '../../ui';
+import {
+  AddressText,
+  Card,
+  Chip,
+  cn,
+  Figure,
+  KeyValue,
+  KeyValueList,
+  Tooltip,
+  Trend,
+} from '../../ui';
 import {
   deltaLine,
   directionOf,
@@ -39,7 +50,12 @@ export function StrategyCard({ row }: { row: ScoredCompareRow }) {
     >
       <div className="flex flex-col items-start gap-2">
         {row.isLeader ? (
-          <Chip tone="lime" size="sm" weight="bold">
+          <Chip
+            tone="lime"
+            size="sm"
+            weight="bold"
+            icon={<Trophy size={14} strokeWidth={2.4} aria-hidden="true" />}
+          >
             Leader
           </Chip>
         ) : (
@@ -47,10 +63,12 @@ export function StrategyCard({ row }: { row: ScoredCompareRow }) {
             {copy.badge}
           </Chip>
         )}
-        <h3 id={headingId} className="font-display text-title-sm">
-          {copy.title}
-        </h3>
-        <p className="text-pretty text-ink-2 text-sm">{copy.description}</p>
+        <span className="inline-flex items-center">
+          <h3 id={headingId} className="font-display text-title-sm">
+            {copy.title}
+          </h3>
+          <Tooltip content={copy.description} label={`About ${copy.title}`} />
+        </span>
       </div>
 
       <div className="flex flex-col gap-0.5">
@@ -77,7 +95,7 @@ export function StrategyCard({ row }: { row: ScoredCompareRow }) {
         <KeyValue label="Ends at range" weight="medium">
           {displayTickRange(row.replay.finalLower, row.replay.finalUpper)}
         </KeyValue>
-        <KeyValue label="Live track record" weight="medium">
+        <KeyValue label="Live record" weight="medium">
           {trackRecordText(row.liveWins, row.liveTies, row.liveLosses)}
         </KeyValue>
       </KeyValueList>

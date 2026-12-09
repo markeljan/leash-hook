@@ -129,21 +129,15 @@ export function joinLabels(labels: readonly string[]): string {
 export function effectSentences(effect: OverrideEffect, chainName: string): string[] {
   const sentences: string[] = [];
   if (effect.source === 'built-in') {
-    sentences.push(
-      effect.ignored.length > 0
-        ? `The app is using the built-in deployment for ${chainName}.`
-        : `The app is using the built-in deployment for ${chainName}. Nothing is saved for it in this browser.`,
-    );
+    sentences.push(`Built-in deployment for ${chainName}.`);
   } else {
     const count = effect.applied.length;
     sentences.push(
-      `${count} saved ${count === 1 ? 'value replaces' : 'values replace'} the built-in deployment for ${chainName}: ${joinLabels(effect.applied)}. Everything else is built in.`,
+      `${count} custom ${count === 1 ? 'value' : 'values'} on ${chainName}: ${joinLabels(effect.applied)}.`,
     );
   }
   if (effect.ignored.length > 0) {
-    sentences.push(
-      `Saved but not valid, so the built-in value is used: ${joinLabels(effect.ignored)}.`,
-    );
+    sentences.push(`Invalid, built-in used: ${joinLabels(effect.ignored)}.`);
   }
   return sentences;
 }
@@ -198,11 +192,9 @@ export function networkCardTitle(chainId: SupportedChainId): string {
 
 /** One sentence about a network. `manifest` is that network's manifest. */
 export function networkCardDescription(manifest: DeploymentManifest, deployed: boolean): string {
-  if (manifest.chainId === 31337) return 'A node on your own machine, for developers.';
+  if (manifest.chainId === 31337) return 'Local node.';
   if (manifest.chainId === 1301) {
-    return `Testnet with a seeded ${manifest.demoPool.token0Symbol} / ${manifest.demoPool.token1Symbol} demo pool.`;
+    return `Testnet · ${manifest.demoPool.token0Symbol} / ${manifest.demoPool.token1Symbol} demo pool`;
   }
-  return deployed
-    ? 'Mainnet.'
-    : 'Mainnet. Scripts and fork tests are verified and ready to deploy.';
+  return deployed ? 'Mainnet' : 'Mainnet · ready to deploy';
 }

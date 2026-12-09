@@ -9,6 +9,13 @@ afterEach(() => {
 test('the footer names the project and links to the deck with a 44px target', () => {
   render(<Footer />);
   expect(screen.getByText('Leash Protocol · built on Uniswap v4 for Unichain')).toBeTruthy();
+  // The two marks sit beside their names, as decoration.
+  const marks = Array.from(document.querySelectorAll('footer img'));
+  expect(marks.map((img) => img.getAttribute('src'))).toEqual([
+    '/logos/uniswap.svg',
+    '/logos/unichain.svg',
+  ]);
+  expect(marks.every((img) => img.getAttribute('alt') === '')).toBe(true);
   const link = screen.getByRole('link', { name: 'Presentation deck' });
   // A static file, loaded by the browser.
   expect(link.getAttribute('href')).toBe('/slides.html');

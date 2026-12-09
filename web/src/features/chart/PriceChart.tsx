@@ -10,7 +10,7 @@ import { EmptyView } from '../../app/states';
 import type { TelemetryObservation } from '../../data';
 import { displayTick, displayTickPrice, displayTickRange } from '../../lib/display';
 import { formatTimestamp } from '../../lib/format';
-import { Chip, cn, DataTable, type DataTableColumn, Mono } from '../../ui';
+import { Chip, cn, DataTable, type DataTableColumn, Mono, Tooltip } from '../../ui';
 import {
   buildPriceChart,
   type ChartPoint,
@@ -37,7 +37,7 @@ export interface PriceChartProps {
   /** The range drawn as the band (the sandbox range on Overview). */
   rangeLower: number;
   rangeUpper: number;
-  /** True on Unichain: adds "On Unichain that delay is about one second." */
+  /** True on Unichain: the closed-block tip adds "about one second on Unichain". */
   isUnichain?: boolean;
   /** Changes with the network, so the inspected point goes back to the latest. */
   resetKey?: string | number;
@@ -158,8 +158,7 @@ export function PriceChart({
       <div className={cn('flex flex-col gap-3', className)}>
         {heading}
         <EmptyView art="positions" title="No prices recorded yet" level={3} actions={emptyAction}>
-          No observations recorded for this pool yet. The first swap that closes in a block records
-          one, and the chart starts from there.
+          The first swap in a closed block records one.
         </EmptyView>
       </div>
     );
@@ -186,12 +185,7 @@ export function PriceChart({
     inspect(nearestPointIndex(points, x));
   }
 
-  const hollowNote =
-    chart.outOfRangeCount === 0
-      ? null
-      : chart.outOfRangeCount === 1
-        ? ' The hollow amber dot is a block that closed outside the range.'
-        : ' The hollow amber dots are blocks that closed outside the range.';
+  const closedBlockTip = `Strategies only see closed blocks, so a swap cannot steer a move in the same block${isUnichain ? ' (about one second on Unichain)' : ''}.`;
 
   return (
     <div className={cn('flex flex-col gap-3', className)}>
@@ -227,7 +221,7 @@ export function PriceChart({
       >
         <li className="inline-flex items-center gap-2">
           <span aria-hidden="true" className="h-0.75 w-5 rounded-marker bg-ink" />
-          Closing price of each block
+          Price
         </li>
         <li className="inline-flex items-center gap-2">
           <span aria-hidden="true" className="h-0 w-5 border-cobalt border-t-2 border-dashed" />
@@ -240,6 +234,15 @@ export function PriceChart({
           />
           {rangeLabel} ({range})
         </li>
+        {chart.outOfRangeCount === 0 ? null : (
+          <li className="inline-flex items-center gap-2">
+            <span
+              aria-hidden="true"
+              className="size-3 rounded-full border-2 border-warning bg-surface"
+            />
+            Outside range
+          </li>
+        )}
       </ul>
 
       <div
@@ -338,15 +341,13 @@ export function PriceChart({
       </div>
 
       <p className="text-pretty text-caption text-ink-3 leading-5">
-        {chartCountSentence(points.length, chart.total)} Strategies only ever see blocks that have
-        closed, so a swap cannot steer a move in the same block.
-        {isUnichain ? ' On Unichain that delay is about one second.' : null}
-        {hollowNote}
+        {chartCountSentence(points.length, chart.total)}
+        <Tooltip content={closedBlockTip} label="Why closed blocks" />
       </p>
 
       <details className="border-line border-t">
         <summary className="cursor-pointer py-3 font-medium text-cobalt text-sm hover:text-cobalt-hover">
-          See the raw numbers
+          Raw numbers
         </summary>
         <DataTable
           className="mt-2"

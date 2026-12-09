@@ -47,12 +47,8 @@ export function WrongNetworkView({
             Switch to {chainName}
           </Button>
         }
-      >
-        This pool lives on {chainName}, so nothing can be sent until you switch.
-      </Notice>
-      {footnote ? (
-        <p className="text-caption text-ink-3">Reading still works. Only actions are held back.</p>
-      ) : null}
+      />
+      {footnote ? <p className="text-caption text-ink-3">Reading still works.</p> : null}
     </div>
   );
 }

@@ -88,11 +88,13 @@ export {
 } from './transactions';
 export type { CompareView } from './useCompare';
 export { useCompare } from './useCompare';
+export { ETH_USD_QUERY_KEY, fetchEthUsd, useEthUsd } from './useEthUsd';
 export type { NetworkStatus, NetworkStatusKind } from './useNetworkStatus';
 export { useNetworkStatus } from './useNetworkStatus';
 export { usePositions } from './usePositions';
 export { useStrategyFee } from './useStrategyFee';
 export { useTelemetry } from './useTelemetry';
+export { useTokenPrices } from './useTokenPrices';
 export type { TransactionHandle, WalletReadiness } from './useTransaction';
 export {
   useIsAnyTransactionRunning,

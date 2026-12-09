@@ -3,11 +3,21 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="color-scheme" content="light" />
+    <meta name="color-scheme" content="light dark" />
+    <script>
+      (() => {
+        let t = null;
+        try {
+          t = localStorage.getItem("leash-theme");
+        } catch {}
+        if (t !== "light" && t !== "dark") t = matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+        document.documentElement.dataset.theme = t;
+      })();
+    </script>
     <meta name="theme-color" content="#10131A" />
     <meta
       name="description"
-      content="Leash keeps your Uniswap v4 range where the trading is. You set limits a strategy cannot cross, it never swaps your tokens, and it only earns a fee when it beats leaving your position alone."
+      content="Leash keeps your Uniswap v4 range where the trading is. A strategy moves it within limits you set and earns a fee only when it beats holding."
     />
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="Leash" />

@@ -285,7 +285,7 @@ export function estimateLabelWidth(text: string, strong = false): number {
   let width = 0;
   for (const char of text) {
     if (char === ' ') width += 3.4;
-    else if (/[0-9+−\-=~]/.test(char)) width += 7.6;
+    else if (/[0-9+−\-=]/.test(char)) width += 7.6;
     else if (/[A-Z]/.test(char)) width += 8.2;
     else if (/[.,:;'|!]/.test(char) || char === '·') width += 3.6;
     else width += 6.9;

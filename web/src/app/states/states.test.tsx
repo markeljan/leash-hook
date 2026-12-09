@@ -52,8 +52,7 @@ vi.mock('../../data', async (importOriginal) => ({
 const ADDRESS = '0x00000000000000000000000000000000000000A1';
 const HASH = `0x${'1'.repeat(64)}` as const;
 const EXPLORER = 'https://explorer.example';
-const EXPLANATION =
-  'You can still explore prices, comparisons and positions. You only need a wallet to deposit or change a position.';
+const EXPLANATION = 'Browsing works without one. Needed only to deposit or manage.';
 
 function setWallet(overrides: Partial<Wallet> = {}): Wallet {
   const wallet: Wallet = {
@@ -218,13 +217,7 @@ describe('WrongNetwork', () => {
     const wallet = connected(1);
     await show(<WrongNetwork />);
     expect(screen.getByText('Your wallet is on chain 1.')).toBeTruthy();
-    expect(
-      screen.getByText(
-        'This pool lives on Unichain Sepolia, so nothing can be sent until you switch.',
-        { exact: false },
-      ),
-    ).toBeTruthy();
-    expect(screen.getByText('Reading still works. Only actions are held back.')).toBeTruthy();
+    expect(screen.getByText('Reading still works.')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Switch to Unichain Sepolia' }));
     expect(wallet.switchChain).toHaveBeenCalledWith(1301);
   });
@@ -270,10 +263,7 @@ describe('NotDeployed', () => {
     await show(<NotDeployed />, network);
     expect(screen.getByText(`${network.chainName} is not live yet.`)).toBeTruthy();
     expect(
-      screen.getByText(
-        'The contracts are tested and ready to deploy. Until then, everything works on the testnet.',
-        { exact: false },
-      ),
+      screen.getByText('Everything works on the testnet for now.', { exact: false }),
     ).toBeTruthy();
     expect(screen.getByRole('link', { name: 'Network settings' }).getAttribute('href')).toBe(
       '/settings',
@@ -318,7 +308,7 @@ describe('NotDeployed', () => {
     // The notice holds its sentences and nothing after them.
     const notice = lead.closest('div[class*="rounded"]');
     expect(notice?.textContent).toBe(
-      'Unichain Mainnet is not live yet. The contracts are tested and ready to deploy. Until then, everything works on the testnet.',
+      'Unichain Mainnet is not live yet. Everything works on the testnet for now.',
     );
   });
 
@@ -339,9 +329,7 @@ describe('NetworkUnreachable', () => {
     await show(<NetworkUnreachable />);
     expect(screen.getByRole('heading', { level: 2, name: 'The line went quiet' })).toBeTruthy();
     expect(
-      screen.getByText(
-        'The node did not answer, so prices may be out of date. Your positions are safe on-chain.',
-      ),
+      screen.getByText('The node did not answer. Your positions are safe on-chain.'),
     ).toBeTruthy();
     expect(screen.getByRole('link', { name: 'Use another node' }).getAttribute('href')).toBe(
       '/settings',
@@ -386,9 +374,7 @@ describe('Empty states', () => {
   test('NoPositions: the copy and both ways to start', async () => {
     await show(<NoPositions />);
     expect(screen.getByRole('heading', { name: 'Nothing on the leash yet' })).toBeTruthy();
-    expect(
-      screen.getByText('See how each strategy would have done, then open your first position.'),
-    ).toBeTruthy();
+    expect(screen.getByText('Backtest a strategy, then open your first position.')).toBeTruthy();
     expect(screen.getByRole('link', { name: 'Compare strategies' }).getAttribute('href')).toBe(
       '/compare',
     );
@@ -757,9 +743,7 @@ describe('TxProgress, for every phase of the runner', () => {
   test('ClosedBlockWait: the standing state of a pool with no closed block', () => {
     render(<ClosedBlockWait detail />);
     expect(screen.getByText('Waiting for a closed block')).toBeTruthy();
-    expect(
-      screen.getByText('No closed block to read yet. Swap once more, then try again.'),
-    ).toBeTruthy();
+    expect(screen.getByText('Swap once more, then try again.')).toBeTruthy();
   });
 });
 

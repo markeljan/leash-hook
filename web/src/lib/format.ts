@@ -120,7 +120,7 @@ const KNOWN_ERROR_MESSAGES: Record<string, string> = {
   TwapDeviationExceeded:
     'Current closed-block tick deviates beyond maxTwapDeviation from telemetry TWAP.',
   RateLimited: 'Daily rebalance move cap (maxMovesPerDay) reached for this position.',
-  NothingToDo: 'Strategy declined to move — position is already at its target range.',
+  NothingToDo: 'Strategy declined to move. Position is already at its target range.',
   ZeroLiquidity: 'Available token balances cannot fund non-zero liquidity in that range.',
   Underdeployed: 'Move rejected because deployed liquidity fell below minDeployedBps.',
   NoClosedBlock:
@@ -139,7 +139,7 @@ const KNOWN_ERROR_MESSAGES: Record<string, string> = {
   OnlyPoolManager: 'Callback can only be called by the Uniswap v4 PoolManager.',
   InvalidAmount: 'Swap amount must be positive and within int256 range.',
   TRANSFER_FROM_FAILED:
-    'Token transfer failed — check your token balance and allowance, or mint demo tokens first.',
+    'Token transfer failed. Check your token balance and allowance, or mint demo tokens first.',
   TRANSFER_FAILED: 'Token transfer out failed.',
   ETH_TRANSFER_FAILED: 'Native ETH transfer failed.',
   PriceLimitAlreadyExceeded: 'Target tick is on the wrong side of the current pool price.',
@@ -242,7 +242,7 @@ export function decodeContractError(err: unknown): string {
       messageText.includes('Failed to fetch') ||
       messageText.includes('ECONNREFUSED')
     ) {
-      return 'RPC endpoint unreachable — verify your Anvil node is running or check RPC / Addresses.';
+      return 'RPC endpoint unreachable. Check that your Anvil node is running, or check RPC / Addresses.';
     }
 
     if (err.shortMessage) return err.shortMessage;
@@ -254,7 +254,7 @@ export function decodeContractError(err: unknown): string {
       return 'Transaction cancelled in wallet.';
     }
     if (err.message.includes('Failed to fetch') || err.message.includes('ECONNREFUSED')) {
-      return 'RPC endpoint unreachable — verify your Anvil node is running or check RPC / Addresses.';
+      return 'RPC endpoint unreachable. Check that your Anvil node is running, or check RPC / Addresses.';
     }
     const namedInMessage = findKnownErrorName(err.message);
     if (namedInMessage) return `${namedInMessage}: ${KNOWN_ERROR_MESSAGES[namedInMessage]}`;

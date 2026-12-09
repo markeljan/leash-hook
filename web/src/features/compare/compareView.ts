@@ -11,7 +11,6 @@ import {
 } from '../../lib/guardrails';
 import {
   getStrategyMetaByAddress,
-  STRATEGY_DESCRIPTIONS,
   STRATEGY_TAGS,
   type StrategyKey,
   type StrategyMeta,
@@ -55,22 +54,22 @@ export function presetCopy(preset: GuardrailPreset): PresetCopy {
     case 'demo-default':
       return {
         title: 'Demo balanced',
-        description: `Matches the demo pool: ±${grouped(Math.abs(preset.tickUpper))} start, ${rails.maxMovesPerDay} moves a day.`,
+        description: `${grouped(Math.abs(preset.tickUpper))} ticks each side · ${rails.maxMovesPerDay} moves/day`,
       };
     case 'tight-scalp':
       return {
         title: 'Tight concentration',
-        description: `Narrow ${grouped(rails.minWidth)} to ${grouped(rails.maxWidth)} band, more moves allowed.`,
+        description: `${grouped(rails.minWidth)}–${grouped(rails.maxWidth)} ticks · ${rails.maxMovesPerDay} moves/day`,
       };
     case 'wide-vol':
       return {
         title: 'Volatility adaptive',
-        description: `Wide ${grouped(rails.minWidth)} to ${grouped(rails.maxWidth)} allowance so the range can resize.`,
+        description: `${grouped(rails.minWidth)}–${grouped(rails.maxWidth)} ticks · resizes`,
       };
     case 'strict-vault':
       return {
         title: 'Strict guardrails',
-        description: 'Stays close to the average price, few moves.',
+        description: `Near average · ${rails.maxMovesPerDay} moves/day`,
       };
     default:
       return { title: preset.label, description: preset.summary };
@@ -121,8 +120,8 @@ export interface RailSlider {
   step: number;
   /** The readout at the right of the label, in plain units. */
   format: (value: number) => string;
-  /** What the rule does, after the contract term. */
-  helper: string;
+  /** One-line explainer behind an ⓘ, only where the label is not enough. */
+  tip?: string;
   /** The raw contract value is shown after the term (basis points are drawn as a percentage). */
   showRaw: boolean;
   tone: 'ink' | 'cobalt';
@@ -130,9 +129,14 @@ export interface RailSlider {
 
 const ticksText = (value: number) => `${grouped(value)} ticks`;
 
-/** "±400 ticks", and "Off" at 0: the contract skips the average-price check then. */
+/** "4 per UTC day"; "0 per UTC day" pauses every move (the demo recorder reads this text). */
+export function movesPerDayText(value: number): string {
+  return `${grouped(value)} per UTC day`;
+}
+
+/** "Within 400 ticks", and "Off" at 0: the contract skips the average-price check then. */
 export function twapDeviationText(value: number): string {
-  return value === 0 ? 'Off' : `±${grouped(value)} ticks`;
+  return value === 0 ? 'Off' : `Within ${grouped(value)} ticks`;
 }
 
 /**
@@ -148,7 +152,6 @@ export function railSliders(spacing: number): readonly RailSlider[] {
       max: 1200,
       step: spacing,
       format: ticksText,
-      helper: 'how tight the strategy may squeeze',
       showRaw: false,
       tone: 'ink',
     },
@@ -159,7 +162,6 @@ export function railSliders(spacing: number): readonly RailSlider[] {
       max: 2400,
       step: spacing,
       format: ticksText,
-      helper: 'how far it may spread out',
       showRaw: false,
       tone: 'ink',
     },
@@ -170,7 +172,6 @@ export function railSliders(spacing: number): readonly RailSlider[] {
       max: 1800,
       step: spacing,
       format: ticksText,
-      helper: 'how far the center may travel at once',
       showRaw: false,
       tone: 'ink',
     },
@@ -180,8 +181,7 @@ export function railSliders(spacing: number): readonly RailSlider[] {
       min: 0,
       max: 24,
       step: 1,
-      format: (value) => `${value} per UTC day`,
-      helper: 'set to 0 to pause all moves',
+      format: movesPerDayText,
       showRaw: false,
       tone: 'ink',
     },
@@ -192,7 +192,7 @@ export function railSliders(spacing: number): readonly RailSlider[] {
       max: 9500,
       step: 250,
       format: formatBpsPercent,
-      helper: 'share that must stay in the pool after a move',
+      tip: 'Share that must stay in the pool after a move.',
       showRaw: true,
       tone: 'ink',
     },
@@ -203,25 +203,18 @@ export function railSliders(spacing: number): readonly RailSlider[] {
       max: 1200,
       step: 20,
       format: twapDeviationText,
-      helper: 'blocks moves during sudden spikes, 0 turns it off',
+      tip: 'Blocks moves during sudden price spikes.',
       showRaw: false,
       tone: 'cobalt',
     },
   ];
 }
 
-const NUMBER_WORDS = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight'];
-
-/** Small counts in words ("three strategies"), figures beyond eight. */
-export function numberWord(count: number): string {
-  return NUMBER_WORDS[count] ?? String(count);
-}
-
-/** "Up to 171 when comparing three strategies.": the cap follows the number of strategies. */
+/** "Max 171 for 3 strategies.": the cap follows the number of strategies. */
 export function historyHelper(maxWindow: number, candidateCount: number): string {
-  if (candidateCount <= 0) return `Up to ${grouped(maxWindow)} prices.`;
+  if (candidateCount <= 0) return `Max ${grouped(maxWindow)}.`;
   const noun = candidateCount === 1 ? 'strategy' : 'strategies';
-  return `Up to ${grouped(maxWindow)} when comparing ${numberWord(candidateCount)} ${noun}.`;
+  return `Max ${grouped(maxWindow)} for ${candidateCount} ${noun}.`;
 }
 
 export const historyText = (value: number) =>
@@ -256,6 +249,13 @@ export interface StrategyCopy {
   description: string;
 }
 
+/** One line per strategy, shown behind the ⓘ next to its name. */
+const STRATEGY_TIPS: Record<StrategyKey, string> = {
+  hold: 'Never moves your range: the baseline.',
+  trailing: 'Slides the range after the price, no swap needed.',
+  volatility: 'Tightens in calm markets, widens when choppy.',
+};
+
 /** Name, tag and description of a compared strategy. An unknown contract never borrows Hold's copy. */
 export function strategyCopy(address: Address, lookup: Map<string, StrategyMeta>): StrategyCopy {
   const meta = getStrategyMetaByAddress(address, lookup);
@@ -277,7 +277,7 @@ export function strategyCopy(address: Address, lookup: Map<string, StrategyMeta>
     title: meta.shortName,
     badge: badge.text,
     badgeTone: badge.tone,
-    description: STRATEGY_DESCRIPTIONS[meta.key],
+    description: STRATEGY_TIPS[meta.key],
   };
 }
 
@@ -314,7 +314,7 @@ export function resultHeadline(
   if (!leader) {
     return {
       headline: 'No strategy beat doing nothing',
-      sub: `Across ${stepsText(steps)} of real pool history, before fees.`,
+      sub: `${stepsText(steps)} of pool history · before fees`,
       leader: null,
     };
   }
@@ -323,7 +323,7 @@ export function resultHeadline(
   const gain = pct === '0.00%' ? 'less than 0.01%' : pct;
   return {
     headline: `${strategyCopy(leader.strategy, lookup).title} beat doing nothing by ${gain}`,
-    sub: `Across ${stepsText(steps)} of real pool history, before its fee.`,
+    sub: `${stepsText(steps)} of pool history · before fees`,
     leader: leader.strategy,
   };
 }
@@ -344,21 +344,20 @@ export function differenceText(delta: ScoredCompareRow['delta']): string {
   return `${typographicMinus(delta.pctText)} (${typographicMinus(delta.bpsText)})`;
 }
 
-/** "3, plus 1 blocked by your rules", "2, none blocked", "None, by design" (Hold never moves). */
+/** "3 · 1 blocked by your rules", "2", "None, by design" (Hold never moves). */
 export function movesText(moves: number, rejected: number, neverMoves = false): string {
   if (moves === 0 && rejected === 0) return neverMoves ? 'None, by design' : 'None';
-  if (rejected === 0) return `${grouped(moves)}, none blocked`;
-  const blocked = `${grouped(rejected)} blocked by your rules`;
-  return moves === 0 ? `None, ${blocked}` : `${grouped(moves)}, plus ${blocked}`;
+  if (rejected === 0) return grouped(moves);
+  return `${grouped(moves)} · ${grouped(rejected)} blocked by your rules`;
 }
 
 function counted(count: number, one: string, many: string): string {
   return `${grouped(count)} ${count === 1 ? one : many}`;
 }
 
-/** "1 win · 0 ties · 0 losses"; "Nothing settled yet" while the registry has no result. */
+/** "1 win · 0 ties · 0 losses"; "None yet" while the registry has no result. */
 export function trackRecordText(wins: number, ties: number, losses: number): string {
-  if (wins === 0 && ties === 0 && losses === 0) return 'Nothing settled yet';
+  if (wins === 0 && ties === 0 && losses === 0) return 'None yet';
   return [
     counted(wins, 'win', 'wins'),
     counted(ties, 'tie', 'ties'),

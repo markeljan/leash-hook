@@ -129,12 +129,12 @@ export function Dialog({
         pressStartedOnBackdrop.current = false;
         if (onBackdrop) requestClose();
       }}
-      className="on-light fixed inset-0 m-0 size-full max-h-none max-w-none overflow-y-auto bg-transparent p-4 text-ink backdrop:bg-ink/25 open:flex"
+      className="on-light fixed inset-0 m-0 size-full max-h-none max-w-none overflow-y-auto bg-transparent p-4 text-ink backdrop:bg-ink/25 in-data-[theme=dark]:backdrop:bg-scrim/60 open:flex"
     >
       <div
         data-dialog-panel=""
         className={cn(
-          'm-auto flex w-full max-w-dialog flex-col gap-4.5 rounded-dialog border-edge border-ink bg-surface p-5 sm:p-7',
+          'm-auto flex w-full max-w-dialog flex-col gap-4.5 rounded-dialog border-edge border-frame bg-surface p-5 sm:p-7',
           className,
         )}
       >

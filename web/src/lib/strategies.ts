@@ -17,7 +17,7 @@ export const STRATEGY_META: Record<StrategyKey, StrategyMeta> = {
     name: 'HoldStrategy',
     shortName: 'Hold',
     badge: 'Passive Control',
-    tagline: 'Never rebalances — pure passive benchmark',
+    tagline: 'Never rebalances. Passive benchmark.',
   },
   trailing: {
     key: 'trailing',

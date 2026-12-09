@@ -256,7 +256,7 @@ describe('guardrailChips', () => {
       'Shift up to 300',
       '5 moves a day',
       'At least 35% working',
-      '±250 from average price',
+      'Within 250 of average price',
     ]);
   });
 

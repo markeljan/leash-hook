@@ -55,6 +55,12 @@ vi.mock('../../data', async (importOriginal) => ({
   },
 }));
 
+// useTokenPrices reads the pool tick through its own import of useTelemetry: give it the same
+// mocked telemetry, so LETH's USD price follows the tick each test sets.
+vi.mock('../../data/useTelemetry', () => ({
+  useTelemetry: () => mocks.telemetry,
+}));
+
 const MANIFEST = DEPLOYMENTS[1301];
 const S0 = MANIFEST.demoPool.token0Symbol;
 const S1 = MANIFEST.demoPool.token1Symbol;
@@ -62,6 +68,9 @@ const ADDRESS = '0x00000000000000000000000000000000000000A1';
 const HASH = `0x${'1'.repeat(64)}` as const;
 const wei = (text: string) => parseUnits(text, 18);
 const ZERO = 0n;
+const ETH_USD = 2000;
+/** LETH in USD at a pool tick, LUSD being $1: token 1 per token 0 is 1.0001^tick. */
+const lethUsdAt = (tick: number) => 1 / 1.0001 ** tick;
 
 function setWallet(overrides: Partial<Wallet> = {}): Wallet {
   const wallet: Wallet = {
@@ -152,7 +161,11 @@ function setBalances(data: unknown, extra: Record<string, unknown> = {}) {
 }
 
 /** The page inside the providers and a router that knows the paths its links point at. */
-async function show(network: NetworkContextValue = createTestNetwork()) {
+async function show(
+  network: NetworkContextValue = createTestNetwork(),
+  /** The live ETH price in the cache; null: not known (the read has not answered). */
+  ethUsd: number | null = ETH_USD,
+) {
   const rootRoute = createRootRoute({ component: () => <Outlet /> });
   const routeTree = rootRoute.addChildren([
     createRoute({ getParentRoute: () => rootRoute, path: '/deposit', component: DepositPage }),
@@ -165,15 +178,21 @@ async function show(network: NetworkContextValue = createTestNetwork()) {
     history: createMemoryHistory({ initialEntries: ['/deposit'] }),
   });
   render(
-    <TestProviders network={network}>
+    <TestProviders network={network} ethUsd={ethUsd ?? undefined}>
       <RouterProvider router={router as never} />
     </TestProviders>,
   );
   await screen.findByRole('heading', { level: 1, name: 'Open a position' });
 }
 
+/** A rule's number field (its slider has the same name). */
+const rule = (name: string) => screen.getByRole('spinbutton', { name });
 const mainButton = (name = 'Deposit with TrailingRange') => screen.getByRole('button', { name });
 const review = () => within(screen.getByRole('complementary', { name: 'Review' }));
+const walletRows = () =>
+  within(review().getByRole('list', { name: 'Your wallet will ask you to' }))
+    .getAllByRole('listitem')
+    .map((item) => item.textContent);
 
 beforeEach(() => {
   resetLeashStore();
@@ -200,10 +219,10 @@ describe('Open a position: loaded', () => {
       screen.getAllByRole('heading', { level: 2 }).map((heading) => heading.textContent),
     ).toEqual([
       'Pick a strategy',
-      'Choose your starting range',
-      'Say how much to deposit',
-      'Set your guardrails',
-      'Move automatically during swaps',
+      'Starting range',
+      'Deposit amounts',
+      'Guardrails',
+      'Autopilot',
       'Review',
     ]);
 
@@ -239,19 +258,17 @@ describe('Open a position: loaded', () => {
     expect(screen.getByLabelText(`${S1}, up to`)).toHaveProperty('value', '10');
     expect(screen.getAllByText('Balance 750.00')).toHaveLength(2);
     expect(screen.getByRole('button', { name: '10' }).getAttribute('aria-pressed')).toBe('true');
-    expect(
-      screen
-        .getByRole('link', { name: 'Need demo tokens? Mint 1,000 of each' })
-        .getAttribute('href'),
-    ).toBe('/testnet');
+    expect(screen.getByRole('link', { name: 'Mint demo tokens' }).getAttribute('href')).toBe(
+      '/testnet',
+    );
 
     // 4: the six rules, plain label first, contract term underneath, basis points as percent.
-    expect(screen.getByLabelText('Narrowest range')).toHaveProperty('value', '120');
-    expect(screen.getByLabelText('Widest range')).toHaveProperty('value', '600');
-    expect(screen.getByLabelText('Biggest shift per move')).toHaveProperty('value', '600');
-    expect(screen.getByLabelText('Moves per day')).toHaveProperty('value', '4');
-    expect(screen.getByLabelText('Keep at least this much working')).toHaveProperty('value', '50');
-    expect(screen.getByLabelText('Stay near the average price')).toHaveProperty('value', '400');
+    expect(rule('Narrowest range')).toHaveProperty('value', '120');
+    expect(rule('Widest range')).toHaveProperty('value', '600');
+    expect(rule('Biggest shift per move')).toHaveProperty('value', '600');
+    expect(rule('Moves per day')).toHaveProperty('value', '4');
+    expect(rule('Keep at least this much working')).toHaveProperty('value', '50');
+    expect(rule('Stay near the average price')).toHaveProperty('value', '400');
     for (const term of ['minWidth', 'maxWidth', 'maxDrift']) {
       expect(screen.getByText(term)).toBeTruthy();
     }
@@ -264,16 +281,14 @@ describe('Open a position: loaded', () => {
     expect(screen.getByText('maxTwapDeviation').parentElement?.textContent).toBe(
       'maxTwapDeviation · 0 turns it off',
     );
-    expect(
-      screen.getByRole('link', { name: 'Test them in Compare first' }).getAttribute('href'),
-    ).toBe('/compare');
+    expect(screen.getByRole('link', { name: 'Test in Compare' }).getAttribute('href')).toBe(
+      '/compare',
+    );
 
     // 5: automatic moves on by default.
-    expect(
-      screen
-        .getByRole('switch', { name: 'Move automatically during swaps' })
-        .getAttribute('aria-checked'),
-    ).toBe('true');
+    expect(screen.getByRole('switch', { name: 'Autopilot' }).getAttribute('aria-checked')).toBe(
+      'true',
+    );
 
     // Review.
     const rows = review()
@@ -282,19 +297,28 @@ describe('Open a position: loaded', () => {
     expect(rows).toEqual([
       ['Strategy', 'TrailingRange'],
       ['Starting range', `−120 to +120${displayTickPrice(-120)} to ${displayTickPrice(120)}`],
-      ['Deposit, up to', `10 ${S0} + 10 ${S1}`],
-      [
-        'Guardrails',
-        '120 to 600 wide · shift up to 6004 moves a day · 50% working±400 from average',
-      ],
-      ['Automatic moves', 'On'],
+      ['Guardrails', expect.stringContaining('Width allowed 120 to 600 ticks; your range is 240.')],
+      ['Autopilot', 'On'],
       ['Strategy fee', '15% of gains above your benchmarkNothing if it does not beat it'],
     ]);
+    // The headline: the deposit in USD (LUSD at $1, LETH at the pool price at tick +180, about
+    // $0.982, never the live ETH price), tokens beneath.
+    expect(10 + 10 * lethUsdAt(180)).toBeCloseTo(19.82, 2);
+    const total = review().getByText('Deposit, up to').parentElement as HTMLElement;
+    expect(total.textContent).toBe(`Deposit, up to$19.8210 ${S0} + 10 ${S1}`);
+    // The rules as signs, each with its sentence for screen readers.
     expect(
-      review()
+      within(review().getByRole('list', { name: 'Guardrails' }))
         .getAllByRole('listitem')
         .map((item) => item.textContent),
     ).toEqual([
+      'Width allowed 120 to 600 ticks; your range is 240.120 to 600',
+      'One move can shift the range up to 600 ticks either way.600',
+      'Up to 4 moves per UTC day.4/day',
+      'At least 50% stays working.50%',
+      'Moves only while the price is within 400 ticks of the average.400',
+    ]);
+    expect(walletRows()).toEqual([
       `1Approve ${S0} for LeashHook`,
       `Done: ${S1} is already approved`,
       '2Confirm the deposit',
@@ -323,13 +347,13 @@ describe('Open a position: loaded', () => {
 
   test('the percentage is stored as basis points', async () => {
     await show();
-    fireEvent.change(screen.getByLabelText('Keep at least this much working'), {
+    fireEvent.change(rule('Keep at least this much working'), {
       target: { value: '52.5' },
     });
     expect(screen.getByText('minDeployedBps').parentElement?.textContent).toBe(
       'minDeployedBps · 5250',
     );
-    expect(review().getByText(/52\.50% working/)).toBeTruthy();
+    expect(review().getByText('At least 52.5% stays working.')).toBeTruthy();
   });
 
   test('a preset sets the rules and the starting range', async () => {
@@ -338,16 +362,16 @@ describe('Open a position: loaded', () => {
     expect(preset.getAttribute('aria-pressed')).toBe('false');
     fireEvent.click(preset);
     expect(preset.getAttribute('aria-pressed')).toBe('true');
-    expect(screen.getByLabelText('Narrowest range')).toHaveProperty('value', '240');
-    expect(screen.getByLabelText('Moves per day')).toHaveProperty('value', '2');
-    expect(screen.getByLabelText('Keep at least this much working')).toHaveProperty('value', '70');
+    expect(rule('Narrowest range')).toHaveProperty('value', '240');
+    expect(rule('Moves per day')).toHaveProperty('value', '2');
+    expect(rule('Keep at least this much working')).toHaveProperty('value', '70');
     expect(screen.getByLabelText('Lower tick')).toHaveProperty('value', '-120');
   });
 
   test('the switch turns automatic moves off', async () => {
     await show();
-    fireEvent.click(screen.getByRole('switch', { name: 'Move automatically during swaps' }));
-    const term = review().getByText('Automatic moves');
+    fireEvent.click(screen.getByRole('switch', { name: 'Autopilot' }));
+    const term = review().getByText('Autopilot');
     expect(term.nextElementSibling?.textContent).toBe('Off');
   });
 
@@ -378,11 +402,7 @@ describe('Open a position: states of its reads', () => {
     expect(screen.queryByText(/in your replay/)).toBeNull();
     expect(screen.getAllByText('Balance —')).toHaveLength(2);
     expect(review().getByText('Only on gains above your benchmark')).toBeTruthy();
-    expect(
-      review()
-        .getAllByRole('listitem')
-        .map((item) => item.textContent),
-    ).toEqual([
+    expect(walletRows()).toEqual([
       `1Approve ${S0} for LeashHook, if needed`,
       `2Approve ${S1} for LeashHook, if needed`,
       '3Confirm the deposit',
@@ -521,7 +541,7 @@ describe('Open a position: sending', () => {
     fireEvent.click(screen.getByRole('radio', { name: /^VolatilityWidth/ }));
     fireEvent.change(screen.getByLabelText(`${S0}, up to`), { target: { value: '2.5' } });
     fireEvent.change(screen.getByLabelText('Lower tick'), { target: { value: '-180' } });
-    fireEvent.click(screen.getByRole('switch', { name: 'Move automatically during swaps' }));
+    fireEvent.click(screen.getByRole('switch', { name: 'Autopilot' }));
     fireEvent.click(mainButton('Deposit with VolatilityWidth'));
 
     expect(tx.run).toHaveBeenCalledTimes(1);
@@ -597,11 +617,11 @@ describe('Open a position: sending', () => {
   test('a broken rule shows under its field and names the contract term', async () => {
     const tx = setTx();
     await show();
-    fireEvent.change(screen.getByLabelText('Moves per day'), { target: { value: '70000' } });
+    fireEvent.change(rule('Moves per day'), { target: { value: '70000' } });
     fireEvent.click(mainButton());
 
     expect(tx.run).not.toHaveBeenCalled();
-    const field = screen.getByLabelText('Moves per day');
+    const field = rule('Moves per day');
     expect(field.getAttribute('aria-invalid')).toBe('true');
     expect(screen.getAllByText('Must be between 0 and 65,535.')).toHaveLength(2);
     expect(within(screen.getByRole('alert')).getByText('maxMovesPerDay')).toBeTruthy();
@@ -619,9 +639,16 @@ describe('Open a position: sending', () => {
     expect(tx.run).not.toHaveBeenCalled();
     expect(amount0.getAttribute('aria-invalid')).toBe('true');
     expect(amount1.getAttribute('aria-invalid')).toBe('true');
-    // One message under the first field; the second field is described by the same element.
-    const amountNote = document.getElementById(amount1.getAttribute('aria-describedby') ?? '');
+    // One message under the first field; the second field is described by the same element
+    // first, then by its own USD line.
+    const amount1Notes = (amount1.getAttribute('aria-describedby') ?? '').split(' ');
+    const amountNote = document.getElementById(amount1Notes[0] ?? '');
     expect(amountNote?.textContent).toBe('Invalid token amount format.');
+    expect(amount1Notes.map((id) => document.getElementById(id)?.textContent)).toEqual([
+      'Invalid token amount format.',
+      // 10 LETH at the pool price (tick +180).
+      '$9.82',
+    ]);
     expect(amount0.getAttribute('aria-describedby')).toBe(amountNote?.id);
     expect(
       within(screen.getByRole('alert')).getByText('Invalid token amount format.'),
@@ -753,11 +780,8 @@ describe('Open a position: settings handed over from Compare', () => {
     expect(screen.getByText('Copied from your comparison')).toBeTruthy();
     expect(screen.getByLabelText('Lower tick')).toHaveProperty('value', '-240');
     expect(screen.getByLabelText('Upper tick')).toHaveProperty('value', '180');
-    expect(screen.getByLabelText('Widest range')).toHaveProperty('value', '480');
-    expect(screen.getByLabelText('Keep at least this much working')).toHaveProperty(
-      'value',
-      '52.5',
-    );
+    expect(rule('Widest range')).toHaveProperty('value', '480');
+    expect(rule('Keep at least this much working')).toHaveProperty('value', '52.5');
     // Strategy, amounts and the switch are left alone.
     expect(mainButton()).toBeTruthy();
     expect(screen.getByLabelText(`${S0}, up to`)).toHaveProperty('value', '10');
@@ -779,5 +803,207 @@ describe('Open a position: settings handed over from Compare', () => {
     expect(mainButton('Deposit with Hold')).toBeTruthy();
     expect(screen.getByLabelText(`${S1}, up to`)).toHaveProperty('value', '7');
     expect(screen.getByLabelText('Lower tick')).toHaveProperty('value', '-60');
+  });
+});
+
+describe('Open a position: the builder', () => {
+  const tick = (name: 'Lower tick' | 'Upper tick') =>
+    (screen.getByLabelText(name) as HTMLInputElement).value;
+
+  test('USD beside every amount, the split and the total, with the pool price for context', async () => {
+    // LETH is priced through the pool (tick +180), not as ETH: the seeded $2,000 plays no part.
+    await show();
+    expect(lethUsdAt(180)).toBeCloseTo(0.9822, 4);
+    expect(screen.getByText(`1 ${S1} = $0.98`)).toBeTruthy();
+    expect(screen.queryByText(/\$2,000/)).toBeNull();
+    const amount0 = screen.getByLabelText(`${S0}, up to`);
+    const amount1 = screen.getByLabelText(`${S1}, up to`);
+    expect(
+      document.getElementById(amount0.getAttribute('aria-describedby') ?? '')?.textContent,
+    ).toBe('$10.00');
+    expect(
+      document.getElementById(amount1.getAttribute('aria-describedby') ?? '')?.textContent,
+    ).toBe('$9.82');
+    // A 10 + 10 deposit near the pool price is close to half and half in USD.
+    const split = screen.getByRole('figure', { name: 'Deposit split in USD' });
+    expect(split.textContent).toBe(`${S0} $10.0050%${S1} $9.8250%`);
+    expect(document.querySelector('[data-deposit-total]')?.textContent).toBe('$19.82');
+
+    fireEvent.change(amount1, { target: { value: '0.5' } });
+    // 10 + 0.5 × 0.9822 = $10.49.
+    expect(document.querySelector('[data-deposit-total]')?.textContent).toBe('$10.49');
+    expect(review().getByText('$10.49')).toBeTruthy();
+  });
+
+  test('no pool price yet: token amounts only, nothing blocked', async () => {
+    // No tick from the pool: LETH has no USD price, whatever the live ETH price is.
+    setTelemetry(null);
+    await show(createTestNetwork(), ETH_USD);
+    expect(screen.queryByText(/^1 LETH = /)).toBeNull();
+    expect(screen.queryByRole('figure', { name: 'Deposit split in USD' })).toBeNull();
+    const amount1 = screen.getByLabelText(`${S1}, up to`);
+    expect(amount1.getAttribute('aria-describedby')).toBeNull();
+    const total = review().getByText('Deposit, up to').parentElement as HTMLElement;
+    expect(total.textContent).toBe(`Deposit, up to10 ${S0} + 10 ${S1}`);
+    expect(mainButton()).toHaveProperty('disabled', false);
+    // Handles name the tick only.
+    expect(screen.getByRole('slider', { name: 'Upper bound' }).getAttribute('aria-valuetext')).toBe(
+      'Tick +120',
+    );
+  });
+
+  test('handles move by the keyboard, one spacing per arrow, ten with Shift, never crossing', async () => {
+    await show();
+    const upper = screen.getByRole('slider', { name: 'Upper bound' });
+    const lower = screen.getByRole('slider', { name: 'Lower bound' });
+    // The handle names its tick and LETH in USD at that tick, anchored to the price now (+180):
+    // 1 / 1.0001^120 = $0.988.
+    expect(lethUsdAt(120)).toBeCloseTo(0.9881, 4);
+    expect(upper.getAttribute('aria-valuetext')).toBe('Tick +120, LETH $0.99');
+
+    fireEvent.keyDown(upper, { key: 'ArrowUp' });
+    expect(tick('Upper tick')).toBe('180');
+    expect(upper.getAttribute('aria-valuenow')).toBe('180');
+    expect(upper.getAttribute('aria-valuetext')).toBe('Tick +180, LETH $0.98');
+    fireEvent.keyDown(upper, { key: 'ArrowUp', shiftKey: true });
+    expect(tick('Upper tick')).toBe('780');
+    // 1 / 1.0001^780 = $0.925.
+    expect(lethUsdAt(780)).toBeCloseTo(0.925, 3);
+    expect(upper.getAttribute('aria-valuetext')).toBe('Tick +780, LETH $0.92');
+    fireEvent.keyDown(lower, { key: 'PageUp' });
+    expect(tick('Lower tick')).toBe('480');
+    fireEvent.keyDown(lower, { key: 'PageUp' });
+    // Stops one spacing under the upper side.
+    expect(tick('Lower tick')).toBe('720');
+    fireEvent.keyDown(lower, { key: 'ArrowLeft' });
+    expect(tick('Lower tick')).toBe('660');
+    // A typed tick moves the handle too.
+    fireEvent.change(screen.getByLabelText('Upper tick'), { target: { value: '900' } });
+    expect(upper.getAttribute('aria-valuenow')).toBe('900');
+  });
+
+  test('dragging a handle snaps to the spacing; dragging the band moves both sides', async () => {
+    await show();
+    const box = document.querySelector('[data-range-builder]') as HTMLElement;
+    // The drawing is 760 by 260 user units; draw it at 1 px per unit.
+    vi.spyOn(box, 'getBoundingClientRect').mockReturnValue({
+      top: 0,
+      left: 0,
+      width: 760,
+      height: 260,
+      right: 760,
+      bottom: 260,
+      x: 0,
+      y: 0,
+      toJSON: () => ({}),
+    });
+    const upper = screen.getByRole('slider', { name: 'Upper bound' });
+    const upperTop = Number.parseFloat(upper.style.top);
+    const y = (upperTop / 100) * 260;
+
+    fireEvent.pointerDown(upper, { pointerId: 1, clientY: y });
+    fireEvent.pointerMove(upper, { pointerId: 1, clientY: y - 40 });
+    fireEvent.pointerUp(upper, { pointerId: 1, clientY: y - 40 });
+    const movedUpper = Number(tick('Upper tick'));
+    expect(movedUpper).toBeGreaterThan(120);
+    expect(Math.abs(movedUpper % 60)).toBe(0);
+    expect(tick('Lower tick')).toBe('-120');
+
+    const band = document.querySelector('[data-band]') as HTMLElement;
+    const bandY =
+      ((Number.parseFloat(band.style.top) + Number.parseFloat(band.style.height) / 2) / 100) * 260;
+    fireEvent.pointerDown(band, { pointerId: 2, clientY: bandY });
+    fireEvent.pointerMove(band, { pointerId: 2, clientY: bandY + 30 });
+    fireEvent.pointerUp(band, { pointerId: 2, clientY: bandY + 30 });
+    const lower = Number(tick('Lower tick'));
+    const upperAfter = Number(tick('Upper tick'));
+    expect(lower).toBeLessThan(-120);
+    expect(Math.abs(lower % 60)).toBe(0);
+    expect(upperAfter - lower).toBe(movedUpper + 120);
+  });
+
+  test('quick buttons: center on the price, narrower, wider, inside the width rules', async () => {
+    await show();
+    fireEvent.click(screen.getByRole('button', { name: 'Center on price' }));
+    expect([tick('Lower tick'), tick('Upper tick')]).toEqual(['60', '300']);
+    fireEvent.click(screen.getByRole('button', { name: 'Narrower' }));
+    expect([tick('Lower tick'), tick('Upper tick')]).toEqual(['120', '240']);
+    fireEvent.click(screen.getByRole('button', { name: 'Narrower' }));
+    expect([tick('Lower tick'), tick('Upper tick')]).toEqual(['120', '240']);
+    fireEvent.click(screen.getByRole('button', { name: 'Wider' }));
+    expect([tick('Lower tick'), tick('Upper tick')]).toEqual(['60', '300']);
+    expect(review().getByText('+60 to +300')).toBeTruthy();
+  });
+
+  test('a rule slider and its number field are one value; the drawing beside it follows', async () => {
+    await show();
+    const slider = screen.getByRole('slider', { name: 'Moves per day' });
+    expect(slider.getAttribute('type')).toBe('range');
+    fireEvent.change(slider, { target: { value: '8' } });
+    expect(rule('Moves per day')).toHaveProperty('value', '8');
+    expect(screen.getByRole('img', { name: 'Up to 8 moves per UTC day.' })).toBeTruthy();
+
+    fireEvent.change(screen.getByRole('slider', { name: 'Keep at least this much working' }), {
+      target: { value: '75' },
+    });
+    expect(rule('Keep at least this much working')).toHaveProperty('value', '75');
+    expect(screen.getByText('minDeployedBps').parentElement?.textContent).toBe(
+      'minDeployedBps · 7500',
+    );
+
+    fireEvent.change(rule('Widest range'), { target: { value: '900' } });
+    expect(screen.getByRole('slider', { name: 'Widest range' })).toHaveProperty('value', '900');
+    expect(
+      screen.getByRole('img', { name: 'Width allowed 120 to 900 ticks; your range is 240.' }),
+    ).toBeTruthy();
+  });
+
+  test('focusing or hovering a rule lights its part of the drawing', async () => {
+    await show();
+    const figure = (part: string) => document.querySelector(`[data-part="${part}"]`) as HTMLElement;
+    expect(figure('drift').hasAttribute('data-active')).toBe(false);
+    fireEvent.focus(screen.getByRole('slider', { name: 'Biggest shift per move' }));
+    expect(figure('drift').hasAttribute('data-active')).toBe(true);
+    expect(figure('width').hasAttribute('data-active')).toBe(false);
+    fireEvent.blur(screen.getByRole('slider', { name: 'Biggest shift per move' }));
+    expect(figure('drift').hasAttribute('data-active')).toBe(false);
+
+    const twapRow = screen.getByRole('slider', { name: 'Stay near the average price' })
+      .parentElement?.parentElement as HTMLElement;
+    fireEvent.pointerEnter(twapRow);
+    expect(figure('twap').hasAttribute('data-active')).toBe(true);
+    fireEvent.pointerLeave(twapRow);
+    expect(figure('twap').hasAttribute('data-active')).toBe(false);
+  });
+
+  test('every preset card carries its own drawing; picking one redraws the rules', async () => {
+    await show();
+    const group = within(screen.getByRole('group', { name: 'Presets' }));
+    const cards = group.getAllByRole('button');
+    expect(cards).toHaveLength(4);
+    for (const card of cards) {
+      const thumb = card.querySelector('[data-thumb]');
+      expect(thumb?.getAttribute('aria-hidden')).toBe('true');
+    }
+    // The thumbnails share a scale: the widest preset draws the widest band.
+    const widest = (name: RegExp) =>
+      Number.parseFloat(
+        (
+          group
+            .getByRole('button', { name })
+            .querySelector('[data-thumb] .bg-lime-band') as HTMLElement
+        ).style.width,
+      );
+    expect(widest(/^Volatility adaptive/)).toBeGreaterThan(widest(/^Tight concentration/));
+
+    fireEvent.click(group.getByRole('button', { name: /^Tight concentration/ }));
+    expect(
+      group.getByRole('button', { name: /^Tight concentration/ }).getAttribute('aria-pressed'),
+    ).toBe('true');
+    expect(
+      screen.getByRole('img', { name: 'Width allowed 120 to 300 ticks; your range is 120.' }),
+    ).toBeTruthy();
+    expect(screen.getByRole('img', { name: 'Up to 8 moves per UTC day.' })).toBeTruthy();
+    expect([tick('Lower tick'), tick('Upper tick')]).toEqual(['-60', '60']);
   });
 });

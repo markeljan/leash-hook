@@ -4,6 +4,8 @@
  */
 export type { AddressTextProps } from './AddressText';
 export { AddressText, copyText, shortenAddress } from './AddressText';
+export type { BrandLogoProps, BrandName, TokenLogoProps } from './BrandLogo';
+export { BrandLogo, chainBrand, TokenLogo, tokenBrand } from './BrandLogo';
 export type {
   ButtonProps,
   ButtonSize,
@@ -81,5 +83,7 @@ export type { SwitchProps } from './Switch';
 export { Switch } from './Switch';
 export type { MonoProps, StatusDotProps, StatusDotTone } from './Text';
 export { Mono, StatusDot } from './Text';
+export type { TooltipProps } from './Tooltip';
+export { Tooltip } from './Tooltip';
 export type { ToastApi, ToastOptions, ToastRecord, ToastRegionProps, ToastTone } from './toast';
 export { TOAST_LIMIT, ToastRegion, toast, useToast, useToasts } from './toast';

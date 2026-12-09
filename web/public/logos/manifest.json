@@ -1,0 +1,161 @@
+{
+  "unichain": {
+    "file": "/logos/unichain.svg",
+    "darkFile": null,
+    "sourceUrl": "https://www.unichain.org/assets/zip/unichain-brand-kit.zip",
+    "kind": "official-brand-kit",
+    "viewBox": "0 0 245 244",
+    "note": "Unichain Icon - Vibrant (pink #F50DB4, transparent). Legible on light and dark backgrounds."
+  },
+  "unichain-mono": {
+    "file": "/logos/unichain-mono.svg",
+    "darkFile": "/logos/unichain-mono-dark.svg",
+    "sourceUrl": "https://www.unichain.org/assets/zip/unichain-brand-kit.zip",
+    "kind": "official-brand-kit",
+    "viewBox": "0 0 245 244",
+    "note": "Unichain Icon - Dark (black) for light backgrounds; darkFile is Unichain Icon - Light (white) for dark backgrounds."
+  },
+  "unichain-wordmark": {
+    "file": "/logos/unichain-wordmark.svg",
+    "darkFile": null,
+    "sourceUrl": "https://www.unichain.org/assets/zip/unichain-brand-kit.zip",
+    "kind": "official-brand-kit",
+    "viewBox": "0 0 1010 244",
+    "note": "Unichain Lockup - Vibrant (icon plus wordmark, pink). Legible on light and dark backgrounds."
+  },
+  "unichain-wordmark-mono": {
+    "file": "/logos/unichain-wordmark-mono.svg",
+    "darkFile": "/logos/unichain-wordmark-mono-dark.svg",
+    "sourceUrl": "https://www.unichain.org/assets/zip/unichain-brand-kit.zip",
+    "kind": "official-brand-kit",
+    "viewBox": "0 0 1010 244",
+    "note": "Unichain Lockup - Dark (black) for light backgrounds; darkFile is Lockup - Light (white) for dark backgrounds."
+  },
+  "unichain-network": {
+    "file": "/logos/unichain-network.svg",
+    "darkFile": null,
+    "sourceUrl": "https://www.unichain.org/assets/zip/unichain-brand-kit.zip",
+    "kind": "official-brand-kit",
+    "viewBox": "0 0 257 256",
+    "note": "Network icons/Mainnet.svg: square pink tile with white mark, for chain badges. Legible on light and dark backgrounds."
+  },
+  "unichain-sepolia": {
+    "file": "/logos/unichain-sepolia.svg",
+    "darkFile": null,
+    "sourceUrl": "https://www.unichain.org/assets/zip/unichain-brand-kit.zip",
+    "kind": "official-brand-kit",
+    "viewBox": "0 0 257 256",
+    "note": "Network icons/Testnet.svg: square pink grid tile, the official testnet (Unichain Sepolia) badge. Legible on light and dark backgrounds."
+  },
+  "uniswap": {
+    "file": "/logos/uniswap.svg",
+    "darkFile": null,
+    "sourceUrl": "https://raw.githubusercontent.com/Uniswap/brand-assets/main/Uniswap%20Brand%20Assets/Uniswap_icon_pink.svg",
+    "kind": "official-brand-kit",
+    "viewBox": "0 0 400 434",
+    "note": "Uniswap unicorn icon, pink. From the Uniswap/brand-assets GitHub repo. Legible on light and dark backgrounds."
+  },
+  "uniswap-mono": {
+    "file": "/logos/uniswap-mono.svg",
+    "darkFile": "/logos/uniswap-mono-dark.svg",
+    "sourceUrl": "https://raw.githubusercontent.com/Uniswap/brand-assets/main/Uniswap%20Brand%20Assets/Uniswap_icon_black.svg",
+    "kind": "official-brand-kit",
+    "viewBox": "0 0 400 434",
+    "note": "Black unicorn for light backgrounds; darkFile is Uniswap_icon_white.svg for dark backgrounds."
+  },
+  "eth": {
+    "file": "/logos/eth.svg",
+    "darkFile": null,
+    "sourceUrl": "https://raw.githubusercontent.com/ethereum/ethereum-org-website/dev/public/images/assets/svgs/eth-diamond-purple.svg",
+    "kind": "official-repo",
+    "viewBox": "0 0 1920 1920",
+    "note": "ETH diamond (purple) from the ethereum.org brand assets. The viewBox has built-in padding, so size it a little larger than neighbouring token icons. Legible on light and dark backgrounds."
+  },
+  "usdc": {
+    "file": "/logos/usdc.svg",
+    "darkFile": null,
+    "sourceUrl": "https://6778953.fs1.hubspotusercontent-na1.net/hubfs/6778953/Pressroom/brandkit/logo-downloads/usdc.zip",
+    "kind": "official-brand-kit",
+    "viewBox": "0 0 96 96",
+    "note": "Token Logo/USDC Token.svg from the Circle pressroom brand kit (linked from https://www.circle.com/pressroom#brandkit). Legible on light and dark backgrounds."
+  },
+  "usdt0": {
+    "file": "/logos/usdt0.svg",
+    "darkFile": null,
+    "sourceUrl": "https://usdt0.to/static/logo/asset_USDT0.svg",
+    "kind": "official-brand-kit",
+    "viewBox": "0 0 286 286",
+    "note": "USDT0 token icon served by the official usdt0.to website. Uses internal gradient ids, so prefer <img> over inlining. Legible on light and dark backgrounds."
+  },
+  "hype": {
+    "file": "/logos/hype.svg",
+    "darkFile": "/logos/hype-dark.svg",
+    "sourceUrl": "https://2356094849-files.gitbook.io/~/files/v0/b/gitbook-x-prod.appspot.com/o/spaces%2FyUdp569E6w18GdfqlGvJ%2Fuploads%2F1d7qVbvxY5oGFQAaaJ3a%2FHyperliquid%20SVG%20format.zip?alt=media",
+    "sourcePage": "https://hyperliquid.gitbook.io/hyperliquid-docs/brand-kit",
+    "kind": "official-brand-kit",
+    "viewBox": "0 0 200 200",
+    "note": "Hyperliquid_Blob_Dark.svg (dark green #011916) for light backgrounds; darkFile is Hyperliquid_Blob_Green.svg (mint #97fce4) for dark backgrounds. Both from 'Hyperliquid SVG format.zip' on the Hyperliquid docs brand kit page. The kit's embedded <style> class was converted to an equivalent fill attribute with the same colour so the files are safe to inline."
+  },
+  "arrakis": {
+    "file": "/logos/arrakis.svg",
+    "darkFile": null,
+    "sourceUrl": "https://raw.githubusercontent.com/ArrakisFinance/arrakis-docs/HEAD/theme/favicon.svg",
+    "kind": "official-repo",
+    "viewBox": "0 0 595 595",
+    "note": "Arrakis round icon from the ArrakisFinance/arrakis-docs repo. A viewBox (0 0 595 595) was added from its width and height. On dark backgrounds the dark disc blends in and the light star stays visible."
+  },
+  "arrakis-wordmark": {
+    "file": "/logos/arrakis-wordmark.svg",
+    "darkFile": "/logos/arrakis-wordmark-dark.svg",
+    "sourceUrl": "https://raw.githubusercontent.com/ArrakisFinance/arrakis-docs/HEAD/src/img/arrakis_logo_full_black.svg",
+    "kind": "official-repo",
+    "viewBox": "0 0 3159 595",
+    "note": "Full Arrakis logo in black for light backgrounds; darkFile is arrakis_logo_full_white.svg for dark backgrounds."
+  },
+  "gamma": {
+    "file": "/logos/gamma.svg",
+    "darkFile": null,
+    "sourceUrl": "https://raw.githubusercontent.com/GammaStrategies/assets/HEAD/gamma-token-svg.svg",
+    "kind": "official-repo",
+    "viewBox": "0 0 500 500",
+    "note": "Gamma round red icon from the GammaStrategies/assets repo. Legible on light and dark backgrounds."
+  },
+  "gamma-wordmark": {
+    "file": "/logos/gamma-wordmark.svg",
+    "darkFile": null,
+    "sourceUrl": "https://raw.githubusercontent.com/GammaStrategies/assets/HEAD/gamma-wordmark-red.svg",
+    "kind": "official-repo",
+    "viewBox": "0 0 181 29",
+    "note": "Gamma wordmark in red. Legible on light and dark backgrounds."
+  },
+  "charm": {
+    "file": "/logos/charm.png",
+    "darkFile": null,
+    "sourceUrl": "https://cdn.prod.website-files.com/67d8120c589c203e1ba3ff0d/67d8140f37dd599c900117e3_webclip.png",
+    "kind": "official-site",
+    "viewBox": "0 0 256 256",
+    "note": "Charm cube icon, 256x256 PNG (the web clip icon of the official charm.fi site). No standalone official icon SVG was found. Legible on light and dark backgrounds."
+  },
+  "charm-wordmark": {
+    "file": null,
+    "darkFile": "/logos/charm-wordmark-dark.svg",
+    "sourceUrl": "https://cdn.prod.website-files.com/67d8120c589c203e1ba3ff0d/67d817e1a40e5080dcedd373_logo-extended.svg",
+    "kind": "official-site",
+    "viewBox": "0 0 127 36",
+    "note": "Charm icon plus wordmark from the official charm.fi site. The wordmark is white, so use it ON DARK BACKGROUNDS ONLY, which is why file is null. No official dark-text variant was found; use charm.png on light backgrounds."
+  },
+  "foundry": {
+    "file": "/logos/foundry.png",
+    "darkFile": null,
+    "sourceUrl": "https://getfoundry.sh/foundry-logo.png",
+    "kind": "official-site",
+    "viewBox": "0 0 300 300",
+    "note": "Foundry logo, 300x300 PNG from the official getfoundry.sh site (no SVG published). Black on a white disc. Legible on light and dark backgrounds."
+  },
+  "_missing": [
+    "uniscan (Uniscan publishes no mark of its own; uniscan.xyz shows the Unichain lockup, so use unichain or unichain-wordmark next to explorer links)",
+    "charm icon as SVG (PNG supplied instead)",
+    "charm wordmark for light backgrounds",
+    "foundry as SVG (PNG supplied instead)"
+  ]
+}

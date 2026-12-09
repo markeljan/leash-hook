@@ -228,9 +228,7 @@ export function ClosedBlockWait({ detail = false, className }: ClosedBlockWaitPr
         Waiting for a closed block
       </Chip>
       {detail ? (
-        <span className="text-caption text-ink-3">
-          No closed block to read yet. Swap once more, then try again.
-        </span>
+        <span className="text-caption text-ink-3">Swap once more, then try again.</span>
       ) : null}
     </span>
   );

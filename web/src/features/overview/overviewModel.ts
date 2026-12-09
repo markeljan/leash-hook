@@ -118,6 +118,8 @@ export interface PositionSummaryRow {
   delta: string;
   sign: DeltaSign;
   isYours: boolean;
+  /** What the position is worth now, in token1 wei; null when it could not be read. */
+  value: bigint | null;
 }
 
 /** One line of the positions summary. */
@@ -145,6 +147,7 @@ export function positionSummaryRow(
     delta,
     sign,
     isYours,
+    value: position.actualValue,
   };
 }
 

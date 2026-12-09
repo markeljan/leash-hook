@@ -94,6 +94,11 @@ export function setTick(side: 'lower' | 'upper', tick: number): void {
   changeForm(side === 'lower' ? { tickLower: tick } : { tickUpper: tick }, false);
 }
 
+/** Both sides at once (a drag of the band, "Center on price", "Narrower", "Wider"). */
+export function setRange(tickLower: number, tickUpper: number): void {
+  changeForm({ tickLower, tickUpper }, false);
+}
+
 export function setRail(key: keyof GuardrailsConfig, value: number): void {
   change((draft) => ({
     ...draft,

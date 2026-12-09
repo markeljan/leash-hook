@@ -149,7 +149,7 @@ export function presetDirectionOf(tick: number, latestTick: number | null): Pres
 
 export const ROUTER_MISSING_MESSAGE = 'DemoPoolRouter is not configured on this network.';
 export const TARGET_RANGE_MESSAGE = `Target tick must be an integer between ${MIN_TICK} and ${MAX_TICK}.`;
-export const MAX_IN_MESSAGE = 'Enter a valid positive Max Input Amount.';
+export const MAX_IN_MESSAGE = 'Enter a positive amount to spend.';
 
 export function alreadyAtTickMessage(tick: number): string {
   return `Pool is already at tick ${formatTick(tick)}. Choose a different target tick.`;
@@ -245,7 +245,7 @@ export function faucetCopyOf(tokens: readonly FaucetToken[]): FaucetCopy {
   if (first === undefined) {
     return {
       action: 'Mint demo tokens',
-      confirmations: 'This network has no demo tokens to mint.',
+      confirmations: 'No demo tokens on this network.',
       success: 'Nothing was minted.',
     };
   }
@@ -258,7 +258,7 @@ export function faucetCopyOf(tokens: readonly FaucetToken[]): FaucetCopy {
   }
   return {
     action: 'Mint 1,000 of each',
-    confirmations: 'Two wallet confirmations, one per token.',
+    confirmations: 'Two wallet confirmations.',
     success: `Minted 1,000 ${first.symbol} and 1,000 ${second.symbol}.`,
   };
 }

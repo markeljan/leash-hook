@@ -202,7 +202,7 @@ export function ChoiceCard({
     ) : isSelected && withCheck ? (
       <span
         aria-hidden="true"
-        className="inline-flex size-5.5 flex-none items-center justify-center rounded-full bg-ink text-lime"
+        className="inline-flex size-5.5 flex-none items-center justify-center rounded-full bg-ink text-lime on-ink"
       >
         <Check size={13} strokeWidth={3.2} />
       </span>
@@ -221,7 +221,7 @@ export function ChoiceCard({
     current
       ? 'border border-line-strong border-dashed bg-ground text-ink-2'
       : isSelected
-        ? 'border-edge border-ink bg-lime-soft text-ink'
+        ? 'border-edge border-select bg-lime-soft text-ink'
         : isDisabled
           ? 'border border-line bg-ground text-ink-3'
           : 'border border-line-strong bg-surface text-ink hover:bg-ground',

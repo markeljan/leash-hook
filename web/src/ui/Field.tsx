@@ -14,7 +14,7 @@ export interface FieldProps extends Omit<ComponentProps<'input'>, 'size' | 'pref
   unit?: ReactNode;
   /** 'strong' is a token symbol (15px, 600, ink-2). Default 'quiet' (14px ink-3); 'amount' fields default to 'strong'. */
   unitTone?: 'quiet' | 'strong';
-  /** Sign before the value: "±". */
+  /** Short text before the value, such as a sign. */
   prefix?: ReactNode;
   /** The contract name, shown in mono under the field: "maxWidth". */
   term?: string;

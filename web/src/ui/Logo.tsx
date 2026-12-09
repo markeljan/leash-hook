@@ -1,3 +1,4 @@
+import { BrandLogo, tokenBrand } from './BrandLogo';
 import { cn } from './cn';
 
 export type LogoVariant = 'ink' | 'lime' | 'outline';
@@ -118,8 +119,21 @@ export function tokenPairLetters(symbol0: string, symbol1: string): [string, str
   return [a.charAt(0) || '?', b.charAt(0) || '?'];
 }
 
-/** Two overlapping 32px discs for a token pair. Decorative: put the pair's name next to it. */
+/**
+ * Two overlapping 32px discs for a token pair. Decorative: put the pair's name next to it.
+ * When both tokens have an official logo the discs are the logos; otherwise they are letters.
+ */
 export function TokenPair({ symbol0, symbol1, className }: TokenPairProps) {
+  const brand0 = tokenBrand(symbol0);
+  const brand1 = tokenBrand(symbol1);
+  if (brand0 && brand1) {
+    return (
+      <span aria-hidden="true" className={cn('inline-flex flex-none', className)}>
+        <BrandLogo name={brand0} size={32} />
+        <BrandLogo name={brand1} size={32} className="-ml-2" />
+      </span>
+    );
+  }
   const [letter0, letter1] = tokenPairLetters(symbol0, symbol1);
   return (
     <span aria-hidden="true" className={cn('inline-flex flex-none', className)}>

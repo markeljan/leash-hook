@@ -78,8 +78,8 @@ export function SegmentedPills<T extends PillValue>({
                 ? 'border border-line bg-sunken text-ink-3'
                 : pressed
                   ? shape === 'pill'
-                    ? 'border-edge border-ink bg-surface text-ink'
-                    : 'border-edge border-ink bg-lime-soft text-ink'
+                    ? 'border-edge border-select bg-surface text-ink'
+                    : 'border-edge border-select bg-lime-soft text-ink'
                   : shape === 'pill'
                     ? 'border border-line-strong bg-surface text-ink-2 hover:bg-ground'
                     : 'border border-line-strong bg-surface text-ink hover:bg-ground',

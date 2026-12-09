@@ -230,7 +230,7 @@ describe('checkSwap: the old pre-checks 3 to 6, word for word, in order', () => 
   });
 
   test('6: the ceiling', () => {
-    expect(MAX_IN_MESSAGE).toBe('Enter a valid positive Max Input Amount.');
+    expect(MAX_IN_MESSAGE).toBe('Enter a positive amount to spend.');
     for (const maxInText of ['0', '-5', 'abc']) {
       expect(checkSwap({ ...base, maxInText })).toEqual({
         ok: false,
@@ -270,7 +270,7 @@ describe('faucet', () => {
   test('wording follows what is really minted', () => {
     expect(faucetCopyOf(faucetTokensOf(MANIFEST))).toEqual({
       action: 'Mint 1,000 of each',
-      confirmations: 'Two wallet confirmations, one per token.',
+      confirmations: 'Two wallet confirmations.',
       success: `Minted 1,000 ${token0Symbol} and 1,000 ${token1Symbol}.`,
     });
     const native = withPool({ currency0: zeroAddress, token0Symbol: 'ETH' });
@@ -279,6 +279,6 @@ describe('faucet', () => {
       confirmations: 'One wallet confirmation.',
       success: `Minted 1,000 ${token1Symbol}.`,
     });
-    expect(faucetCopyOf([]).confirmations).toBe('This network has no demo tokens to mint.');
+    expect(faucetCopyOf([]).confirmations).toBe('No demo tokens on this network.');
   });
 });

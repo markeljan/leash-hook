@@ -1,5 +1,5 @@
 import { Link } from '@tanstack/react-router';
-import { ArrowRight } from 'lucide-react';
+import { ArrowRight, Scale, Trophy } from 'lucide-react';
 import { useId } from 'react';
 import { EmptyView, ErrorNotice, NetworkUnreachable, NotDeployed } from '../../app/states';
 import type { CompareView, ScoredCompareRow } from '../../data';
@@ -21,6 +21,7 @@ import {
   Mono,
   Notice,
   Skeleton,
+  Tooltip,
   toast,
 } from '../../ui';
 import {
@@ -45,7 +46,7 @@ const HANDOFF_TOAST_ID = 'compare-handoff';
  */
 function copySettingsToDeposit() {
   handOffToDeposit();
-  toast.info('Your rules and starting range were copied to Open a position.', {
+  toast.info('Rules copied to Open a position.', {
     id: HANDOFF_TOAST_ID,
     duration: HANDOFF_NOTICE_MS,
   });
@@ -111,10 +112,7 @@ function WithHandOff({ children }: { children: React.ReactNode }) {
   return (
     <div className="flex flex-col gap-5">
       {children}
-      <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
-        <span className="text-ink-2 text-sm">
-          You can open a position with these rules without a replay.
-        </span>
+      <div className="flex justify-end">
         <Link
           to="/deposit"
           onClick={copySettingsToDeposit}
@@ -132,15 +130,7 @@ function WithHandOff({ children }: { children: React.ReactNode }) {
 function InvalidRules({ validation }: { validation: ValidationErrors }) {
   const lines = validationLines(validation);
   return (
-    <Notice
-      tone="warning"
-      title={
-        <>
-          Adjust the starting range or guardrails in Your rules to satisfy{' '}
-          <Mono>GuardrailsLib</Mono> constraints.
-        </>
-      }
-    >
+    <Notice tone="warning" title="Fix the rules below to run the replay.">
       {lines.length > 0 ? (
         <ul className="mt-1.5 flex list-none flex-col gap-1 p-0">
           {lines.map((line) => (
@@ -228,14 +218,7 @@ function ReplayFailed({ error, onRetry }: { error: unknown; onRetry: () => unkno
     );
   }
 
-  return (
-    <div className="flex flex-col gap-2">
-      <ErrorNotice error={error} retry={retry} />
-      <p className="text-ink-3 text-micro">
-        The replay (<Mono>Backtester.compare</Mono>) reverted or failed.
-      </p>
-    </div>
-  );
+  return <ErrorNotice error={error} retry={retry} />;
 }
 
 /** This network has contracts, but no Backtester or no strategy to replay. */
@@ -251,7 +234,7 @@ function NothingToCompare() {
           </Link>
         }
       >
-        No replay contract or strategy address is set here. Add them in Network settings.
+        Set the Backtester and strategy addresses first.
       </EmptyView>
     </Card>
   );
@@ -316,8 +299,16 @@ function ReplayResults({ rows, isStale }: { rows: readonly ScoredCompareRow[]; i
         aria-labelledby={bannerId}
       >
         <div className="flex min-w-0 flex-[1_1_320px] flex-col gap-1">
-          <span className="font-semibold text-sm leading-5.5">Result of your replay</span>
-          <h2 id={bannerId} className="text-balance font-display text-figure">
+          <span className="font-semibold text-sm leading-5.5">Replay result</span>
+          <h2
+            id={bannerId}
+            className="flex items-center gap-2.5 text-balance font-display text-figure"
+          >
+            {result.leader === null ? (
+              <Scale size={28} strokeWidth={2.2} aria-hidden="true" className="flex-none" />
+            ) : (
+              <Trophy size={28} strokeWidth={2.2} aria-hidden="true" className="flex-none" />
+            )}
             {result.headline}
           </h2>
           <span className="text-sm">{result.sub}</span>
@@ -352,7 +343,7 @@ function ReplayResults({ rows, isStale }: { rows: readonly ScoredCompareRow[]; i
         <Card className="flex flex-col gap-3.5" aria-labelledby={tableId}>
           <CardHeader id={tableId} size="sm" title="Side by side" />
           <DataTable
-            caption={`Each strategy replayed across ${steps} price steps, before its fee, with values in ${token1}`}
+            caption={`${steps} price steps · values in ${token1} · before fees`}
             minWidth="wide"
             columns={columns}
             rows={tableRows}
@@ -360,12 +351,13 @@ function ReplayResults({ rows, isStale }: { rows: readonly ScoredCompareRow[]; i
         </Card>
       </div>
 
-      <Notice tone="note" announce="off">
-        “Did nothing” is your starting range left untouched. Values are in {token1} at the latest
-        recorded price, before the strategy's fee. The replay runs on-chain with the same no-swap,
-        average-price and move-limit rules the live hook enforces, so what you see here is what a
-        real position would have been allowed to do. Past results do not predict future ones.
-      </Notice>
+      <p className="text-caption text-ink-3">
+        “Did nothing” keeps your starting range. Past results do not predict future ones.
+        <Tooltip
+          content="Replayed on-chain under the same rules the live hook enforces."
+          label="How the replay works"
+        />
+      </p>
     </div>
   );
 }

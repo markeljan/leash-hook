@@ -39,7 +39,7 @@ export function MainNav({ className }: { className?: string }) {
       {/* The padding leaves room for the focus ring, which a scrolling box would otherwise clip. */}
       <div
         ref={strip}
-        className="-mx-4 -my-1.5 flex gap-1 overflow-x-auto px-4 py-1.5 [scrollbar-width:none] sm:-mx-1.5 sm:px-1.5 xl:flex-wrap"
+        className="-mx-4 -my-1.5 flex gap-1 overflow-x-auto px-4 py-1.5 [scrollbar-width:none] sm:-mx-1.5 sm:px-1.5"
       >
         {NAV_ITEMS.map((item) => (
           <Link

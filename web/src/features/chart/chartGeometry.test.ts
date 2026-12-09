@@ -293,14 +293,10 @@ describe('wording', () => {
   });
 
   test('the count sentence', () => {
-    expect(chartCountSentence(20, 50)).toBe(
-      'Showing the latest 20 of 50 prices, oldest to newest.',
-    );
-    expect(chartCountSentence(7, 7)).toBe('Showing all 7 recorded prices, oldest to newest.');
-    expect(chartCountSentence(1, 1)).toBe('Showing the only price recorded so far.');
-    expect(chartCountSentence(1, 300)).toBe(
-      'Showing the latest 1 of 300 prices, oldest to newest.',
-    );
+    expect(chartCountSentence(20, 50)).toBe('Latest 20 of 50 prices.');
+    expect(chartCountSentence(7, 7)).toBe('All 7 prices.');
+    expect(chartCountSentence(1, 1)).toBe('The only price so far.');
+    expect(chartCountSentence(1, 300)).toBe('Latest 1 of 300 prices.');
     expect(chartCountSentence(0, 0)).toBe('No prices recorded yet.');
   });
 });

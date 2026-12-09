@@ -128,7 +128,6 @@ const RAIL_FIELD_META: Record<RailField, RailFieldMeta> = {
   maxTwapDeviation: {
     label: 'Near the average price',
     unit: 'ticks',
-    prefix: '±',
     step: () => 20,
     min: () => 0,
     max: MAX_INT24,
@@ -185,7 +184,7 @@ export function EditGuardrailsDialog({ open, position, onClose }: PositionDialog
       }
     >
       <Notice tone="neutral" announce="off">
-        {currentRangeSentence(position)} It has to fit between the narrowest and widest values.
+        {currentRangeSentence(position)}
       </Notice>
 
       <form
@@ -230,7 +229,7 @@ export function EditGuardrailsDialog({ open, position, onClose }: PositionDialog
       ) : null}
 
       <p className="text-caption text-ink-3">
-        Set moves per day to 0 to pause all moves at once. Changes apply from the next move.
+        0 moves a day pauses all moves. Applies from the next move.
       </p>
 
       <WalletReadinessNotice />
@@ -283,8 +282,7 @@ export function SwitchStrategyDialog({ open, position, onClose }: PositionDialog
       }
     >
       <p className="text-pretty text-ink-2 text-sm">
-        First we settle up with the current strategy: it is paid only on what it earned above your
-        benchmark. Then the benchmark starts fresh for the new one.
+        Settles the current strategy's fee, then restarts the benchmark.
       </p>
 
       <ChoiceGroup
@@ -370,9 +368,7 @@ export function WithdrawDialog({ open, position, onClose }: PositionDialogProps)
       }
     >
       <p className="text-pretty text-ink-2 text-sm">
-        This closes the position and its benchmark, pays the strategy its fee if it earned one, and
-        sends everything else back to your wallet. You cannot undo it, but you can open a new
-        position at any time.
+        Pays the strategy its fee and returns the rest. This cannot be undone.
       </p>
 
       <KeyValueList>
@@ -389,8 +385,7 @@ export function WithdrawDialog({ open, position, onClose }: PositionDialogProps)
       </KeyValueList>
 
       <p className="text-caption text-ink-3">
-        Paid out as {token0Symbol} and {token1Symbol}. Estimates use the average price and can shift
-        slightly before it confirms.
+        Paid out as {token0Symbol} and {token1Symbol}. Estimated at the average price.
       </p>
 
       <WalletReadinessNotice />

@@ -7,7 +7,7 @@ import {
   type SupportedChainId,
 } from '../../generated/deployments';
 import { useNetwork } from '../../hooks/useNetwork';
-import { Card, CardHeader, Chip, ChoiceCard, Mono } from '../../ui';
+import { BrandLogo, Card, CardHeader, Chip, ChoiceCard, chainBrand, Mono, Tooltip } from '../../ui';
 import { networkCardChips, networkCardDescription, networkCardTitle } from './settingsModel';
 
 const TITLE_ID = 'settings-network-title';
@@ -33,7 +33,16 @@ export function NetworkCard() {
 
   return (
     <Card padding={28} className="flex flex-col gap-4" aria-labelledby={TITLE_ID}>
-      <CardHeader id={TITLE_ID} title="Network" />
+      <CardHeader
+        id={TITLE_ID}
+        title="Network"
+        aside={
+          <Tooltip
+            label="About switching networks"
+            content="A connected wallet switches too, when the network is live."
+          />
+        }
+      />
 
       {/* biome-ignore lint/a11y/useSemanticElements: a group of toggle buttons, not form fields */}
       <div role="group" aria-labelledby={TITLE_ID} className="grid-fit-[250px] gap-3">
@@ -53,6 +62,10 @@ export function NetworkCard() {
               spacing="roomy"
               selected={selected}
               onSelect={() => choose(id)}
+              // The official Unichain mark beside the name. Local Anvil has none.
+              icon={
+                <BrandLogo name={chainBrand(id)} size={20} className="-mt-0.5 mr-2 align-middle" />
+              }
               title={networkCardTitle(id)}
               titleAside={<Mono size={13}>{id}</Mono>}
               description={networkCardDescription(DEPLOYMENTS[id], deployed)}
@@ -75,13 +88,6 @@ export function NetworkCard() {
           );
         })}
       </div>
-
-      {/* The artboard's sentence ends at "too."; the wallet is only asked when the chosen
-          network has contracts (`selectChain`), so the sentence says so. */}
-      <p className="text-sm text-ink-3">
-        If your wallet is connected, switching here asks it to switch too, when that network is
-        live.
-      </p>
 
       <p className="sr-only" role="status">
         {announcedId === chainId ? `The app now reads from ${chainNameOf(chainId)}.` : ''}

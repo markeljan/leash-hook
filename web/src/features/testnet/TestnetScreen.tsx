@@ -31,8 +31,7 @@ export function TestnetScreen() {
           </Link>
         }
       >
-        These tools mint free demo tokens and push a demo pool around, so they only work on a test
-        network. Pick one in Network settings.
+        Pick a test network to use these tools.
       </Notice>
     );
   }

@@ -1,7 +1,8 @@
-import { Check, Shield, Zap } from 'lucide-react';
+import { Check, ChevronDown, Shield, Zap } from 'lucide-react';
 import { useId } from 'react';
 import { ClosedBlockWait, TxError, TxProgress, TxSuccess, txBusyLabel } from '../../app/states';
-import { type HydratedPosition, isPositionOwner, useTransaction } from '../../data';
+import { Usd } from '../../app/Usd';
+import { type HydratedPosition, isPositionOwner, positionGain, useTransaction } from '../../data';
 import { useNetwork } from '../../hooks/useNetwork';
 import { displayTickRange } from '../../lib/display';
 import { explorerAddressUrl, shortAddress } from '../../lib/format';
@@ -158,26 +159,10 @@ function StatusChip({ status }: { status: PositionStatus }) {
   );
 }
 
-/** A sentence under the track for the two states the artboard does not draw. */
-function StatusNote({ status, mine }: { status: PositionStatus; mine: boolean }) {
-  if (status.kind === 'blocked' && status.proposed) {
-    return (
-      <p className="text-ink-2 text-sm">
-        The strategy wants to move to{' '}
-        <span className="font-semibold tabular-nums">
-          {displayTickRange(status.proposed.lower, status.proposed.upper)}
-        </span>
-        , but {mine ? 'your guardrails do' : "the owner's guardrails do"} not allow that move right
-        now. Rebalancing would be refused.
-      </p>
-    );
-  }
+/** The next step for a position that waits on a closed block; the chips say the rest. */
+function StatusNote({ status }: { status: PositionStatus }) {
   if (status.kind === 'waiting') {
-    return (
-      <p className="text-ink-2 text-sm">
-        No closed block to read yet. Swap once more, then try again.
-      </p>
-    );
+    return <p className="text-ink-2 text-sm">Swap once more, then retry.</p>;
   }
   return null;
 }
@@ -209,6 +194,7 @@ function Tiles({ position }: { position: HydratedPosition }) {
   const { manifest } = useNetwork();
   const { token0Symbol, token1Symbol } = manifest.demoPool;
   const worth = worthView(position);
+  const gain = positionGain(position);
   return (
     <div className="grid-fit-[210px] gap-3">
       <StatTile
@@ -232,15 +218,19 @@ function Tiles({ position }: { position: HydratedPosition }) {
           </>
         }
         sub={
-          <Trend direction={worth.direction} size="sm" icon={worth.direction !== 'flat'}>
-            {worth.deltaText}
-          </Trend>
+          <span className="flex flex-wrap items-center gap-x-2">
+            <Trend direction={worth.direction} size="sm" icon={worth.direction !== 'flat'}>
+              {worth.deltaText}
+            </Trend>
+            <Usd amount={worth.known ? gain.actual : null} symbol={token1Symbol} srLabel="worth" />
+          </span>
         }
       />
       <StatTile
         size="md"
         label="Gain above benchmark"
         value={`${worth.gainText} ${token1Symbol}`}
+        unit={worth.hasGain ? <Usd amount={gain.excess} symbol={token1Symbol} signed /> : undefined}
         tone={worth.hasGain ? 'positive' : 'ink'}
         sub={`Strategy fee (${worth.feePercent}): ${worth.feeText} ${token1Symbol}`}
       />
@@ -366,7 +356,7 @@ function OwnCard({ position, price, onOpenDialog }: PositionCardProps) {
       </div>
 
       <Track position={position} price={price} mine />
-      <StatusNote status={status} mine />
+      <StatusNote status={status} />
       <Tiles position={position} />
       <Guardrails position={position} mine />
 
@@ -443,23 +433,32 @@ function OtherCard({
           <Heading position={position} mine={false} headingId={headingId} />
           <p className="text-ink-2 text-sm tabular-nums">
             {compactSummary(position, manifest.demoPool.token1Symbol, false)}
-          </p>
-          <p className="text-caption text-ink-3">
-            Only the owner can change or withdraw this position. Anyone can rebalance it.
+            <Usd
+              amount={position.actualValue}
+              symbol={manifest.demoPool.token1Symbol}
+              prefix=" ·"
+              srLabel="worth"
+            />
           </p>
         </div>
         <RebalanceButton position={position} status={status} />
       </div>
 
       <details className="group" open={detailsOpen}>
-        <summary className="inline-flex min-h-11 cursor-pointer items-center font-medium text-cobalt text-sm underline hover:text-cobalt-hover">
-          <span className="group-open:hidden">Show range, worth and guardrails</span>
-          <span className="hidden group-open:inline">Hide range, worth and guardrails</span>
+        <summary className="inline-flex min-h-11 cursor-pointer list-none items-center gap-1 font-medium text-cobalt text-sm hover:text-cobalt-hover [&::-webkit-details-marker]:hidden">
+          <ChevronDown
+            size={16}
+            strokeWidth={2.2}
+            aria-hidden="true"
+            className="transition-transform group-open:rotate-180"
+          />
+          <span className="group-open:hidden">Details</span>
+          <span className="hidden group-open:inline">Hide details</span>
           <span className="sr-only"> of position #{position.id.toString()}</span>
         </summary>
         <div className="flex flex-col gap-5.5 pt-3 pb-2">
           <Track position={position} price={price} mine={false} />
-          <StatusNote status={status} mine={false} />
+          <StatusNote status={status} />
           <Tiles position={position} />
           <Guardrails position={position} mine={false} />
         </div>

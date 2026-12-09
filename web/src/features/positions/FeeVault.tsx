@@ -1,4 +1,5 @@
 import { TxError, TxProgress, TxSuccess, txBusyLabel } from '../../app/states';
+import { Usd } from '../../app/Usd';
 import { useAuthorFees, useTransaction } from '../../data';
 import { useNetwork } from '../../hooks/useNetwork';
 import { displayTokenAmount } from '../../lib/display';
@@ -23,7 +24,7 @@ export function claimBlockedReason(input: {
   return undefined;
 }
 
-/** "Fees you earned as a strategy author": what LeashHook owes the wallet, with Claim. */
+/** "Strategy author fees": what LeashHook owes the wallet, with Claim. */
 export function FeeVault() {
   const { manifest, isReady } = useNetwork();
   const wallet = useWallet();
@@ -44,8 +45,8 @@ export function FeeVault() {
     <Card padding={28} className="flex flex-col gap-4" aria-labelledby={HEADING_ID}>
       <CardHeader
         id={HEADING_ID}
-        title="Fees you earned as a strategy author"
-        description="If you wrote a strategy, your share lands here whenever a settled position beat its benchmark. Nothing accrues otherwise."
+        title="Strategy author fees"
+        description="Your cut whenever a position on your strategy beats its benchmark."
         className="max-w-intro-md"
       />
 
@@ -63,6 +64,11 @@ export function FeeVault() {
                 known && item.owed !== undefined
                   ? displayTokenAmount(item.owed, { digits: 6 })
                   : '—'
+              }
+              sub={
+                known && item.owed !== undefined && item.owed > ZERO ? (
+                  <Usd amount={item.owed} symbol={item.symbol} />
+                ) : undefined
               }
               action={
                 <Button

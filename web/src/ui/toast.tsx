@@ -196,7 +196,7 @@ export function ToastRegion({ label = 'Notifications', className }: ToastRegionP
             actions={record.action}
             announce="off"
             onDismiss={() => dismiss(record.id)}
-            className="on-light pointer-events-auto border-edge border-ink starting:translate-y-2 starting:opacity-0 transition-[opacity,translate] duration-200"
+            className="on-light pointer-events-auto border-edge border-frame starting:translate-y-2 starting:opacity-0 transition-[opacity,translate] duration-200"
           >
             {record.description}
           </Notice>

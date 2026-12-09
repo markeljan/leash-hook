@@ -13,6 +13,7 @@ import { DEPLOYMENTS } from '../../generated/deployments';
 import type { NetworkContextValue } from '../../hooks/useNetwork';
 import { displayTickPrice } from '../../lib/display';
 import { formatTimestamp, shortAddress } from '../../lib/format';
+import { formatUsd } from '../../lib/usd';
 import { OverviewPage } from '../../pages/Overview';
 import { resetLeashStore, updateSandbox } from '../../state';
 import type { Wallet } from '../../wallet';
@@ -42,6 +43,17 @@ vi.mock('../../data', async (importOriginal) => ({
   useNetworkStatus: () => mocks.status,
   refreshAll: () => (mocks.refreshAll as () => Promise<void>)(),
 }));
+
+// useTokenPrices reads the pool tick through this module directly, so it sees the same mocked
+// telemetry as the page: LETH is priced from that tick, LUSD at $1.
+vi.mock('../../data/useTelemetry', () => ({
+  useTelemetry: () => mocks.telemetry,
+}));
+
+/** USD per LETH at a pool tick (LUSD is token 0 at $1): 1 / 1.0001^tick. */
+function lethUsdAt(tick: number): number {
+  return 1 / 1.0001 ** tick;
+}
 
 function setWallet(overrides: Partial<Wallet> = {}) {
   mocks.wallet = {
@@ -121,7 +133,10 @@ function listOf(
 }
 
 /** The page inside the providers and a router that knows the app's paths (for `Link`). */
-async function show(network: NetworkContextValue = createTestNetwork()) {
+async function show(
+  network: NetworkContextValue = createTestNetwork(),
+  ethUsd: number | null = 2000,
+) {
   const rootRoute = createRootRoute({
     component: () => (
       <>
@@ -140,7 +155,7 @@ async function show(network: NetworkContextValue = createTestNetwork()) {
     history: createMemoryHistory({ initialEntries: ['/'] }),
   });
   render(
-    <TestProviders network={network}>
+    <TestProviders network={network} ethUsd={ethUsd ?? undefined}>
       <RouterProvider router={router as never} />
     </TestProviders>,
   );
@@ -176,20 +191,14 @@ describe('static sections', () => {
     expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1);
     expect(within(hero).getByRole('heading', { level: 1 })).toBeTruthy();
     expect(within(hero).getByText('Uniswap v4 hook on Unichain')).toBeTruthy();
-    expect(
-      within(hero).getByText(/It never swaps your tokens, and it only earns a fee when it beats/),
-    ).toBeTruthy();
+    expect(within(hero).getByText(/It never swaps, and earns only by beating hold\./)).toBeTruthy();
     expect(
       within(hero).getByRole('link', { name: 'Compare strategies' }).getAttribute('href'),
     ).toBe('/compare');
     expect(within(hero).getByRole('link', { name: 'Open a position' }).getAttribute('href')).toBe(
       '/deposit',
     );
-    expect(
-      within(hero).getByText(
-        'No wallet needed to look around. Everything on this page is read straight from the chain.',
-      ),
-    ).toBeTruthy();
+    expect(within(hero).getByText('No wallet needed to look around.')).toBeTruthy();
     expect(within(hero).getByRole('img')).toBeTruthy();
   });
 
@@ -205,8 +214,8 @@ describe('static sections', () => {
       'The strategy only picks a range',
       'It is paid only for beating "do nothing"',
     ]);
-    expect(within(how).getByText(/so there are no bots or keepers to run\./)).toBeTruthy();
-    expect(within(how).getByText(/No outperformance, no fee\./)).toBeTruthy();
+    expect(within(how).getByText(/Never holds or swaps your tokens\./)).toBeTruthy();
+    expect(within(how).getByText(/Fee on gains over a hold benchmark, at TWAP\./)).toBeTruthy();
   });
 });
 
@@ -282,6 +291,60 @@ describe('pool card', () => {
     expect(tiles[3]).toContain('positions in the auto queue');
   });
 
+  test('the LETH price tile: USD from the pool price with its source, LUSD at $1', async () => {
+    await show();
+    const pool = poolRegion();
+    const { token0Symbol, token1Symbol } = sepolia.demoPool;
+    const tile = (
+      within(pool).getByText(`${token1Symbol} price`).closest('div')?.textContent ?? ''
+    ).replace(/\s+/g, ' ');
+    // Latest tick +210: 1 LETH = 1 / 1.0001^210 LUSD.
+    const expected = formatUsd(lethUsdAt(210));
+    expect(expected).toBe('$0.98');
+    expect(tile).toContain(expected);
+    expect(tile).toContain(`${token0Symbol} = $1`);
+    expect(tile).not.toContain('$2,000');
+    expect(within(pool).getByRole('button', { name: `${token1Symbol} price source` })).toBeTruthy();
+  });
+
+  test('the LETH price follows the pool, not the ETH/USD feed', async () => {
+    setTelemetry(telemetryData({ latestTick: -6932 }));
+    await show(undefined, 3500);
+    const pool = poolRegion();
+    const { token1Symbol } = sepolia.demoPool;
+    const tile = within(pool).getByText(`${token1Symbol} price`).closest('div')?.textContent ?? '';
+    // 1.0001^-6932 is about 0.5 LETH per LUSD, so about $2 per LETH.
+    expect(formatUsd(lethUsdAt(-6932))).toBe('$2.00');
+    expect(tile).toContain('$2.00');
+    expect(tile).not.toContain('$3,500');
+  });
+
+  test('no ETH/USD feed: the pool price still prices LETH', async () => {
+    await show(undefined, null);
+    const pool = poolRegion();
+    const { token1Symbol } = sepolia.demoPool;
+    const tile = within(pool).getByText(`${token1Symbol} price`).closest('div')?.textContent ?? '';
+    expect(tile).toContain(formatUsd(lethUsdAt(210)));
+    expect(tile).not.toContain('—');
+  });
+
+  test('no pool price yet: the LETH tile falls back to the average, then a dash', async () => {
+    setTelemetry(telemetryData({ latestTick: null }));
+    await show();
+    const { token1Symbol } = sepolia.demoPool;
+    let tile =
+      within(poolRegion()).getByText(`${token1Symbol} price`).closest('div')?.textContent ?? '';
+    expect(tile).toContain(formatUsd(lethUsdAt(180)));
+    cleanup();
+
+    setTelemetry(telemetryData({ latestTick: null, twapTick: null, hasTwap: false }));
+    await show();
+    tile =
+      within(poolRegion()).getByText(`${token1Symbol} price`).closest('div')?.textContent ?? '';
+    expect(tile).toContain('—');
+    expect(tile).not.toMatch(/\$\d+\.\d\d/);
+  });
+
   test('an average price that is not live yet is called "warming up"', async () => {
     setTelemetry(telemetryData({ hasTwap: false }));
     await show();
@@ -332,14 +395,15 @@ describe('price chart', () => {
     await show();
     const pool = poolRegion();
     expect(within(pool).getByRole('heading', { name: 'No prices recorded yet' })).toBeTruthy();
-    expect(within(pool).getByText(/No observations recorded for this pool yet\./)).toBeTruthy();
+    expect(within(pool).getByText(/The first swap in a closed block records one\./)).toBeTruthy();
     expect(within(pool).getByRole('link', { name: 'Make a test swap' }).getAttribute('href')).toBe(
       '/testnet',
     );
     expect(within(pool).queryByRole('img', { name: /chart/i })).toBeNull();
     expect(within(pool).queryByRole('slider')).toBeNull();
-    // The tiles say there is no price instead of inventing one.
-    expect(within(pool).getAllByText('—')).toHaveLength(2);
+    // The tiles say there is no price instead of inventing one: current, average and LETH price
+    // (no tick, so LETH has no USD price even with ETH/USD seeded).
+    expect(within(pool).getAllByText('—')).toHaveLength(3);
   });
 
   test('one price only is drawn as a single point', async () => {
@@ -356,7 +420,7 @@ describe('price chart', () => {
     const chart = screen.getByRole('img', { name: /^Chart of the only closing price/ });
     expect(chart.querySelectorAll('circle')).toHaveLength(1);
     expect(chart.querySelector('polyline')).toBeNull();
-    expect(screen.getByText(/Showing the only price recorded so far\./)).toBeTruthy();
+    expect(screen.getByText(/The only price so far\./)).toBeTruthy();
   });
 
   test('draws the range, the average price and the price path, and says so in words', async () => {
@@ -383,15 +447,12 @@ describe('price chart', () => {
         .getAllByRole('listitem')
         .map((item) => item.textContent),
     ).toEqual([
-      'Closing price of each block',
+      'Price',
       'Average price',
       'Range you are comparing (−120 to +120)',
+      'Outside range',
     ]);
-    expect(
-      screen.getByText(
-        /^Showing all 5 recorded prices, oldest to newest\. Strategies only ever see blocks that have closed, so a swap cannot steer a move in the same block\. On Unichain that delay is about one second\. The hollow amber dots are blocks that closed outside the range\.$/,
-      ),
-    ).toBeTruthy();
+    expect(screen.getByText('All 5 prices.')).toBeTruthy();
   });
 
   test('the band follows the range being compared on the Compare screen', async () => {
@@ -407,9 +468,7 @@ describe('price chart', () => {
 
   test('the one-second sentence is only for Unichain', async () => {
     await show(createTestNetwork({ chainId: 31337, isReady: true }));
-    expect(screen.getByText(/^Showing all 5 recorded prices/).textContent).not.toContain(
-      'On Unichain',
-    );
+    expect(document.body.textContent).not.toContain('On Unichain');
   });
 
   test('the readout starts on the latest price', async () => {
@@ -494,7 +553,7 @@ describe('price chart', () => {
 
   test('the raw numbers are a table, newest first', async () => {
     await show();
-    expect(screen.getByText('See the raw numbers')).toBeTruthy();
+    expect(screen.getByText('Raw numbers')).toBeTruthy();
     const table = screen.getByRole('table', { name: 'Recorded prices, newest first' });
     expect(
       within(table)
@@ -521,9 +580,6 @@ describe('positions summary', () => {
     setPositions(undefined);
     await show();
     const card = region('Positions in this pool');
-    expect(
-      within(card).getByText('Yours appear first. Anyone can look at any position.'),
-    ).toBeTruthy();
     expect(within(card).getByRole('status').textContent).toContain(
       'Reading positions from the chain…',
     );
@@ -560,11 +616,7 @@ describe('positions summary', () => {
     setPositions(undefined);
     await show(createTestNetwork({ chainId: 130 }));
     const card = region('Positions in this pool');
-    expect(
-      within(card).getByText(
-        'Unichain Mainnet has no contracts yet, so there are no positions to list.',
-      ),
-    ).toBeTruthy();
+    expect(within(card).getByText('No contracts on Unichain Mainnet yet.')).toBeTruthy();
     expect(within(card).queryByText(/opened so far/)).toBeNull();
   });
 
@@ -594,6 +646,10 @@ describe('positions summary', () => {
     expect(first.textContent).toContain('#12 · TrailingRange');
     expect(first.textContent).toContain(`${shortAddress(STRANGER)} · on autopilot`);
     expect(first.textContent).toContain('+0.80%');
+    // 1,008 LETH at the pool price (tick +210), not at ETH/USD.
+    expect(first.textContent).toContain(formatUsd(1_008 * lethUsdAt(210)));
+    expect(first.textContent).toContain('$987.05');
+    expect(first.textContent).not.toContain('$2M');
     expect(rows[1]?.textContent).toContain('#11 · Hold');
     expect(rows[1]?.textContent).toContain(`${shortAddress(STRANGER)} · manual`);
     expect(rows[1]?.textContent).toContain('0.00%');
@@ -631,7 +687,7 @@ describe('positions summary', () => {
     await show();
     const card = region('Positions in this pool');
     expect(within(card).getAllByRole('listitem')).toHaveLength(5);
-    expect(within(card).getByText('And 2 more on My positions.')).toBeTruthy();
+    expect(within(card).getByText('+2 more')).toBeTruthy();
   });
 });
 
@@ -639,7 +695,7 @@ describe('contracts', () => {
   test('seven contracts from the manifest, each linked to the explorer in a new tab', async () => {
     await show();
     const card = region('Verified contracts');
-    expect(within(card).getByText('Source code is public on Uniscan (Sepolia).')).toBeTruthy();
+    expect(within(card).getByText('Source on Uniscan (Sepolia)')).toBeTruthy();
     const links = within(card).getAllByRole('link');
     expect(links.map((link) => link.getAttribute('href'))).toEqual(
       [
@@ -666,7 +722,7 @@ describe('contracts', () => {
     setPositions(undefined);
     await show(createTestNetwork({ chainId: 130 }));
     const card = region('Verified contracts');
-    expect(within(card).getByText('Source code is public on Uniscan (Mainnet).')).toBeTruthy();
+    expect(within(card).getByText('Source on Uniscan (Mainnet)')).toBeTruthy();
     expect(within(card).getAllByText('Not deployed')).toHaveLength(6);
     expect(within(card).getAllByRole('link')).toHaveLength(1);
   });
@@ -678,6 +734,6 @@ describe('contracts', () => {
     expect(within(card).queryAllByRole('link')).toHaveLength(0);
     expect(within(card).getAllByRole('listitem')).toHaveLength(7);
     expect(within(card).getByText(shortAddress(sepolia.leashHook))).toBeTruthy();
-    expect(within(card).getByText(/This network has no block explorer to link to\./)).toBeTruthy();
+    expect(within(card).getByText(/No block explorer on /)).toBeTruthy();
   });
 });

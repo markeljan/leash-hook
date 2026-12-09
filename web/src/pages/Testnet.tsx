@@ -8,7 +8,7 @@ export function TestnetPage() {
     <Page>
       <PageHeader
         title="Testnet tools"
-        intro="This pool lives on a test network with free demo tokens. Grab some, then push the price around and watch strategies react."
+        intro="Free demo tokens. Move the price, watch strategies react."
       />
       <TestnetScreen />
     </Page>

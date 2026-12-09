@@ -1,6 +1,8 @@
 import { Link } from '@tanstack/react-router';
+import { Coins } from 'lucide-react';
+import { useState } from 'react';
 import { EmptyView } from '../../app/states';
-import { useCompare, useTelemetry, useTokenBalances } from '../../data';
+import { useCompare, useTelemetry, useTokenBalances, useTokenPrices } from '../../data';
 import { useNetwork } from '../../hooks/useNetwork';
 import { displayTick, displayTokenAmount, typographicMinus } from '../../lib/display';
 import {
@@ -19,6 +21,7 @@ import {
   STRATEGY_ORDER,
   type StrategyKey,
 } from '../../lib/strategies';
+import { formatUsd, unitUsd } from '../../lib/usd';
 import {
   Card,
   CardHeader,
@@ -28,24 +31,27 @@ import {
   Field,
   LoadingState,
   Notice,
-  RangeTrack,
   SegmentedPills,
   Skeleton,
   StepBadge,
   Switch,
+  Tooltip,
 } from '../../ui';
+import { SplitBar } from '../../ui/charts';
 import {
   applyPreset,
   setAmount,
   setAutoRebalance,
   setBothAmounts,
   setRail,
+  setRange,
   setStrategy,
   setTick,
 } from './draft';
 import {
   bpsToPercentText,
   type DepositFormState,
+  depositUsd,
   describeRange,
   type ParsedAmounts,
   PRESET_COPY,
@@ -58,6 +64,9 @@ import {
   widthSentence,
 } from './model';
 import { NumberField } from './NumberField';
+import { GuardrailsThumb, RailFigure } from './viz/GuardrailsDiagram';
+import { neededHalfSpan, presetSpans, type RailPart } from './viz/guardrailGeometry';
+import { RangeBuilder } from './viz/RangeBuilder';
 
 /** The text link in a step header: 14px, weight 600, with a 44px target that adds no height. */
 const HEADER_LINK = '-my-1.5 inline-flex min-h-11 items-center font-semibold text-sm';
@@ -133,24 +142,111 @@ export interface RangeStepProps {
 export function RangeStep({ form, fromCompare, error, onBlur }: RangeStepProps) {
   const { manifest } = useNetwork();
   const telemetry = useTelemetry();
+  const prices = useTokenPrices();
+  const token1Usd = unitUsd(manifest.demoPool.token1Symbol, prices);
   const spacing = spacingOf(manifest);
   const { token0Symbol, token1Symbol } = manifest.demoPool;
-  const { tickLower, tickUpper } = form;
+  const { tickLower, tickUpper, rails } = form;
   const price = telemetry.data?.latestTick ?? null;
+  const twapTick = telemetry.data?.twapTick ?? null;
+  const ticks = (telemetry.data?.observations ?? []).map((observation) => observation.tick);
 
   return (
     <Card className={STEP_CARD} aria-labelledby="deposit-range">
       <CardHeader
         id="deposit-range"
         lead={<StepBadge n={2} />}
-        title="Choose your starting range"
+        title="Starting range"
         aside={fromCompare ? <Chip tone="info">Copied from your comparison</Chip> : undefined}
       />
-      <div className="grid-fit-[200px] gap-3">
+
+      {telemetry.data === undefined && !telemetry.isError ? (
+        // The first read is on its way: a block of the chart's height, so nothing jumps.
+        <LoadingState label="Reading prices from the chain…" labelHidden>
+          <Skeleton shape="panel" className="h-64" />
+        </LoadingState>
+      ) : (
+        <>
+          <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+            <ul
+              aria-label="Chart legend"
+              className="flex flex-wrap gap-x-4 gap-y-1.5 text-caption text-ink-2"
+            >
+              <li className="inline-flex items-center gap-1.5">
+                <span aria-hidden="true" className="h-0.75 w-4 rounded-marker bg-ink" />
+                Price
+              </li>
+              <li className="inline-flex items-center gap-1.5">
+                <span
+                  aria-hidden="true"
+                  className="h-0 w-4 border-cobalt border-t-2 border-dashed"
+                />
+                Average
+              </li>
+              <li className="inline-flex items-center gap-1.5">
+                <span
+                  aria-hidden="true"
+                  className="h-3 w-4 rounded-swatch border border-lime-edge border-dashed bg-lime-band"
+                />
+                Your range
+              </li>
+            </ul>
+            <div className="flex flex-wrap items-center gap-2 text-caption">
+              {price === null ? null : (
+                <span className="inline-flex items-center gap-1.5 font-medium">
+                  <span
+                    aria-hidden="true"
+                    className="size-2.5 rounded-full border border-select bg-lime"
+                  />
+                  {`Price now ${displayTick(price)}`}
+                </span>
+              )}
+              {token1Usd === null ? null : (
+                <span className="text-ink-3 tabular-nums" data-eth-context="">
+                  1 {token1Symbol} = {formatUsd(token1Usd)}
+                </span>
+              )}
+            </div>
+          </div>
+          <RangeBuilder
+            ticks={ticks}
+            price={price}
+            twapTick={twapTick}
+            tickLower={tickLower}
+            tickUpper={tickUpper}
+            spacing={spacing}
+            minWidth={rails.minWidth}
+            maxWidth={rails.maxWidth}
+            token1Usd={token1Usd}
+            describe={describeRange(tickLower, tickUpper, price)}
+            onChange={(next) => setRange(next.tickLower, next.tickUpper)}
+            onBlur={onBlur}
+          />
+        </>
+      )}
+
+      {telemetry.data !== undefined && price === null ? (
+        <EmptyView title="No price recorded yet" level={3}>
+          The first swap sets it.
+        </EmptyView>
+      ) : null}
+
+      <p className="flex items-center text-ink-3 text-sm">
+        {widthSentence(tickLower, tickUpper, spacing)}
+        <Tooltip
+          label="About the benchmark"
+          content={
+            'A benchmark stays at this range forever, so "doing nothing" is measured exactly.'
+          }
+        />
+      </p>
+
+      <div className="grid-fit-[200px] gap-3 border-line border-t pt-4">
         <NumberField
           id="deposit-tick-lower"
           name="tickLower"
           label="Lower tick"
+          labelTone="quiet"
           min={minUsableTick(spacing)}
           max={maxUsableTick(spacing)}
           step={spacing}
@@ -165,6 +261,7 @@ export function RangeStep({ form, fromCompare, error, onBlur }: RangeStepProps) 
           id="deposit-tick-upper"
           name="tickUpper"
           label="Upper tick"
+          labelTone="quiet"
           min={minUsableTick(spacing)}
           max={maxUsableTick(spacing)}
           step={spacing}
@@ -176,47 +273,6 @@ export function RangeStep({ form, fromCompare, error, onBlur }: RangeStepProps) 
           {...sharedError('deposit-tick-lower', error)}
         />
       </div>
-
-      {telemetry.data === undefined && !telemetry.isError ? (
-        // The first read is on its way: a block of the track's height, so nothing jumps.
-        <LoadingState label="Reading prices from the chain…" labelHidden>
-          <Skeleton shape="panel" className="h-16" />
-        </LoadingState>
-      ) : (
-        <RangeTrack
-          // The artboard's 64px box: marker at 6px, rail at 20px, labels at 46px.
-          inset
-          describe={describeRange(tickLower, tickUpper, price)}
-          range={{ lower: tickLower, upper: tickUpper }}
-          price={price}
-          priceLabel={price === null ? undefined : `Price now ${displayTick(price)}`}
-          labels={[
-            {
-              text: displayTick(Math.min(tickLower, tickUpper)),
-              at: Math.min(tickLower, tickUpper),
-              tone: 'body',
-            },
-            {
-              text: displayTick(Math.max(tickLower, tickUpper)),
-              at: Math.max(tickLower, tickUpper),
-              align: 'end',
-              tone: 'body',
-            },
-          ]}
-        />
-      )}
-
-      {telemetry.data !== undefined && price === null ? (
-        <EmptyView title="No price recorded yet" level={3}>
-          Nobody has swapped in this pool so far. Your range opens where you set it, and the first
-          swap sets the price.
-        </EmptyView>
-      ) : null}
-
-      <p className="text-pretty text-ink-3 text-sm">
-        {widthSentence(tickLower, tickUpper, spacing)} A tiny benchmark marker stays at this range
-        for the life of the position, so "doing nothing" can always be measured exactly.
-      </p>
     </Card>
   );
 }
@@ -238,22 +294,26 @@ export interface AmountsStepProps {
 export function AmountsStep({ form, parsed, error, onBlur, onEdit }: AmountsStepProps) {
   const { manifest, isTestnet } = useNetwork();
   const balances = useTokenBalances();
+  const prices = useTokenPrices();
   const { token0Symbol, token1Symbol } = manifest.demoPool;
   const short = shortTokens(parsed, balances.data, token0Symbol, token1Symbol);
+  const usd = depositUsd(form, token0Symbol, token1Symbol, prices);
 
   const balanceText = (value: bigint | undefined) =>
     `Balance ${value === undefined ? '—' : displayTokenAmount(value, { digits: 2 })}`;
+  const usdHelper = (value: number | null) => (value === null ? undefined : formatUsd(value));
 
   return (
     <Card className={STEP_CARD} aria-labelledby="deposit-amounts">
       <CardHeader
         id="deposit-amounts"
         lead={<StepBadge n={3} />}
-        title="Say how much to deposit"
+        title="Deposit amounts"
         aside={
           isTestnet ? (
-            <Link to="/testnet" className={HEADER_LINK}>
-              Need demo tokens? Mint 1,000 of each
+            <Link to="/testnet" className={`${HEADER_LINK} gap-1.5`}>
+              <Coins size={16} strokeWidth={2.2} aria-hidden="true" />
+              Mint demo tokens
             </Link>
           ) : undefined
         }
@@ -275,6 +335,7 @@ export function AmountsStep({ form, parsed, error, onBlur, onEdit }: AmountsStep
             onEdit();
           }}
           onBlur={onBlur}
+          helper={usdHelper(usd.usd0)}
           error={error}
         />
         <Field
@@ -293,6 +354,7 @@ export function AmountsStep({ form, parsed, error, onBlur, onEdit }: AmountsStep
             onEdit();
           }}
           onBlur={onBlur}
+          helper={usdHelper(usd.usd1)}
           {...sharedError('deposit-amount0', error)}
         />
       </div>
@@ -306,6 +368,25 @@ export function AmountsStep({ form, parsed, error, onBlur, onEdit }: AmountsStep
           onEdit();
         }}
       />
+      {usd.total !== null && usd.total > 0 && usd.usd0 !== null && usd.usd1 !== null ? (
+        <div className="flex flex-wrap items-end gap-x-6 gap-y-3 rounded-tile bg-ground p-4">
+          <SplitBar
+            className="min-w-48 flex-[1_1_16rem]"
+            label="Deposit split in USD"
+            format={formatUsd}
+            parts={[
+              { label: token0Symbol, value: usd.usd0, tone: 'cobalt' },
+              { label: token1Symbol, value: usd.usd1, tone: 'lime' },
+            ]}
+          />
+          <div className="flex flex-col items-end">
+            <span className="text-caption text-ink-3">Total, up to</span>
+            <span className="font-display text-figure-sm tabular-nums" data-deposit-total="">
+              {formatUsd(usd.total)}
+            </span>
+          </div>
+        </div>
+      ) : null}
       {short.length > 0 ? (
         <Notice
           tone="warning"
@@ -318,13 +399,9 @@ export function AmountsStep({ form, parsed, error, onBlur, onEdit }: AmountsStep
             ) : undefined
           }
         >
-          The deposit takes the full amount, so it would not go through.
+          The deposit would fail.
         </Notice>
       ) : null}
-      <p className="text-pretty text-ink-3 text-sm">
-        These are maximums. Whatever does not fit the range at the current price stays idle inside
-        your position and comes back when you withdraw.
-      </p>
     </Card>
   );
 }
@@ -343,6 +420,8 @@ interface RuleField {
   step: number | 'spacing';
   min: number | 'spacing';
   max: number;
+  /** The slider's own reach (it grows to the value when the value is past it) and step. */
+  slider: { max: number; step: number | 'spacing' };
 }
 
 /** The six rules in contract order: plain label first, the contract term in mono underneath. */
@@ -354,6 +433,7 @@ const RULE_FIELDS: readonly RuleField[] = [
     step: 'spacing',
     min: 'spacing',
     max: MAX_INT24,
+    slider: { max: 2400, step: 'spacing' },
   },
   {
     key: 'maxWidth',
@@ -362,6 +442,7 @@ const RULE_FIELDS: readonly RuleField[] = [
     step: 'spacing',
     min: 'spacing',
     max: MAX_INT24,
+    slider: { max: 2400, step: 'spacing' },
   },
   {
     key: 'maxDrift',
@@ -370,6 +451,7 @@ const RULE_FIELDS: readonly RuleField[] = [
     step: 'spacing',
     min: 0,
     max: MAX_INT24,
+    slider: { max: 2400, step: 'spacing' },
   },
   {
     key: 'maxMovesPerDay',
@@ -379,6 +461,7 @@ const RULE_FIELDS: readonly RuleField[] = [
     step: 1,
     min: 0,
     max: MAX_UINT16,
+    slider: { max: 24, step: 1 },
   },
   // Edited as a percentage, stored and sent as basis points (shown in the helper).
   {
@@ -388,17 +471,32 @@ const RULE_FIELDS: readonly RuleField[] = [
     step: 1,
     min: 0,
     max: 100,
+    slider: { max: 100, step: 5 },
   },
   {
     key: 'maxTwapDeviation',
     label: 'Stay near the average price',
     unit: 'ticks',
-    prefix: '±',
     helper: '0 turns it off',
     step: 20,
     min: 0,
     max: MAX_INT24,
+    slider: { max: 1200, step: 20 },
   },
+];
+
+const FIELD_BY_KEY = Object.fromEntries(RULE_FIELDS.map((field) => [field.key, field])) as Record<
+  keyof GuardrailsConfig,
+  RuleField
+>;
+
+/** The rows of the step: each drawing with the controls that change it, in contract order. */
+const RULE_ROWS: readonly { part: RailPart; keys: readonly (keyof GuardrailsConfig)[] }[] = [
+  { part: 'width', keys: ['minWidth', 'maxWidth'] },
+  { part: 'drift', keys: ['maxDrift'] },
+  { part: 'moves', keys: ['maxMovesPerDay'] },
+  { part: 'deploy', keys: ['minDeployedBps'] },
+  { part: 'twap', keys: ['maxTwapDeviation'] },
 ];
 
 function isPresetApplied(form: DepositFormState, preset: GuardrailPreset): boolean {
@@ -416,59 +514,114 @@ export interface GuardrailsStepProps {
   onBlur: () => void;
 }
 
+interface RuleControlProps {
+  field: RuleField;
+  value: number;
+  spacing: number;
+  error: string | undefined;
+  onBlur: () => void;
+  onActive: (key: keyof GuardrailsConfig | null) => void;
+}
+
+/** One rule: the exact number (with its contract term) and a slider for the same value. */
+function RuleControl({ field, value, spacing, error, onBlur, onActive }: RuleControlProps) {
+  const percent = field.key === 'minDeployedBps';
+  const sliderValue = percent ? value / 100 : value;
+  const sliderStep = field.slider.step === 'spacing' ? spacing : field.slider.step;
+  const sliderMin = field.min === 'spacing' ? spacing : field.min;
+  return (
+    // biome-ignore lint/a11y/noStaticElementInteractions: hover only lights the drawing beside it; the inputs inside are the controls
+    <div
+      className="flex min-w-0 flex-col gap-1"
+      onPointerEnter={() => onActive(field.key)}
+      onPointerLeave={() => onActive(null)}
+      onFocus={() => onActive(field.key)}
+      onBlur={() => onActive(null)}
+    >
+      <NumberField
+        id={`deposit-rule-${field.key}`}
+        name={field.key}
+        label={field.label}
+        unit={field.unit}
+        prefix={field.prefix}
+        term={field.key}
+        helper={percent ? String(value) : field.helper}
+        step={field.step === 'spacing' ? spacing : field.step}
+        min={field.min === 'spacing' ? spacing : field.min}
+        max={field.max}
+        value={value}
+        onValue={(next) => setRail(field.key, next)}
+        toNumber={percent ? percentTextToBps : undefined}
+        toText={percent ? bpsToPercentText : undefined}
+        onBlur={onBlur}
+        error={error}
+      />
+      <div className="relative h-7 rounded-band outline-offset-2 outline-(--focus-ring) has-[input:focus-visible]:outline-2">
+        <input
+          type="range"
+          aria-label={field.label}
+          aria-valuetext={`${percent ? `${sliderValue}%` : value.toLocaleString('en-US')}${percent ? '' : ` ${field.unit}`}`}
+          min={sliderMin}
+          max={Math.max(field.slider.max, sliderValue)}
+          step={sliderStep}
+          value={sliderValue}
+          data-rule-slider={field.key}
+          onChange={(event) => {
+            const next = Number(event.currentTarget.value);
+            setRail(field.key, percent ? Math.round(next * 100) : next);
+          }}
+          onBlur={onBlur}
+          className="-inset-y-2 absolute inset-x-0 m-0 h-11 w-full cursor-pointer accent-ink outline-none"
+        />
+      </div>
+    </div>
+  );
+}
+
 export function GuardrailsStep({ form, errors, onBlur }: GuardrailsStepProps) {
   const { manifest } = useNetwork();
+  const telemetry = useTelemetry();
   const spacing = spacingOf(manifest);
   const { rails } = form;
+  const [active, setActive] = useState<keyof GuardrailsConfig | null>(null);
+  const price = telemetry.data?.latestTick ?? null;
+  const twapTick = telemetry.data?.twapTick ?? null;
+  const input = {
+    rails,
+    tickLower: form.tickLower,
+    tickUpper: form.tickUpper,
+    price,
+    twapTick,
+  };
+  // The thumbnails share one scale per part, so presets compare by size; each row of yours
+  // has its own, grown in steps, so its bands stay readable.
+  const thumbSpans = presetSpans(GUARDRAIL_PRESETS);
 
   return (
     <Card className={STEP_CARD} aria-labelledby="deposit-rules">
       <CardHeader
         id="deposit-rules"
         lead={<StepBadge n={4} />}
-        title="Set your guardrails"
+        title="Guardrails"
+        description="Enforced on-chain. A move that breaks one never happens."
         aside={
           <Link to="/compare" className={HEADER_LINK}>
-            Test them in Compare first
+            Test in Compare
           </Link>
         }
       />
-      <p className="text-ink-3 text-sm">
-        The hook checks every move against these on-chain. A move that breaks one simply does not
-        happen.
-      </p>
-      <div className="grid-fit-[220px] gap-x-3 gap-y-4">
-        {RULE_FIELDS.map((field) => {
-          const percent = field.key === 'minDeployedBps';
-          return (
-            <NumberField
-              key={field.key}
-              id={`deposit-rule-${field.key}`}
-              name={field.key}
-              label={field.label}
-              unit={field.unit}
-              prefix={field.prefix}
-              term={field.key}
-              helper={percent ? String(rails.minDeployedBps) : field.helper}
-              step={field.step === 'spacing' ? spacing : field.step}
-              min={field.min === 'spacing' ? spacing : field.min}
-              max={field.max}
-              value={rails[field.key]}
-              onValue={(value) => setRail(field.key, value)}
-              toNumber={percent ? percentTextToBps : undefined}
-              toText={percent ? bpsToPercentText : undefined}
-              onBlur={onBlur}
-              error={errors[field.key]}
-            />
-          );
-        })}
-      </div>
+
       <div className="flex flex-col gap-2.5">
-        <span id="deposit-presets" className="font-semibold">
-          Or start from a preset
+        <span className="flex items-center font-semibold">
+          <span id="deposit-presets">Presets</span>
+          <Tooltip content="Sets all six rules and the starting range." />
         </span>
         {/* biome-ignore lint/a11y/useSemanticElements: a fieldset would need a legend; the label above names the group */}
-        <div role="group" aria-labelledby="deposit-presets" className="grid-fit-[150px] gap-2">
+        <div
+          role="group"
+          aria-labelledby="deposit-presets"
+          className="grid grid-cols-2 gap-2 sm:grid-cols-4"
+        >
           {GUARDRAIL_PRESETS.map((preset) => (
             <ChoiceCard
               key={preset.id}
@@ -476,13 +629,63 @@ export function GuardrailsStep({ form, errors, onBlur }: GuardrailsStepProps) {
               selected={isPresetApplied(form, preset)}
               onSelect={() => applyPreset(preset)}
               title={PRESET_COPY[preset.id]?.label ?? preset.label}
-              description={PRESET_COPY[preset.id]?.description ?? preset.summary}
+              footer={
+                <>
+                  {/* The drawing is decoration: screen readers get the preset in words. */}
+                  <span className="sr-only">
+                    {`, ${PRESET_COPY[preset.id]?.description ?? preset.summary}`}
+                  </span>
+                  <GuardrailsThumb
+                    spans={thumbSpans}
+                    input={{
+                      rails: preset.rails,
+                      tickLower: preset.tickLower,
+                      tickUpper: preset.tickUpper,
+                      price: null,
+                      twapTick: null,
+                    }}
+                  />
+                </>
+              }
             />
           ))}
         </div>
-        <p className="text-caption text-ink-3">
-          A preset sets the six rules above and the starting range in step 2.
-        </p>
+      </div>
+
+      <div className="flex flex-col divide-y divide-line">
+        {RULE_ROWS.map((row) => {
+          const isActive = active !== null && row.keys.includes(active);
+          return (
+            <div
+              key={row.part}
+              data-rule-row={row.part}
+              className="grid grid-cols-1 items-center gap-x-5 gap-y-2 py-4 first:pt-1 md:grid-cols-[minmax(0,17rem)_minmax(0,1fr)]"
+            >
+              <div className="flex min-w-0 flex-col gap-3">
+                {row.keys.map((key) => (
+                  <RuleControl
+                    key={key}
+                    field={FIELD_BY_KEY[key]}
+                    value={rails[key]}
+                    spacing={spacing}
+                    error={errors[key]}
+                    onBlur={onBlur}
+                    onActive={setActive}
+                  />
+                ))}
+              </div>
+              <RailFigure
+                part={row.part}
+                input={input}
+                halfSpan={neededHalfSpan(input, row.part)}
+                active={isActive}
+                widthFocus={
+                  active === 'minWidth' ? 'narrowest' : active === 'maxWidth' ? 'widest' : null
+                }
+              />
+            </div>
+          );
+        })}
       </div>
     </Card>
   );
@@ -502,12 +705,10 @@ export function AutomaticStep({ autoRebalance }: { autoRebalance: boolean }) {
         <StepBadge n={5} />
         <div className="flex min-w-0 flex-col gap-1.5">
           <h2 id="deposit-auto" className="font-display text-title leading-8">
-            Move automatically during swaps
+            Autopilot
           </h2>
           <p id="deposit-auto-help" className="text-pretty text-ink-3 text-sm">
-            Your position joins a queue and is rebalanced inside other people's swaps, up to 2
-            positions per swap. A failing strategy can never break a swap. Turn this off and moves
-            only happen when someone presses Rebalance.
+            Rebalances inside other swaps, 2 positions per swap. Off: manual only.
           </p>
         </div>
       </div>

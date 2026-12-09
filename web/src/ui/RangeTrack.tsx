@@ -94,7 +94,7 @@ export function RangeTrack({
   const rootRef = useRef<HTMLDivElement>(null);
   const [measured, setMeasured] = useState<Measured | null>(null);
   const geometry = computeRangeTrack({ range, benchmark, proposed, price, domain });
-  const labelKey = `${labels.map((label) => `${label.text}|${label.strong ? 1 : 0}`).join('~')}~${priceLabel ?? ''}`;
+  const labelKey = `${labels.map((label) => `${label.text}|${label.strong ? 1 : 0}`).join('\n')}\n${priceLabel ?? ''}`;
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: labelKey stands for the label texts, the only thing that changes their width
   useLayoutEffect(() => {

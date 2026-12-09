@@ -1,3 +1,4 @@
+import { Crosshair, RotateCcw } from 'lucide-react';
 import { useId, useState } from 'react';
 import { displayTick, displayTickPrice } from '../../lib/display';
 import {
@@ -14,7 +15,17 @@ import {
   setSandboxRail,
   updateSandbox,
 } from '../../state';
-import { Button, Card, CardHeader, ChoiceCard, Field, Mono, Notice, Slider } from '../../ui';
+import {
+  Button,
+  Card,
+  CardHeader,
+  ChoiceCard,
+  Field,
+  Mono,
+  Notice,
+  Slider,
+  Tooltip,
+} from '../../ui';
 import {
   historyHelper,
   historyText,
@@ -65,16 +76,12 @@ export function RulesPanel({
 
   return (
     <Card className="flex flex-col gap-6" aria-labelledby={titleId}>
-      <CardHeader
-        id={titleId}
-        title="Your rules"
-        description="Results update as you change anything here."
-      />
+      <CardHeader id={titleId} title="Your rules" />
 
       {/* biome-ignore lint/a11y/useSemanticElements: a fieldset's legend cannot sit in this flex column as drawn */}
       <div role="group" aria-labelledby={presetsId} className="flex flex-col gap-2.5">
         <span id={presetsId} className="font-semibold">
-          Start from a preset
+          Presets
         </span>
         <div className="grid-fit-[150px] gap-2">
           {GUARDRAIL_PRESETS.map((preset) => {
@@ -96,8 +103,14 @@ export function RulesPanel({
       {/* biome-ignore lint/a11y/useSemanticElements: a fieldset's legend cannot share a row with the width readout */}
       <div role="group" aria-labelledby={rangeId} className="flex flex-col gap-2.5">
         <div className="flex items-baseline justify-between gap-3">
-          <span id={rangeId} className="font-semibold">
-            Starting range
+          <span className="inline-flex items-center">
+            <span id={rangeId} className="font-semibold">
+              Starting range
+            </span>
+            <Tooltip
+              content={`Ticks move in steps of ${spacing}.`}
+              label="About the starting range"
+            />
           </span>
           <span className="text-caption text-ink-3 leading-5.5 tabular-nums">
             {rangeWidthText(sandbox.tickLower, sandbox.tickUpper)}
@@ -127,13 +140,15 @@ export function RulesPanel({
           </div>
         ) : null}
         {latestTick === null ? null : (
-          <Button variant="soft" fullWidth onClick={() => centerSandboxOn(latestTick, spacing)}>
-            Center on the current price (tick {displayTick(latestTick)})
+          <Button
+            variant="soft"
+            fullWidth
+            iconStart={<Crosshair size={16} strokeWidth={2.2} aria-hidden="true" />}
+            onClick={() => centerSandboxOn(latestTick, spacing)}
+          >
+            Center on price (tick {displayTick(latestTick)})
           </Button>
         )}
-        <span className="text-ink-3 text-micro">
-          Ticks move in steps of {spacing} in this pool.
-        </span>
       </div>
 
       {/* biome-ignore lint/a11y/useSemanticElements: a fieldset's legend cannot sit in this flex column as drawn */}
@@ -165,7 +180,13 @@ export function RulesPanel({
         />
       </div>
 
-      <Button variant="plain" size="sm" fullWidth onClick={resetSandbox}>
+      <Button
+        variant="plain"
+        size="sm"
+        fullWidth
+        iconStart={<RotateCcw size={16} strokeWidth={2.2} aria-hidden="true" />}
+        onClick={resetSandbox}
+      >
         Reset to defaults
       </Button>
     </Card>
@@ -179,12 +200,13 @@ interface RailSliderRowProps {
 }
 
 /**
- * One guardrail: the plain label and readout, then the contract term in mono. Basis points are
- * read as a percentage, so that rule keeps its raw value after the term. The two width limits
- * push each other (the store does it), as the old sliders did.
+ * One guardrail: the plain label and readout, then the contract term in mono (and an ⓘ where
+ * the label is not enough). Basis points are read as a percentage, so that rule keeps its raw
+ * value after the term. The two width limits push each other (the store does it).
  */
 function RailSliderRow({ slider, value, error }: RailSliderRowProps) {
   const term = slider.key;
+  const tip = slider.tip ? <Tooltip content={slider.tip} label={`About ${slider.label}`} /> : null;
   return (
     <Slider
       label={slider.label}
@@ -195,15 +217,15 @@ function RailSliderRow({ slider, value, error }: RailSliderRowProps) {
       onChange={(next) => setSandboxRail(term, next)}
       format={slider.format}
       tone={slider.tone}
-      term={slider.showRaw ? undefined : term}
+      term={slider.showRaw || tip ? undefined : term}
       helper={
-        slider.showRaw ? (
+        slider.showRaw || tip ? (
           <>
-            <Mono>{term}</Mono> {value} · {slider.helper}
+            <Mono>{term}</Mono>
+            {slider.showRaw ? ` ${value}` : null}
+            {tip}
           </>
-        ) : (
-          slider.helper
-        )
+        ) : undefined
       }
       error={
         error ? (

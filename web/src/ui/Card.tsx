@@ -18,9 +18,9 @@ export interface CardProps extends HTMLAttributes<HTMLElement> {
 
 const VARIANT: Record<CardVariant, string> = {
   default: 'rounded-card border border-line bg-surface',
-  selected: 'rounded-card border-edge border-ink bg-surface',
+  selected: 'rounded-card border-edge border-select bg-surface',
   lime: 'rounded-card border-edge border-ink bg-lime',
-  'lime-soft': 'rounded-card border-edge border-ink bg-lime-soft',
+  'lime-soft': 'rounded-card border-edge border-select bg-lime-soft',
   hero: 'on-ink overflow-hidden rounded-hero bg-ink text-white',
   note: 'rounded-choice bg-sunken text-ink-2',
 };

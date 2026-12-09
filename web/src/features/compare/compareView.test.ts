@@ -19,7 +19,6 @@ import {
   matchingPresetId,
   meterWidth,
   movesText,
-  numberWord,
   presetCopy,
   railSliders,
   rangeWidthText,
@@ -77,19 +76,19 @@ describe('presets', () => {
     const copy = Object.fromEntries(GUARDRAIL_PRESETS.map((p) => [p.id, presetCopy(p)]));
     expect(copy['demo-default']).toEqual({
       title: 'Demo balanced',
-      description: 'Matches the demo pool: ±120 start, 4 moves a day.',
+      description: '120 ticks each side · 4 moves/day',
     });
     expect(copy['tight-scalp']).toEqual({
       title: 'Tight concentration',
-      description: 'Narrow 120 to 300 band, more moves allowed.',
+      description: '120–300 ticks · 8 moves/day',
     });
     expect(copy['wide-vol']).toEqual({
       title: 'Volatility adaptive',
-      description: 'Wide 180 to 1,200 allowance so the range can resize.',
+      description: '180–1,200 ticks · resizes',
     });
     expect(copy['strict-vault']).toEqual({
       title: 'Strict guardrails',
-      description: 'Stays close to the average price, few moves.',
+      description: 'Near average · 2 moves/day',
     });
   });
 
@@ -148,29 +147,29 @@ describe('sliders', () => {
     ]);
   });
 
-  test('labels, readouts and helpers', () => {
+  test('labels, readouts and tips', () => {
     const byKey = Object.fromEntries(railSliders(60).map((s) => [s.key, s]));
     expect(byKey.minWidth?.label).toBe('Narrowest range');
     expect(byKey.minWidth?.format(120)).toBe('120 ticks');
-    expect(byKey.minWidth?.helper).toBe('how tight the strategy may squeeze');
     expect(byKey.maxWidth?.label).toBe('Widest range');
     expect(byKey.maxWidth?.format(1200)).toBe('1,200 ticks');
-    expect(byKey.maxWidth?.helper).toBe('how far it may spread out');
     expect(byKey.maxDrift?.label).toBe('Biggest shift per move');
-    expect(byKey.maxDrift?.helper).toBe('how far the center may travel at once');
     expect(byKey.maxMovesPerDay?.label).toBe('Moves per day');
     expect(byKey.maxMovesPerDay?.format(4)).toBe('4 per UTC day');
-    expect(byKey.maxMovesPerDay?.helper).toBe('set to 0 to pause all moves');
+    expect(byKey.maxMovesPerDay?.format(0)).toBe('0 per UTC day');
     expect(byKey.minDeployedBps?.label).toBe('Keep at least this much working');
     expect(byKey.minDeployedBps?.format(5000)).toBe('50%');
     expect(byKey.minDeployedBps?.format(1250)).toBe('12.50%');
     expect(byKey.minDeployedBps?.showRaw).toBe(true);
-    expect(byKey.minDeployedBps?.helper).toBe('share that must stay in the pool after a move');
+    expect(byKey.minDeployedBps?.tip).toBe('Share that must stay in the pool after a move.');
     expect(byKey.maxTwapDeviation?.label).toBe('Stay near the average price');
     expect(byKey.maxTwapDeviation?.tone).toBe('cobalt');
-    expect(byKey.maxTwapDeviation?.helper).toBe(
-      'blocks moves during sudden spikes, 0 turns it off',
-    );
+    expect(byKey.maxTwapDeviation?.tip).toBe('Blocks moves during sudden price spikes.');
+    expect(
+      railSliders(60)
+        .filter((s) => s.tip)
+        .map((s) => s.key),
+    ).toEqual(['minDeployedBps', 'maxTwapDeviation']);
     expect(
       railSliders(60)
         .filter((s) => s.showRaw)
@@ -180,17 +179,15 @@ describe('sliders', () => {
 
   test('the average-price rule reads "Off" at 0', () => {
     expect(twapDeviationText(0)).toBe('Off');
-    expect(twapDeviationText(400)).toBe('±400 ticks');
-    expect(twapDeviationText(1200)).toBe('±1,200 ticks');
+    expect(twapDeviationText(400)).toBe('Within 400 ticks');
+    expect(twapDeviationText(1200)).toBe('Within 1,200 ticks');
   });
 
   test('the history helper names the cap and the number of strategies', () => {
-    expect(historyHelper(171, 3)).toBe('Up to 171 when comparing three strategies.');
-    expect(historyHelper(257, 2)).toBe('Up to 257 when comparing two strategies.');
-    expect(historyHelper(512, 1)).toBe('Up to 512 when comparing one strategy.');
-    expect(historyHelper(512, 0)).toBe('Up to 512 prices.');
-    expect(numberWord(8)).toBe('eight');
-    expect(numberWord(12)).toBe('12');
+    expect(historyHelper(171, 3)).toBe('Max 171 for 3 strategies.');
+    expect(historyHelper(257, 2)).toBe('Max 257 for 2 strategies.');
+    expect(historyHelper(512, 1)).toBe('Max 512 for 1 strategy.');
+    expect(historyHelper(512, 0)).toBe('Max 512.');
     expect(historyText(64)).toBe('64 prices');
     expect(historyText(1)).toBe('1 price');
   });
@@ -219,24 +216,21 @@ describe('strategy copy', () => {
       title: 'Hold',
       badge: 'The control group',
       badgeTone: 'neutral',
-      description:
-        'Leaves your range exactly where you put it. Every other strategy is measured against this.',
+      description: 'Never moves your range: the baseline.',
     });
     expect(strategyCopy(trailing, LOOKUP)).toMatchObject({
       key: 'trailing',
       title: 'TrailingRange',
       badge: 'Follows the price',
       badgeTone: 'info',
-      description:
-        'When price leaves your range, it slides the same-width range up against the price, on the side your tokens can fund without a swap.',
+      description: 'Slides the range after the price, no swap needed.',
     });
     expect(strategyCopy(volatility, LOOKUP)).toMatchObject({
       key: 'volatility',
       title: 'VolatilityWidth',
       badge: 'Adapts to volatility',
       badgeTone: 'info',
-      description:
-        'Reads recent prices to tighten the range in calm markets for denser fees, and widens it when things get choppy.',
+      description: 'Tightens in calm markets, widens when choppy.',
     });
   });
 
@@ -259,7 +253,7 @@ describe('results', () => {
   test('the headline names the leader and its gain without the sign', () => {
     expect(resultHeadline(SCORED, LOOKUP)).toEqual({
       headline: 'TrailingRange beat doing nothing by 0.50%',
-      sub: 'Across 7 price steps of real pool history, before its fee.',
+      sub: '7 price steps of pool history · before fees',
       leader: trailing,
     });
   });
@@ -280,7 +274,7 @@ describe('results', () => {
     const flat = scoreCompareRows([row(hold, 2000n), row(trailing, 2000n)]);
     expect(resultHeadline(flat, LOOKUP)).toEqual({
       headline: 'No strategy beat doing nothing',
-      sub: 'Across 7 price steps of real pool history, before fees.',
+      sub: '7 price steps of pool history · before fees',
       leader: null,
     });
     const behind = scoreCompareRows([row(hold, 1990n), row(volatility, 1996n)]);
@@ -312,15 +306,15 @@ describe('results', () => {
   });
 
   test('moves made', () => {
-    expect(movesText(3, 1)).toBe('3, plus 1 blocked by your rules');
-    expect(movesText(2, 0)).toBe('2, none blocked');
+    expect(movesText(3, 1)).toBe('3 · 1 blocked by your rules');
+    expect(movesText(2, 0)).toBe('2');
     expect(movesText(0, 0, true)).toBe('None, by design');
     expect(movesText(0, 0)).toBe('None');
-    expect(movesText(0, 4)).toBe('None, 4 blocked by your rules');
+    expect(movesText(0, 4)).toBe('0 · 4 blocked by your rules');
   });
 
   test('live track record', () => {
-    expect(trackRecordText(0, 0, 0)).toBe('Nothing settled yet');
+    expect(trackRecordText(0, 0, 0)).toBe('None yet');
     expect(trackRecordText(1, 0, 0)).toBe('1 win · 0 ties · 0 losses');
     expect(trackRecordText(0, 1, 0)).toBe('0 wins · 1 tie · 0 losses');
     expect(trackRecordText(2, 3, 1)).toBe('2 wins · 3 ties · 1 loss');

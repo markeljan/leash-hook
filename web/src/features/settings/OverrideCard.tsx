@@ -29,13 +29,13 @@ export function OverrideCard() {
       <CardHeader
         id={TITLE_ID}
         title="Custom node and contracts"
-        description="For developers. Leave a field blank to use the built-in deployment shown in grey. Saved in this browser only."
+        description="Blank fields use the built-in value (grey). Saved in this browser only."
         // The artboard holds the text column to 600px, which leaves the chip its place at the top.
         maxWidth={600}
         asideAlign="start"
         aside={
           <Chip tone="neutral-strong">
-            Applies to {chainName} ({chainId})
+            {chainName} · {chainId}
           </Chip>
         }
       />
@@ -60,11 +60,9 @@ const OUTCOME_TITLE: Record<FormOutcome, string> = {
 };
 
 function outcomeDetail(outcome: FormOutcome, chainName: string): string {
-  if (outcome === 'saved') return `The app now uses your values on ${chainName}.`;
-  if (outcome === 'cleared') {
-    return `Every field is blank, so the app uses the built-in deployment on ${chainName}.`;
-  }
-  return `Nothing is saved for ${chainName} in this browser any more.`;
+  if (outcome === 'saved') return `Using your values on ${chainName}.`;
+  if (outcome === 'cleared') return `All fields blank: built-in deployment on ${chainName}.`;
+  return `Nothing saved for ${chainName}.`;
 }
 
 interface OverrideFormProps {

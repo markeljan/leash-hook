@@ -91,7 +91,7 @@ function NoticeIcon({ tone }: { tone: NoticeTone }) {
       return (
         <span
           aria-hidden="true"
-          className="inline-flex size-7 flex-none items-center justify-center rounded-full bg-ink text-lime"
+          className="inline-flex size-7 flex-none items-center justify-center rounded-full bg-ink text-lime on-ink"
         >
           <Check size={14} strokeWidth={3.2} />
         </span>

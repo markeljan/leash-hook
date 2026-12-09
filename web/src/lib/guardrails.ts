@@ -29,7 +29,7 @@ export const GUARDRAIL_PRESETS: readonly GuardrailPreset[] = [
   {
     id: 'demo-default',
     label: 'Demo Balanced',
-    summary: 'Matches SeedDemoPool defaults (±120 start, 4 moves/day)',
+    summary: 'Demo pool defaults: 120 ticks each side, 4 moves/day',
     rails: DEFAULT_GUARDRAILS,
     tickLower: -120,
     tickUpper: 120,
@@ -67,7 +67,7 @@ export const GUARDRAIL_PRESETS: readonly GuardrailPreset[] = [
   {
     id: 'strict-vault',
     label: 'Strict Guardrails',
-    summary: 'Tight TWAP deviation & low daily drift cap',
+    summary: 'Tight TWAP deviation, low drift cap',
     rails: {
       minWidth: 240,
       maxWidth: 480,
