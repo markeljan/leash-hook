@@ -1,5 +1,6 @@
 import { QueryClientProvider } from '@tanstack/react-query';
 import { RouterProvider } from '@tanstack/react-router';
+import { Analytics } from '@vercel/analytics/react';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { queryClient } from './data';
@@ -18,6 +19,7 @@ createRoot(rootEl).render(
     {/* A sibling of the app, never a wrapper: the wallet service may be slow, stay not-ready or
         fail, and none of that may hold the page back. It renders nothing. No WagmiProvider. */}
     <WalletBridge />
+    <Analytics />
     <QueryClientProvider client={queryClient}>
       <NetworkProvider>
         {/* The root route renders the shell (src/app/AppShell.tsx), toasts included. */}

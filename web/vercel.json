@@ -6,7 +6,7 @@
   "outputDirectory": "dist",
   "rewrites": [
     {
-      "source": "/((?!assets/|graphics/|logos/|slides\\.html$|favicon\\.).*)",
+      "source": "/((?!_vercel/|assets/|graphics/|logos/|slides\\.html$|favicon\\.).*)",
       "destination": "/index.html"
     }
   ],
